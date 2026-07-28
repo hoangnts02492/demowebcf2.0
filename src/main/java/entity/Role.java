@@ -29,7 +29,7 @@ public class Role implements Serializable {
     }
 
     public String getMaVaiTro() {
-        return maVaiTro;
+        return maVaiTro != null ? maVaiTro.trim() : null;
     }
 
     public void setMaVaiTro(String maVaiTro) {

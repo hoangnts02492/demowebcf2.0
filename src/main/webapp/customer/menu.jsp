@@ -331,7 +331,11 @@
                                 <div class="drink-img-wrapper">
                                     <c:choose>
                                         <c:when test="${not empty drink.hinhAnh}">
-                                            <img src="${drink.hinhAnh}" class="drink-img" alt="${drink.tenSanPham}">
+                                            <c:set var="imgUrl" value="${drink.hinhAnh}" />
+                                            <c:if test="${!drink.hinhAnh.startsWith('http') && !drink.hinhAnh.startsWith('data:') && !drink.hinhAnh.startsWith('/')}">
+                                                <c:set var="imgUrl" value="${pageContext.request.contextPath}/admin/images/${drink.hinhAnh}" />
+                                            </c:if>
+                                            <img src="${imgUrl}" class="drink-img" alt="${drink.tenSanPham}" onerror="this.onerror=null; this.src='${pageContext.request.contextPath}/images/${drink.hinhAnh}'; if(this.naturalWidth===0){this.src='https://images.unsplash.com/photo-1541167760496-1628856ab772?w=500';}">
                                         </c:when>
                                         <c:otherwise>
                                             <img src="https://images.unsplash.com/photo-1541167760496-1628856ab772?w=500" class="drink-img" alt="${drink.tenSanPham}">
@@ -395,12 +399,23 @@
                     </div>
 
                     <!-- Tổng cộng chi phí tính toán -->
-                    <div class="glass-panel p-3 mb-4 d-flex justify-content-between align-items-center" style="background: rgba(45, 26, 18, 0.02); border-color: rgba(45, 26, 18, 0.06);">
-                        <span class="text-muted fw-bold">Tổng cộng tạm tính:</span>
-                        <span class="fs-4 fw-bold text-success" id="drawerTotalSum">0đ</span>
+                    <div class="glass-panel p-3 mb-4" style="background: rgba(45, 26, 18, 0.02); border-color: rgba(45, 26, 18, 0.06);">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="text-muted small">Tạm tính:</span>
+                            <span class="fw-bold text-dark" id="drawerSubTotal">0đ</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2" id="discountRow" style="display: none !important;">
+                            <span class="text-danger small" id="discountLabel"><i class="bi bi-percent me-1"></i>Giảm giá (0%):</span>
+                            <span class="fw-bold text-danger" id="drawerDiscount">-0đ</span>
+                        </div>
+                        <hr class="my-2 border-secondary border-opacity-10">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted fw-bold">Tổng thanh toán:</span>
+                            <span class="fs-4 fw-bold text-success" id="drawerTotalSum">0đ</span>
+                        </div>
                     </div>
 
-                    <!-- Form thông tin khách hàng & Bàn ăn -->
+                    <!-- Form thông tin khách hàng & Đặt hàng -->
                     <form action="${pageContext.request.contextPath}/place-order" method="POST" id="orderCheckoutForm" onsubmit="return validateCheckoutForm()">
                         <h6 class="fw-bold mb-3 brand-title"><i class="bi bi-person-badge-fill text-success me-2"></i>Thông tin đặt hàng</h6>
                         
@@ -414,35 +429,55 @@
 
                         <!-- Số điện thoại -->
                         <div class="mb-3">
-                            <label for="customerPhone" class="form-label text-muted small fw-bold">Số điện thoại <span class="text-danger">*</span></label>
-                            <input type="tel" class="form-control glass-input w-100" id="customerPhone" name="customerPhone" 
-                                   placeholder="Ví dụ: 0912345678" required>
+                            <label for="customerPhone" class="form-label text-muted small fw-bold">
+                                Số điện thoại <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <input type="tel" class="form-control glass-input" id="customerPhone" name="customerPhone" 
+                                       placeholder="Ví dụ: 0912345678" required oninput="checkCustomerPoints(this.value)" onchange="checkCustomerPoints(this.value)">
+                                <button type="button" class="btn btn-outline-success fw-semibold px-3" onclick="checkCustomerPoints(document.getElementById('customerPhone').value)">
+                                    <i class="bi bi-search me-1"></i> Tra điểm
+                                </button>
+                            </div>
                             <div class="invalid-feedback text-danger" id="phoneError" style="display:none;">Số điện thoại không hợp lệ (10 số).</div>
+                            <small class="text-success fw-bold d-block mt-1" id="customerStatusInfo" style="display:none;"></small>
                         </div>
 
-                        <!-- Bàn ăn (Lọc ẩn bàn có người, hiển thị bảo trì hoặc trống) -->
+                        <!-- Ô nhập điểm tích lũy để giảm giá (LUÔN HIỂN THỊ RÕ RÀNG) -->
+                        <div class="mb-3 p-3 rounded-3 border bg-white shadow-sm" style="border-color: rgba(0, 112, 74, 0.2) !important;">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <label for="usePointsInput" class="form-label text-success fw-bold m-0 small">
+                                    <i class="bi bi-gift-fill me-1"></i>Sử dụng điểm tích lũy giảm giá
+                                </label>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill small" id="userPointsBadge">
+                                    0 điểm khả dụng
+                                </span>
+                            </div>
+                            <small class="text-muted d-block mb-2" style="font-size: 0.82rem;">
+                                <i class="bi bi-info-circle me-1"></i>Tỷ lệ đổi: <strong>50 điểm = 7% giảm giá</strong> (Cần tối thiểu 50 điểm, mốc tối đa 200 điểm/lần)
+                            </small>
+                            <div class="input-group input-group-sm">
+                                <input type="number" class="form-control glass-input" id="usePointsInput" name="usePoints" 
+                                       placeholder="Nhập điểm đổi (50, 100, 150, 200)" min="0" max="200" step="50" value="0" oninput="updateCartUI()" onchange="updateCartUI()">
+                                <button type="button" class="btn btn-success fw-bold px-3" onclick="setMaxPoints()">
+                                    Đổi tối đa
+                                </button>
+                            </div>
+                            <div class="mt-2" id="discountNoteContainer" style="display:none;">
+                                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger-subtle p-2 w-100 text-start font-monospace" id="discountNote" style="font-size: 0.85rem;"></span>
+                            </div>
+                        </div>
+
+                        <!-- Hình thức đặt món -->
                         <div class="mb-3">
-                            <label for="orderTableId" class="form-label text-muted small fw-bold">Bàn của bạn <span class="text-danger">*</span></label>
-                            <select class="form-select glass-input w-100" id="orderTableId" name="tableId" required onchange="saveTableToSession(this.value)">
-                                <option value="">-- Chọn bàn --</option>
-                                <c:forEach var="tbl" items="${tables}">
-                                    <c:choose>
-                                        <%-- Trạng thái 'Trong': hiển thị bình thường --%>
-                                        <c:when test="${tbl.trangThai == 'Trong'}">
-                                            <option value="${tbl.maBan}" ${sessionScope.customerTable.maBan == tbl.maBan ? 'selected' : ''}>
-                                                ${tbl.tenBan} (Trống)
-                                            </option>
-                                        </c:when>
-                                        <%-- Trạng thái 'BaoTri': hiển thị nhưng disabled (không thể chọn) --%>
-                                        <c:when test="${tbl.trangThai == 'BaoTri'}">
-                                            <option value="${tbl.maBan}" disabled style="color: #9e928e;">
-                                                ${tbl.tenBan} (Bảo trì)
-                                            </option>
-                                        </c:when>
-                                        <%-- Trạng thái 'CoKhach' hoặc 'DatTruoc' (Đã có người): ẩn đi hoàn toàn --%>
-                                    </c:choose>
-                                </c:forEach>
+                            <label for="orderType" class="form-label text-muted small fw-bold">Hình thức phục vụ <span class="text-danger">*</span></label>
+                            <select class="form-select glass-input w-100" id="orderType" name="orderType">
+                                <option value="TaiCho" selected>☕ Tại quán (Tự chọn bàn)</option>
+                                <option value="MangVe">🛍️ Mang về</option>
                             </select>
+                            <small class="text-muted d-block mt-1" style="font-size: 0.8rem;">
+                                <i class="bi bi-info-circle me-1"></i>Quý khách tự do chọn bất kỳ bàn trống nào tại quán.
+                            </small>
                         </div>
 
                         <!-- Ghi chú món nước -->
@@ -469,26 +504,26 @@
 
     <!-- Javascript xử lý hoạt động Menu, Giỏ hàng & Lọc dữ liệu -->
     <script>
-        // Trạng thái giỏ hàng
+        // Trạng thái giỏ hàng & điểm tích lũy
         let cart = [];
         let activeCategory = 'all';
+        let currentCustomerPoints = 0;
 
         // 1. Tải giỏ hàng từ localStorage
         document.addEventListener("DOMContentLoaded", function() {
-            // Tải giỏ hàng
             if (localStorage.getItem("coffee_cart")) {
                 try {
                     cart = JSON.parse(localStorage.getItem("coffee_cart"));
-                    updateCartUI();
                 } catch (e) {
                     cart = [];
                 }
             }
-            
-            // Đồng bộ hoá Table ID ban đầu
-            const tblId = document.getElementById("orderTableId").value;
-            if (tblId) {
-                saveTableToSession(tblId);
+            // Kiểm tra số điện thoại nếu đã điền sẵn
+            const phoneEl = document.getElementById("customerPhone");
+            if (phoneEl && phoneEl.value) {
+                checkCustomerPoints(phoneEl.value);
+            } else {
+                updateCartUI();
             }
         });
 
@@ -528,9 +563,82 @@
             localStorage.setItem("coffee_cart", JSON.stringify(cart));
         }
 
-        // Cập nhật giao diện giỏ hàng bên phải (Dùng nối chuỗi an toàn tránh EL)
+        // Tra cứu điểm tích lũy của khách hàng theo SĐT qua AJAX
+        function checkCustomerPoints(phone) {
+            if (!phone) return;
+            phone = phone.trim();
+            const phonePattern = /^(0[3|5|7|8|9])+([0-9]{8})$/;
+            const statusInfo = document.getElementById("customerStatusInfo");
+            const badge = document.getElementById("userPointsBadge");
+
+            if (!phonePattern.test(phone)) {
+                if (statusInfo) statusInfo.style.display = "none";
+                if (badge) badge.innerText = "0 điểm khả dụng";
+                currentCustomerPoints = 0;
+                updateCartUI();
+                return;
+            }
+
+            fetch('${pageContext.request.contextPath}/check-points?phone=' + encodeURIComponent(phone))
+                .then(res => res.json())
+                .then(data => {
+                    if (data && data.exists) {
+                        currentCustomerPoints = data.points || 0;
+                        if (badge) badge.innerText = currentCustomerPoints + " điểm khả dụng";
+                        
+                        if (statusInfo) {
+                            statusInfo.style.display = "block";
+                            if (currentCustomerPoints >= 50) {
+                                const maxUsable = Math.min(200, Math.floor(currentCustomerPoints / 50) * 50);
+                                const maxDisc = ((maxUsable / 50.0) * 7.0).toFixed(0);
+                                statusInfo.innerHTML = '<i class="bi bi-person-check-fill me-1"></i>Thành viên: <strong>' + data.name + '</strong> (' + currentCustomerPoints + ' điểm - Giảm tối đa ' + maxDisc + '%)';
+                            } else {
+                                statusInfo.innerHTML = '<i class="bi bi-person-check-fill me-1"></i>Thành viên: <strong>' + data.name + '</strong> (' + currentCustomerPoints + ' điểm - Cần từ 50 điểm để đổi giảm giá)';
+                            }
+                        }
+                        
+                        const nameInput = document.getElementById("customerName");
+                        if (nameInput && !nameInput.value.trim()) {
+                            nameInput.value = data.name;
+                        }
+                    } else {
+                        currentCustomerPoints = 0;
+                        if (badge) badge.innerText = "0 điểm (Khách mới)";
+                        if (statusInfo) {
+                            statusInfo.style.display = "block";
+                            statusInfo.innerHTML = '<i class="bi bi-person-plus-fill me-1"></i>Khách hàng mới (Chưa có điểm tích lũy)';
+                        }
+                    }
+                    updateCartUI();
+                })
+                .catch(err => {
+                    console.error("Lỗi tra cứu điểm:", err);
+                });
+        }
+
+        function setMaxPoints() {
+            const input = document.getElementById("usePointsInput");
+            if (input) {
+                if (currentCustomerPoints < 50) {
+                    alert("Rất tiếc! Quý khách cần tích lũy tối thiểu từ 50 điểm trở lên mới có thể sử dụng đổi giảm giá.");
+                    input.value = 0;
+                } else {
+                    const maxUsable = Math.min(200, Math.floor(currentCustomerPoints / 50) * 50);
+                    input.value = maxUsable;
+                }
+                updateCartUI();
+            }
+        }
+
+        // Cập nhật giao diện giỏ hàng bên phải
         function updateCartUI() {
             const drawerTotalSum = document.getElementById("drawerTotalSum");
+            const drawerSubTotal = document.getElementById("drawerSubTotal");
+            const drawerDiscount = document.getElementById("drawerDiscount");
+            const discountRow = document.getElementById("discountRow");
+            const discountLabel = document.getElementById("discountLabel");
+            const discountNote = document.getElementById("discountNote");
+            const usePointsInput = document.getElementById("usePointsInput");
             const cartItemsList = document.getElementById("cartItemsList");
             const submitOrderBtn = document.getElementById("submitOrderBtn");
             
@@ -543,7 +651,10 @@
                     '  <i class="bi bi-basket fs-2 d-block mb-2"></i>' +
                     '  Chưa chọn món nước nào.' +
                     '</div>';
+                if (drawerSubTotal) drawerSubTotal.innerText = '0đ';
                 if (drawerTotalSum) drawerTotalSum.innerText = '0đ';
+                if (discountRow) discountRow.style.setProperty("display", "none", "important");
+                if (discountNote) discountNote.style.display = "none";
                 if (submitOrderBtn) submitOrderBtn.disabled = true;
                 return;
             }
@@ -577,7 +688,56 @@
             });
 
             cartItemsList.innerHTML = itemsHtml;
-            if (drawerTotalSum) drawerTotalSum.innerText = formatMoney(totalPrice);
+
+            // Tính toán giảm giá theo mốc điểm tích lũy (Cần tối thiểu 50 điểm, 50 điểm = 7% giảm giá, tối đa 200 điểm, mốc bội số 50)
+            let rawInputPts = 0;
+            let effectivePts = 0;
+            if (usePointsInput) {
+                rawInputPts = parseInt(usePointsInput.value) || 0;
+                if (rawInputPts < 0) rawInputPts = 0;
+
+                if (currentCustomerPoints < 50 && rawInputPts > 0) {
+                    alert("Quý khách cần tích lũy tối thiểu từ 50 điểm trở lên mới có thể đổi điểm giảm giá!");
+                    rawInputPts = 0;
+                    usePointsInput.value = 0;
+                } else if (rawInputPts > 200) {
+                    rawInputPts = 200;
+                    usePointsInput.value = 200;
+                } else if (rawInputPts > currentCustomerPoints) {
+                    rawInputPts = currentCustomerPoints;
+                    usePointsInput.value = rawInputPts;
+                }
+
+                if (currentCustomerPoints >= 50 && rawInputPts >= 50) {
+                    effectivePts = Math.floor(rawInputPts / 50) * 50;
+                    if (effectivePts > 200) effectivePts = 200;
+                } else {
+                    effectivePts = 0;
+                }
+            }
+
+            const discountPercent = (effectivePts / 50.0) * 7.0;
+            const discountAmount = Math.round(totalPrice * (discountPercent / 100.0));
+            const finalTotal = Math.max(0, totalPrice - discountAmount);
+
+            if (drawerSubTotal) drawerSubTotal.innerText = formatMoney(totalPrice);
+
+            if (discountAmount > 0) {
+                if (discountRow) discountRow.style.setProperty("display", "flex", "important");
+                if (discountLabel) discountLabel.innerHTML = '<i class="bi bi-percent me-1"></i>Giảm giá (' + discountPercent.toFixed(1) + '%):';
+                if (drawerDiscount) drawerDiscount.innerText = '-' + formatMoney(discountAmount);
+                const discountNoteContainer = document.getElementById("discountNoteContainer");
+                if (discountNoteContainer) discountNoteContainer.style.display = "block";
+                if (discountNote) {
+                    discountNote.innerText = '🎉 Giảm ' + discountPercent.toFixed(1) + '% (-' + formatMoney(discountAmount) + ') từ ' + effectivePts + ' điểm!';
+                }
+            } else {
+                if (discountRow) discountRow.style.setProperty("display", "none", "important");
+                const discountNoteContainer = document.getElementById("discountNoteContainer");
+                if (discountNoteContainer) discountNoteContainer.style.display = "none";
+            }
+
+            if (drawerTotalSum) drawerTotalSum.innerText = formatMoney(finalTotal);
         }
 
         // Format tiền tệ dạng VNĐ
@@ -585,17 +745,7 @@
             return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num).replace('₫', 'đ');
         }
 
-        // Lưu bàn ăn vào Server Session thông qua AJAX khi thay đổi ở panel đặt món
-        function saveTableToSession(val) {
-            if (!val) return;
-            fetch('${pageContext.request.contextPath}/menu?table_ajax_save=true', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                },
-                body: 'tableId=' + val
-            });
-        }
+
 
         // 3. XỬ LÝ LỌC & TÌM KIẾM ĐỒ UỐNG (Real-time Filtering)
         function selectCategory(catId, element) {
@@ -654,7 +804,6 @@
         function validateCheckoutForm() {
             const name = document.getElementById("customerName").value.trim();
             const phone = document.getElementById("customerPhone").value.trim();
-            const table = document.getElementById("orderTableId").value;
             
             let isValid = true;
 
@@ -672,10 +821,6 @@
             const phonePattern = /^(0[3|5|7|8|9])+([0-9]{8})$/;
             if (!phonePattern.test(phone)) {
                 document.getElementById("phoneError").style.display = "block";
-                isValid = false;
-            }
-
-            if (!table) {
                 isValid = false;
             }
 

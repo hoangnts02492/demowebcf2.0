@@ -16,7 +16,7 @@
     <!-- Hàng chứa thẻ Chỉ số KPI -->
     <div class="row g-4 mb-5">
         <!-- Doanh thu thẻ -->
-        <div class="col-12 col-sm-6 col-xl-3">
+        <div class="col-12 col-md-4">
             <div class="stat-card">
                 <div class="stat-icon">
                     <i class="bi bi-wallet2"></i>
@@ -29,7 +29,7 @@
         </div>
 
         <!-- Đơn hàng thẻ -->
-        <div class="col-12 col-sm-6 col-xl-3">
+        <div class="col-12 col-md-4">
             <div class="stat-card">
                 <div class="stat-icon">
                     <i class="bi bi-receipt"></i>
@@ -40,24 +40,13 @@
         </div>
 
         <!-- Món bán chạy thẻ -->
-        <div class="col-12 col-sm-6 col-xl-3">
+        <div class="col-12 col-md-4">
             <div class="stat-card">
                 <div class="stat-icon">
                     <i class="bi bi-cup-hot"></i>
                 </div>
                 <div class="stat-title">Món Trong Thực Đơn</div>
                 <div class="stat-number">${drinksCount} món</div>
-            </div>
-        </div>
-
-        <!-- Bàn hoạt động thẻ -->
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="stat-card">
-                <div class="stat-icon">
-                    <i class="bi bi-shop"></i>
-                </div>
-                <div class="stat-title">Bàn Đang Hoạt Động</div>
-                <div class="stat-number">${activeTables} / ${totalTables} bàn</div>
             </div>
         </div>
     </div>

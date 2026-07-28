@@ -166,18 +166,13 @@
         <div class="collapse navbar-collapse" id="staffNav">
             <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4">
                 <li class="nav-item">
-                    <a class="nav-link ${currentTab == 'active' && activeMenu != 'tables' ? 'active' : ''}" href="${pageContext.request.contextPath}/staff/orders">
+                    <a class="nav-link ${currentTab == 'active' ? 'active' : ''}" href="${pageContext.request.contextPath}/staff/orders">
                         <i class="bi bi-receipt-cutoff me-1"></i> Đơn Hàng Đang Xử Lý
                     </a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link ${currentTab == 'all' ? 'active' : ''}" href="${pageContext.request.contextPath}/staff/orders?status=All">
                         <i class="bi bi-clock-history me-1"></i> Lịch Sử Đơn Hàng
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link ${activeMenu == 'tables' ? 'active' : ''}" href="${pageContext.request.contextPath}/staff/tables">
-                        <i class="bi bi-grid-3x3-gap-fill me-1"></i> Quản Lý Bàn Ăn
                     </a>
                 </li>
             </ul>

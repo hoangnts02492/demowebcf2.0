@@ -9,15 +9,12 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 
 /**
- * Servlet xử lý Đăng nhập (Login) và Đăng xuất (Logout) của khu vực quản trị.
+ * Servlet xử lý Đăng nhập (Login) và Đăng xuất (Logout) của khu vực quản trị và nhân viên.
+ * Hỗ trợ duy trì quyền Admin kể cả khi đăng nhập song song tài khoản Nhân viên trên cùng trình duyệt.
  */
 @WebServlet(urlPatterns = {"/admin/login", "/admin/logout"})
 public class LoginServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
-
-    // Tài khoản admin mặc định dùng để kiểm tra
-    private static final String ADMIN_EMAIL = "admin@qrcoffee.com";
-    private static final String ADMIN_PASSWORD = "admin123";
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -25,7 +22,7 @@ public class LoginServlet extends HttpServlet {
         String path = request.getServletPath();
         
         if ("/admin/logout".equals(path)) {
-            // Nghiệp vụ đăng xuất: Xóa session
+            // Nghiệp vụ đăng xuất: Xóa hoàn toàn session
             HttpSession session = request.getSession(false);
             if (session != null) {
                 session.invalidate();
@@ -33,6 +30,25 @@ public class LoginServlet extends HttpServlet {
             // Chuyển hướng về trang login
             response.sendRedirect(request.getContextPath() + "/admin/login");
         } else {
+            // Nếu người dùng đã đăng nhập sẵn trong session hiện tại
+            HttpSession session = request.getSession(false);
+            if (session != null) {
+                boolean hasAdminPrivilege = Boolean.TRUE.equals(session.getAttribute("hasAdminAccess")) ||
+                        "ADMIN".equalsIgnoreCase((String) session.getAttribute("userRole")) ||
+                        "admin@qrcoffee.com".equalsIgnoreCase((String) session.getAttribute("adminEmail")) ||
+                        "admin@qrcoffee.com".equalsIgnoreCase((String) session.getAttribute("adminUser"));
+
+                boolean loggedIn = session.getAttribute("adminUser") != null || session.getAttribute("staffUser") != null;
+
+                if (hasAdminPrivilege) {
+                    response.sendRedirect(request.getContextPath() + "/admin/dashboard");
+                    return;
+                } else if (loggedIn) {
+                    response.sendRedirect(request.getContextPath() + "/staff/orders");
+                    return;
+                }
+            }
+
             // Nghiệp vụ hiển thị trang đăng nhập
             request.getRequestDispatcher("/admin/login.jsp").forward(request, response);
         }
@@ -56,21 +72,43 @@ public class LoginServlet extends HttpServlet {
 
         // Kiểm tra thông tin đăng nhập từ cơ sở dữ liệu
         if (user != null && user.getMatKhau().equals(password) && "HoatDong".equals(user.getTrangThai())) {
-            // Đăng nhập thành công: Tạo session và lưu thông tin đăng nhập
-            HttpSession session = request.getSession(true);
-            session.setAttribute("adminUser", email);
-            session.setAttribute("adminName", user.getHoTen());
-            session.setAttribute("adminAvatar", user.getHinhAnh());
             
-            // Thiết lập vai trò người dùng và thời hạn session vô thời hạn cho nhân viên
-            String role = (user.getRole() != null) ? user.getRole().getMaVaiTro() : "NHANVIEN";
-            session.setAttribute("userRole", role);
-            session.setMaxInactiveInterval(-1); // Session vô thời hạn (không tự out khi đang làm việc)
+            // Lấy session hiện tại hoặc tạo mới
+            HttpSession session = request.getSession(true);
+            
+            String role = "NHANVIEN";
+            if (user.getRole() != null && user.getRole().getMaVaiTro() != null) {
+                role = user.getRole().getMaVaiTro().trim();
+            }
+            
+            boolean isAdminUser = "admin@qrcoffee.com".equalsIgnoreCase(email) || 
+                                  "ADMIN".equalsIgnoreCase(role) || 
+                                  "QUANLY".equalsIgnoreCase(role);
 
-            // Chuyển hướng thông minh dựa vào vai trò
-            if ("ADMIN".equals(role)) {
+            if (isAdminUser) {
+                session.setAttribute("hasAdminAccess", true);
+                session.setAttribute("adminEmail", email);
+                session.setAttribute("adminUser", email);
+                session.setAttribute("adminName", user.getHoTen());
+                session.setAttribute("adminAvatar", user.getHinhAnh());
+                session.setAttribute("userRole", "ADMIN");
+                session.setMaxInactiveInterval(-1);
+
                 response.sendRedirect(request.getContextPath() + "/admin/dashboard");
             } else {
+                session.setAttribute("staffUser", email);
+                session.setAttribute("staffName", user.getHoTen());
+                session.setAttribute("staffRole", "NHANVIEN");
+                
+                // Nếu chưa có quyền Admin trong Session, gán mốc mặc định cho Staff
+                if (!Boolean.TRUE.equals(session.getAttribute("hasAdminAccess"))) {
+                    session.setAttribute("adminUser", email);
+                    session.setAttribute("adminName", user.getHoTen());
+                    session.setAttribute("adminAvatar", user.getHinhAnh());
+                    session.setAttribute("userRole", "NHANVIEN");
+                }
+                session.setMaxInactiveInterval(-1);
+
                 response.sendRedirect(request.getContextPath() + "/staff/orders");
             }
         } else {

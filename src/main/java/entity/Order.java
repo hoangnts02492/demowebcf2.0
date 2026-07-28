@@ -47,6 +47,7 @@ public class Order implements Serializable {
     private Customer customer;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @org.hibernate.annotations.BatchSize(size = 50)
     private List<OrderDetail> orderDetails;
 
     public Order() {

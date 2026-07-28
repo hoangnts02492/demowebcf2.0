@@ -26,14 +26,15 @@ public class StaffAuthFilter implements Filter {
         HttpServletResponse httpResponse = (HttpServletResponse) response;
         HttpSession session = httpRequest.getSession(false);
 
-        // Kiểm tra đăng nhập
-        boolean loggedIn = (session != null && session.getAttribute("adminUser") != null);
+        boolean loggedIn = (session != null && (
+            session.getAttribute("adminUser") != null || 
+            session.getAttribute("staffUser") != null ||
+            session.getAttribute("adminEmail") != null
+        ));
         
         if (loggedIn) {
-            // Cho phép tiếp tục xử lý yêu cầu
             chain.doFilter(request, response);
         } else {
-            // Chưa đăng nhập: Chuyển hướng về trang đăng nhập của admin
             httpResponse.sendRedirect(httpRequest.getContextPath() + "/admin/login");
         }
     }

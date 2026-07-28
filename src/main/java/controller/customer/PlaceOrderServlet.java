@@ -25,14 +25,12 @@ public class PlaceOrderServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
     private CustomerDao customerDao;
-    private TableDao tableDao;
     private DrinkDao drinkDao;
     private OrderDao orderDao;
 
     @Override
     public void init() throws ServletException {
         customerDao = new CustomerDao();
-        tableDao = new TableDao();
         drinkDao = new DrinkDao();
         orderDao = new OrderDao();
     }
@@ -46,11 +44,12 @@ public class PlaceOrderServlet extends HttpServlet {
 
         HttpSession session = request.getSession();
 
-        // 1. Nhận thông tin khách hàng và bàn ăn
+        // 1. Nhận thông tin khách hàng và hình thức đặt món
         String customerName = request.getParameter("customerName");
         String customerPhone = request.getParameter("customerPhone");
         String note = request.getParameter("note");
-        String tableIdStr = request.getParameter("tableId");
+        String orderType = request.getParameter("orderType"); // "TaiCho" hoặc "MangVe"
+        String usePointsStr = request.getParameter("usePoints"); // Số điểm khách muốn sử dụng
 
         // 2. Nhận thông tin giỏ hàng
         String[] drinkIds = request.getParameterValues("drinkIds");
@@ -62,6 +61,12 @@ public class PlaceOrderServlet extends HttpServlet {
             drinkIds == null || drinkIds.length == 0) {
             
             session.setAttribute("orderError", "Thông tin đặt món hoặc giỏ hàng không hợp lệ!");
+            response.sendRedirect(request.getContextPath() + "/menu");
+            return;
+        }
+
+        if (!customerPhone.trim().matches("^(03|05|07|08|09)\\d{8}$")) {
+            session.setAttribute("orderError", "Số điện thoại không hợp lệ! Vui lòng nhập 10 chữ số bắt đầu bằng các đầu số 03, 05, 07, 08 hoặc 09 (Ví dụ: 0912345678, 0381234567).");
             response.sendRedirect(request.getContextPath() + "/menu");
             return;
         }
@@ -92,29 +97,42 @@ public class PlaceOrderServlet extends HttpServlet {
                 }
             }
 
-            // 4. Xử lý thông tin Bàn ăn
-            Table table = null;
-            if (tableIdStr != null && !tableIdStr.trim().isEmpty()) {
-                int tableId = Integer.parseInt(tableIdStr.trim());
-                table = tableDao.findById(tableId);
-            }
-            
-            // Nếu bàn ăn chưa được truyền qua Form, thử tìm từ Session
-            if (table == null) {
-                table = (Table) session.getAttribute("customerTable");
+            // 4. Xác định số điểm sử dụng & Giảm giá (Mới: Tối thiểu 50 điểm, 50 điểm = 7% giảm giá, tối đa 200 điểm/lần, mốc bội số 50)
+            int rawPoints = 0;
+            if (usePointsStr != null && !usePointsStr.trim().isEmpty()) {
+                try {
+                    rawPoints = Integer.parseInt(usePointsStr.trim());
+                    if (rawPoints < 0) rawPoints = 0;
+                } catch (Exception e) {
+                    rawPoints = 0;
+                }
             }
 
-            // 5. Tạo Hóa đơn (Order)
+            int availablePoints = customer.getDiemTichLuy();
+            int usedPoints = 0;
+
+            // Yêu cầu tối thiểu từ 50 điểm tích lũy trở lên mới được đổi
+            if (availablePoints >= 50 && rawPoints >= 50) {
+                int maxCanUse = Math.min(rawPoints, availablePoints);
+                maxCanUse = Math.min(200, maxCanUse); // Giới hạn tối đa 200 điểm/lần
+                usedPoints = (maxCanUse / 50) * 50;   // Quy đổi theo từng mốc 50 điểm (50, 100, 150, 200)
+            } else {
+                usedPoints = 0;
+            }
+
+            // 5. Xác định Hình thức hóa đơn (Mặc định: TaiCho)
+            String finalOrderType = ("MangVe".equalsIgnoreCase(orderType)) ? "MangVe" : "TaiCho";
+
+            // 6. Tạo Hóa đơn (Order)
             Order order = new Order();
             order.setNgayTao(new Date());
             order.setTrangThai("ChoThanhToan");
-            order.setLoaiHoaDon(table != null ? "TaiCho" : "MangVe");
-            order.setTable(table);
+            order.setLoaiHoaDon(finalOrderType);
+            order.setTable(null); // Sử dụng QR code dùng chung, khách tự chọn bàn tại quán
             order.setCustomer(customer);
-            order.setGhiChu(note != null ? note.trim() : "");
             order.setUser(null); // Chưa có nhân viên xử lý
 
-            // 6. Tạo chi tiết hóa đơn (OrderDetail) & Tính tổng tiền
+            // 7. Tạo chi tiết hóa đơn (OrderDetail) & Tính tổng tiền
             List<OrderDetail> details = new ArrayList<>();
             double totalAmount = 0;
 
@@ -144,15 +162,29 @@ public class PlaceOrderServlet extends HttpServlet {
                 return;
             }
 
-            order.setOrderDetails(details);
-            order.setTongTien(totalAmount);
+            // Tính giảm giá theo điểm tích lũy mới (50 điểm = 7% giảm giá)
+            double discountPercent = (usedPoints / 50.0) * 7.0;
+            double discountAmount = totalAmount * (discountPercent / 100.0);
+            double finalTotal = totalAmount - discountAmount;
+            if (finalTotal < 0) finalTotal = 0;
 
-            // 7. Lưu hóa đơn vào cơ sở dữ liệu
+            String orderNote = (note != null) ? note.trim() : "";
+            if (usedPoints > 0) {
+                String discountNote = "[Dùng " + usedPoints + " điểm giảm " + String.format("%.1f", discountPercent) + "% (-" + (int)discountAmount + "đ)]";
+                orderNote = orderNote.isEmpty() ? discountNote : orderNote + " " + discountNote;
+            }
+
+            order.setGhiChu(orderNote);
+            order.setOrderDetails(details);
+            order.setTongTien(finalTotal);
+
+            // 8. Lưu hóa đơn vào cơ sở dữ liệu
             orderDao.create(order);
             
-            // Đặt điểm tích lũy: Cộng 5% tổng tiền làm điểm tích lũy (ví dụ: 10,000đ = 1 điểm)
-            int newPoints = (int) (totalAmount / 10000);
-            customer.setDiemTichLuy(customer.getDiemTichLuy() + newPoints);
+            // Cập nhật điểm tích lũy: Trừ điểm sử dụng + Cộng điểm từ hóa đơn mới (10,000đ = 1 điểm)
+            int remainingPoints = customer.getDiemTichLuy() - usedPoints;
+            int newPoints = (int) (finalTotal / 10000);
+            customer.setDiemTichLuy(remainingPoints + newPoints);
             customerDao.update(customer);
 
             // Xóa thông tin giỏ hàng ở Client (sẽ do JS xử lý sau khi chuyển sang thành công)

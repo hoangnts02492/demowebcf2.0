@@ -119,8 +119,13 @@ public class CustomerServlet extends HttpServlet {
         Customer newCustomer = new Customer(hoTen, soDienThoai, email, diemTichLuy, trangThai);
 
         try {
+            // Validation bổ sung: Kiểm tra định dạng số điện thoại (10 chữ số bắt đầu bằng 03, 05, 07, 08, 09)
+            if (soDienThoai == null || !soDienThoai.trim().matches("^(03|05|07|08|09)\\d{8}$")) {
+                throw new Exception("Số điện thoại không hợp lệ! Vui lòng nhập 10 chữ số bắt đầu bằng các đầu số 03, 05, 07, 08 hoặc 09 (Ví dụ: 0912345678, 0381234567).");
+            }
+
             // Validation bổ sung: check trùng số điện thoại
-            Customer checkPhone = customerDao.findByPhone(soDienThoai);
+            Customer checkPhone = customerDao.findByPhone(soDienThoai.trim());
             if (checkPhone != null) {
                 throw new Exception("Số điện thoại này đã được đăng ký bởi khách hàng khác!");
             }
@@ -181,8 +186,13 @@ public class CustomerServlet extends HttpServlet {
             customer.setTrangThai(trangThai);
 
             try {
+                // Validation bổ sung: Kiểm tra định dạng số điện thoại (10 chữ số bắt đầu bằng 03, 05, 07, 08, 09)
+                if (soDienThoai == null || !soDienThoai.trim().matches("^(03|05|07|08|09)\\d{8}$")) {
+                    throw new Exception("Số điện thoại không hợp lệ! Vui lòng nhập 10 chữ số bắt đầu bằng các đầu số 03, 05, 07, 08 hoặc 09 (Ví dụ: 0912345678, 0381234567).");
+                }
+
                 // Validation bổ sung: check trùng số điện thoại (trừ chính nó)
-                Customer checkPhone = customerDao.findByPhone(soDienThoai);
+                Customer checkPhone = customerDao.findByPhone(soDienThoai.trim());
                 if (checkPhone != null && checkPhone.getMaKhachHang() != id) {
                     throw new Exception("Số điện thoại này đã được đăng ký bởi khách hàng khác!");
                 }

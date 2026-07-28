@@ -49,6 +49,11 @@
                     <i class="bi bi-cash-coin"></i> Báo cáo doanh thu
                 </a>
             </li>
+            <li class="${requestScope['javax.servlet.forward.servlet_path'] == '/admin/invoices' ? 'active' : ''}">
+                <a href="${pageContext.request.contextPath}/admin/invoices">
+                    <i class="bi bi-receipt"></i> Quản lý hóa đơn
+                </a>
+            </li>
             <li class="mt-5">
                 <a href="${pageContext.request.contextPath}/admin/logout" class="text-danger">
                     <i class="bi bi-box-arrow-right text-danger"></i> Đăng xuất

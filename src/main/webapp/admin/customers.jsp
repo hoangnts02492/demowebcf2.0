@@ -174,7 +174,9 @@
                     <div class="mb-3">
                         <label for="soDienThoai" class="form-label">Số điện thoại <span class="text-danger">*</span></label>
                         <input type="text" class="form-control" id="soDienThoai" name="soDienThoai" 
-                               placeholder="Ví dụ: 0912345678" value="${selectedCustomer.soDienThoai}" required>
+                               placeholder="Ví dụ: 0912345678, 0381234567" value="${selectedCustomer.soDienThoai}" 
+                               pattern="(03|05|07|08|09)[0-9]{8}"
+                               title="Số điện thoại phải gồm 10 chữ số bắt đầu bằng các đầu số 03, 05, 07, 08 hoặc 09" required>
                     </div>
 
                     <!-- Email -->

@@ -5,6 +5,9 @@
 <!-- Bootstrap 5 JS Bundle (bao gồm Popper) -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
+<!-- Script Tự động kiểm tra & Thông báo đơn hàng mới (Real-time Order Auto Notifier) -->
+<script src="${pageContext.request.contextPath}/common/js/order-auto-notifier.js"></script>
+
 <!-- Script Điều khiển Sidebar và các hiệu ứng động -->
 <script>
     document.addEventListener("DOMContentLoaded", function () {

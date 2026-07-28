@@ -258,8 +258,15 @@
                             <span class="receipt-label">Hình thức:</span>
                             <span class="receipt-value fw-semibold text-dark">
                                 <c:choose>
-                                    <c:when test="${not empty order.table}">
-                                        Tại chỗ
+                                    <c:when test="${order.loaiHoaDon == 'TaiCho'}">
+                                        <c:choose>
+                                            <c:when test="${not empty order.table}">
+                                                Tại chỗ (${order.table.tenBan})
+                                            </c:when>
+                                            <c:otherwise>
+                                                Tại quán (Tự chọn bàn)
+                                            </c:otherwise>
+                                        </c:choose>
                                     </c:when>
                                     <c:otherwise>
                                         Mang về
@@ -267,12 +274,6 @@
                                 </c:choose>
                             </span>
                         </div>
-                        <c:if test="${not empty order.table}">
-                            <div class="receipt-row">
-                                <span class="receipt-label">Số bàn phục vụ:</span>
-                                <span class="receipt-value text-success fw-bold">${order.table.tenBan}</span>
-                            </div>
-                        </c:if>
                         <div class="receipt-row">
                             <span class="receipt-label">Thời gian:</span>
                             <span class="receipt-value">

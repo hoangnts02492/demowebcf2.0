@@ -39,6 +39,7 @@
         if (paymentModal) {
             paymentModal.addEventListener('show.bs.modal', function (event) {
                 const button = event.relatedTarget; // Nút bấm kích hoạt modal
+                if (!button) return;
                 
                 // Lấy thông tin từ các thuộc tính data-* của nút
                 const orderId = button.getAttribute('data-id');
@@ -94,5 +95,8 @@
         }
     });
 </script>
+
+<!-- Script Tự động kiểm tra & Thông báo đơn hàng mới (Real-time Order Auto Notifier) -->
+<script src="${pageContext.request.contextPath}/common/js/order-auto-notifier.js"></script>
 </body>
 </html>

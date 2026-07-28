@@ -9,13 +9,13 @@ import java.io.IOException;
 
 /**
  * Bộ lọc bảo mật chặn các yêu cầu chưa đăng nhập truy cập vào khu vực /admin/*.
+ * Kiểm tra quyền Admin bảo mật dựa trên thuộc tính hasAdminAccess và vai trò người dùng.
  */
 @WebFilter("/admin/*")
 public class AdminAuthFilter implements Filter {
 
     @Override
     public void init(FilterConfig filterConfig) throws ServletException {
-        // Khởi tạo bộ lọc (nếu cần)
     }
 
     @Override
@@ -31,29 +31,36 @@ public class AdminAuthFilter implements Filter {
         String loginURI = contextPath + "/admin/login";
         String logoutURI = contextPath + "/admin/logout";
 
-        // Cho phép đi qua nếu yêu cầu là trang đăng nhập, đăng xuất hoặc tài nguyên CSS của admin
         boolean isLoginRequest = requestURI.equals(loginURI) || requestURI.endsWith("login.jsp");
         boolean isLogoutRequest = requestURI.equals(logoutURI);
         boolean isCssRequest = requestURI.contains("/admin/css/");
 
-        // Kiểm tra xem người dùng đã đăng nhập chưa và có vai trò là ADMIN không
-        boolean loggedIn = (session != null && session.getAttribute("adminUser") != null);
-        boolean isAdmin = loggedIn && "ADMIN".equals(session.getAttribute("userRole"));
+        boolean loggedIn = (session != null && (
+            session.getAttribute("adminUser") != null || 
+            session.getAttribute("adminEmail") != null || 
+            session.getAttribute("staffUser") != null
+        ));
 
-        if ((loggedIn && isAdmin) || isLoginRequest || isLogoutRequest || isCssRequest) {
-            // Cho phép tiếp tục xử lý yêu cầu
+        boolean hasAdminPrivilege = (session != null) && (
+            Boolean.TRUE.equals(session.getAttribute("hasAdminAccess")) ||
+            "ADMIN".equalsIgnoreCase((String) session.getAttribute("userRole")) ||
+            "QUANLY".equalsIgnoreCase((String) session.getAttribute("userRole")) ||
+            "admin@qrcoffee.com".equalsIgnoreCase((String) session.getAttribute("adminEmail")) ||
+            "admin@qrcoffee.com".equalsIgnoreCase((String) session.getAttribute("adminUser"))
+        );
+
+        if (hasAdminPrivilege || isLoginRequest || isLogoutRequest || isCssRequest) {
             chain.doFilter(request, response);
-        } else if (loggedIn && !isAdmin) {
-            // Đã đăng nhập nhưng không phải ADMIN (là Nhân viên): Chuyển hướng đến trang nhận đơn của nhân viên
+        } else if (loggedIn && !hasAdminPrivilege) {
+            // Đã đăng nhập nhưng chỉ có quyền Nhân viên (không có quyền Admin): Chuyển sang trang Nhân viên
             httpResponse.sendRedirect(httpRequest.getContextPath() + "/staff/orders");
         } else {
-            // Chưa đăng nhập: Chuyển hướng về trang đăng nhập
+            // Chưa đăng nhập: Chuyển sang trang Login
             httpResponse.sendRedirect(loginURI);
         }
     }
 
     @Override
     public void destroy() {
-        // Giải phóng tài nguyên (nếu có)
     }
 }

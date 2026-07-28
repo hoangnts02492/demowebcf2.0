@@ -106,7 +106,7 @@
                             <c:choose>
                                 <c:when test="${order.loaiHoaDon == 'TaiCho'}">
                                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">
-                                        <i class="bi bi-shop me-1"></i> ${not empty order.table ? order.table.tenBan : 'Tại chỗ'}
+                                        <i class="bi bi-shop me-1"></i> ${not empty order.table ? order.table.tenBan : 'Tại quán'}
                                     </span>
                                 </c:when>
                                 <c:otherwise>
@@ -158,16 +158,61 @@
                         </td>
                         <td class="text-center">
                             <div class="d-flex justify-content-center align-items-center gap-1">
-                                <!-- Nút Xem chi tiết -->
-                                <a href="${pageContext.request.contextPath}/staff/orders/detail?id=${order.maHoaDon}" 
-                                   class="btn btn-sm btn-outline-secondary px-3 py-1.5" style="border-radius: 8px;">
+                                <!-- Nút Xem chi tiết Popup Modal & Link toàn trang -->
+                                <button type="button" class="btn btn-sm btn-outline-secondary px-3 py-1.5" style="border-radius: 8px;"
+                                        onclick="showOrderDetailModal(${order.maHoaDon})">
                                     <i class="bi bi-eye-fill"></i> Chi Tiết
-                                </a>
+                                </button>
+
+                                <!-- Template ẩn chứa dữ liệu chi tiết của đơn hàng -->
+                                <div id="order-data-${order.maHoaDon}" class="d-none"
+                                     data-id="${order.maHoaDon}"
+                                     data-date="<fmt:formatDate value='${order.ngayTao}' pattern='dd/MM/yyyy HH:mm:ss' />"
+                                     data-status="${order.trangThai}"
+                                     data-type="${order.loaiHoaDon}"
+                                     data-location="${order.loaiHoaDon == 'TaiCho' ? (not empty order.table ? order.table.tenBan : 'Tại quán') : 'Mang về'}"
+                                     data-customer-name="${order.customer.hoTen}"
+                                     data-customer-phone="${order.customer.soDienThoai}"
+                                     data-customer-points="${order.customer.diemTichLuy}"
+                                     data-staff-name="${not empty order.user ? order.user.hoTen : 'Chưa nhận'}"
+                                     data-total="${order.tongTien}"
+                                     data-formatted-total="<fmt:formatNumber value='${order.tongTien}' type='currency' currencySymbol='đ' maxFractionDigits='0' />"
+                                     data-note="${order.ghiChu}">
+                                    
+                                    <div class="items-list">
+                                        <c:forEach var="detail" items="${order.orderDetails}">
+                                            <div class="d-flex align-items-center justify-content-between p-2 mb-2 bg-white rounded border">
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <c:choose>
+                                                        <c:when test="${not empty detail.drink.hinhAnh}">
+                                                            <img src="${detail.drink.hinhAnh}" class="rounded border" style="width: 42px; height: 42px; object-fit: cover;">
+                                                        </c:when>
+                                                        <c:otherwise>
+                                                            <div class="rounded border bg-light text-muted d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
+                                                                <i class="bi bi-cup-hot fs-5"></i>
+                                                            </div>
+                                                        </c:otherwise>
+                                                    </c:choose>
+                                                    <div>
+                                                        <strong class="d-block text-dark" style="font-size: 0.95rem;">${detail.drink.tenSanPham}</strong>
+                                                        <small class="text-muted"><fmt:formatNumber value="${detail.donGia}" type="currency" currencySymbol="đ" maxFractionDigits="0" /> x ${detail.soLuong}</small>
+                                                        <c:if test="${not empty detail.ghiChu}">
+                                                            <small class="text-danger d-block fst-italic">*Y/c: ${detail.ghiChu}</small>
+                                                        </c:if>
+                                                    </div>
+                                                </div>
+                                                <span class="fw-bold text-success">
+                                                    <fmt:formatNumber value="${detail.donGia * detail.soLuong}" type="currency" currencySymbol="đ" maxFractionDigits="0" />
+                                                </span>
+                                            </div>
+                                        </c:forEach>
+                                    </div>
+                                </div>
 
                                 <!-- Hành động nhanh theo trạng thái -->
                                 <c:choose>
                                     <c:when test="${order.trangThai == 'ChoThanhToan'}">
-                                        <form action="${pageContext.request.contextPath}/staff/orders" method="post" class="m-0">
+                                        <form action="${pageContext.request.contextPath}/staff/orders" method="post" class="m-0" onsubmit="return submitStatusAjax(event, this)">
                                             <input type="hidden" name="action" value="update-status">
                                             <input type="hidden" name="id" value="${order.maHoaDon}">
                                             <input type="hidden" name="status" value="DangCheBien">
@@ -177,7 +222,7 @@
                                         </form>
                                     </c:when>
                                     <c:when test="${order.trangThai == 'DangCheBien'}">
-                                        <form action="${pageContext.request.contextPath}/staff/orders" method="post" class="m-0">
+                                        <form action="${pageContext.request.contextPath}/staff/orders" method="post" class="m-0" onsubmit="return submitStatusAjax(event, this)">
                                             <input type="hidden" name="action" value="update-status">
                                             <input type="hidden" name="id" value="${order.maHoaDon}">
                                             <input type="hidden" name="status" value="DaGiao">
@@ -226,6 +271,69 @@
     session.removeAttribute("orderError");
 %>
 
+<!-- Modal Popup Xem Chi Tiết Đơn Hàng -->
+<div class="modal fade" id="orderDetailModal" tabindex="-1" aria-labelledby="orderDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 18px;">
+            <div class="modal-header bg-dark text-white py-3" style="border-radius: 18px 18px 0 0;">
+                <div class="d-flex align-items-center gap-2">
+                    <h5 class="modal-title fw-bold" id="detailModalTitle">
+                        <i class="bi bi-receipt me-2 text-warning"></i>Chi Tiết Đơn Hàng #0
+                    </h5>
+                    <span id="detailModalStatusBadge"></span>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            
+            <div class="modal-body p-4">
+                <!-- Thông tin khách hàng & thời gian -->
+                <div class="row g-3 mb-4 p-3 bg-light rounded-3 border">
+                    <div class="col-6 col-md-3">
+                        <span class="text-muted small d-block"><i class="bi bi-clock me-1"></i>Thời gian:</span>
+                        <strong class="text-dark small" id="detailModalDate">---</strong>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <span class="text-muted small d-block"><i class="bi bi-shop me-1"></i>Hình thức:</span>
+                        <strong class="text-success small" id="detailModalLocation">---</strong>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <span class="text-muted small d-block"><i class="bi bi-person me-1"></i>Khách hàng:</span>
+                        <strong class="text-dark small" id="detailModalCustomer">---</strong>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <span class="text-muted small d-block"><i class="bi bi-telephone me-1"></i>Số điện thoại:</span>
+                        <strong class="text-dark small" id="detailModalPhone">---</strong>
+                    </div>
+                </div>
+
+                <!-- Danh sách món nước -->
+                <h6 class="fw-bold mb-3 text-dark"><i class="bi bi-cup-straw text-warning me-2"></i>Danh Sách Món Đặt:</h6>
+                <div id="detailModalItemsContainer" class="mb-4" style="max-height: 250px; overflow-y: auto;">
+                    <!-- JS injects items here -->
+                </div>
+
+                <!-- Ghi chú đơn hàng -->
+                <div class="mb-4 p-3 bg-light rounded border" id="detailModalNoteBox">
+                    <span class="text-secondary small d-block mb-1"><i class="bi bi-pencil-square me-1"></i>Ghi chú / Thông tin giảm giá:</span>
+                    <span class="text-dark fw-semibold" id="detailModalNote">---</span>
+                </div>
+
+                <!-- Tổng tiền -->
+                <div class="d-flex justify-content-between align-items-center bg-success-subtle p-3 rounded-3 border border-success-subtle">
+                    <span class="fs-6 text-success-emphasis fw-bold">TỔNG TIỀN CẦN THU:</span>
+                    <span class="fs-3 fw-black text-success" id="detailModalTotal" style="font-weight: 800;">0 đ</span>
+                </div>
+            </div>
+
+            <div class="modal-footer border-0 p-3 pt-0 d-flex gap-2 justify-content-end">
+                <div class="d-flex gap-2" id="detailModalActionContainer">
+                    <!-- Dynamic action buttons -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Modal Xác Nhận Thanh Toán -->
 <div class="modal fade" id="paymentConfirmModal" tabindex="-1" aria-labelledby="paymentConfirmModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -236,7 +344,7 @@
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form action="${pageContext.request.contextPath}/staff/orders" method="post" class="m-0">
+            <form action="${pageContext.request.contextPath}/staff/orders" method="post" class="m-0" onsubmit="return submitStatusAjax(event, this)">
                 <input type="hidden" name="action" value="update-status">
                 <input type="hidden" name="id" id="modalOrderId" value="">
                 <input type="hidden" name="status" value="DaThanhToan">
@@ -287,6 +395,263 @@
             </form>
         </div>
     </div>
+<style>
+    /* CSS giúp Popup Hủy Đơn Hàng hiển thị nổi bật đè lên trên Popup Chi Tiết */
+    #orderDetailModal { z-index: 1055 !important; }
+    #paymentConfirmModal { z-index: 1055 !important; }
+    #cancelOrderModal { z-index: 1070 !important; }
+    
+    /* Xử lý z-index cho lớp mờ (Backdrop) khi có nhiều Popup xếp đè lên nhau */
+    .modal-backdrop { z-index: 1050 !important; }
+    .modal-backdrop + .modal-backdrop { z-index: 1065 !important; }
+</style>
+
+<!-- Modal Xác Nhận Hủy Đơn Hàng kèm lý do & chi tiết món (NẰM ĐÈ LÊN POPUP CHI TIẾT) -->
+<div class="modal fade" id="cancelOrderModal" tabindex="-1" aria-labelledby="cancelOrderModalLabel" aria-hidden="true" style="z-index: 1070;">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 18px;">
+            <div class="modal-header bg-danger text-white py-3" style="border-radius: 18px 18px 0 0;">
+                <h5 class="modal-title fw-bold" id="cancelOrderModalLabel">
+                    <i class="bi bi-x-circle-fill me-2"></i>Xác Nhận Hủy Đơn Hàng
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            
+            <form action="${pageContext.request.contextPath}/staff/orders" method="post" class="m-0" onsubmit="return submitStatusAjax(event, this)">
+                <input type="hidden" name="action" value="update-status">
+                <input type="hidden" name="id" id="cancelModalOrderId" value="">
+                <input type="hidden" name="status" value="DaHuy">
+                
+                <div class="modal-body p-4">
+                    <div class="text-center mb-3">
+                        <span class="text-muted small uppercase tracking-wider d-block mb-1">MÃ HÓA ĐƠN XÁC NHẬN HỦY</span>
+                        <h3 class="fw-bold text-danger mb-0 fs-2" id="cancelModalDisplayOrderId">#00</h3>
+                    </div>
+                    
+                    <div class="row g-2 mb-3 bg-light p-2.5 rounded-3 border small">
+                        <div class="col-6">
+                            <span class="text-muted d-block"><i class="bi bi-person me-1"></i>Khách hàng:</span>
+                            <strong class="text-dark d-block" id="cancelModalCustomerName">---</strong>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-muted d-block"><i class="bi bi-telephone me-1"></i>SĐT:</span>
+                            <strong class="text-dark d-block" id="cancelModalCustomerPhone">---</strong>
+                        </div>
+                    </div>
+                    
+                    <!-- Danh sách món nước chi tiết -->
+                    <div class="mb-3">
+                        <label class="form-label text-muted small fw-bold mb-1">
+                            <i class="bi bi-receipt me-1"></i>Chi tiết các món nước đã đặt:
+                        </label>
+                        <div class="bg-light p-3 rounded-3 border" id="cancelModalItemsContainer" style="max-height: 160px; overflow-y: auto;">
+                            <!-- JS injects drink items here -->
+                        </div>
+                    </div>
+                    
+                    <!-- Ô nhập lý do hủy đơn -->
+                    <div class="mb-3">
+                        <label for="cancelReasonInput" class="form-label text-danger small fw-bold mb-1">
+                            <i class="bi bi-pencil-square me-1"></i>Lý do hủy đơn hàng <span class="text-danger">*</span>
+                        </label>
+                        <textarea class="form-control" id="cancelReasonInput" name="cancelReason" rows="3"
+                                  placeholder="Nhập lý do hủy (Ví dụ: Khách đổi ý, Hết nguyên liệu pha chế, Khách vắng mặt...)" required></textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center bg-danger bg-opacity-10 p-3 rounded-3 border border-danger border-opacity-25">
+                        <span class="small text-danger fw-bold">Tổng tiền đơn hủy:</span>
+                        <span class="fs-4 fw-bold text-danger" id="cancelModalTotal">0 đ</span>
+                    </div>
+                </div>
+                
+                <div class="modal-footer border-0 p-3 pt-0 d-flex gap-2">
+                    <button type="button" class="btn btn-light border flex-grow-1 py-2 fw-semibold" data-bs-dismiss="modal" style="border-radius: 10px;">
+                        Quay lại
+                    </button>
+                    <button type="submit" class="btn btn-danger flex-grow-1 py-2 fw-bold" style="border-radius: 10px;">
+                        <i class="bi bi-x-circle me-1"></i> Xác Nhận Hủy Đơn
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
+
+<script>
+    // Hàm mở Popup Modal Xác Nhận Hủy Đơn Hàng nằm ĐÈ LÊN Popup Chi Tiết (Không bị đen màn hình)
+    function openCancelOrderModal(orderId) {
+        const dataEl = document.getElementById("order-data-" + orderId);
+        if (!dataEl) return;
+
+        document.getElementById("cancelModalOrderId").value = orderId;
+        document.getElementById("cancelModalDisplayOrderId").innerText = "#" + orderId;
+        document.getElementById("cancelModalCustomerName").innerText = dataEl.getAttribute("data-customer-name") || "Khách vãng lai";
+        document.getElementById("cancelModalCustomerPhone").innerText = dataEl.getAttribute("data-customer-phone") || "N/A";
+        document.getElementById("cancelModalTotal").innerText = dataEl.getAttribute("data-formatted-total");
+        
+        // Reset lý do hủy
+        const reasonInput = document.getElementById("cancelReasonInput");
+        if (reasonInput) reasonInput.value = "";
+
+        // Đổ danh sách món
+        const itemsListEl = dataEl.querySelector(".items-list");
+        document.getElementById("cancelModalItemsContainer").innerHTML = itemsListEl ? itemsListEl.innerHTML : '';
+
+        const cancelModalEl = document.getElementById('cancelOrderModal');
+        if (cancelModalEl && cancelModalEl.parentNode !== document.body) {
+            document.body.appendChild(cancelModalEl);
+        }
+
+        const cancelModal = bootstrap.Modal.getOrCreateInstance(cancelModalEl);
+        cancelModal.show();
+    }
+
+    // Hàm hiển thị Modal Xem Chi Tiết Đơn Hàng
+    function showOrderDetailModal(orderId) {
+        const dataEl = document.getElementById("order-data-" + orderId);
+        if (!dataEl) return;
+
+        document.getElementById("detailModalTitle").innerHTML = '<i class="bi bi-receipt me-2 text-warning"></i>Chi Tiết Đơn Hàng #' + orderId;
+        document.getElementById("detailModalDate").innerText = dataEl.getAttribute("data-date");
+        document.getElementById("detailModalLocation").innerText = dataEl.getAttribute("data-location");
+        document.getElementById("detailModalCustomer").innerText = dataEl.getAttribute("data-customer-name");
+        document.getElementById("detailModalPhone").innerText = dataEl.getAttribute("data-customer-phone");
+        document.getElementById("detailModalTotal").innerText = dataEl.getAttribute("data-formatted-total");
+        
+        const note = dataEl.getAttribute("data-note");
+        document.getElementById("detailModalNote").innerText = note ? note : 'Không có ghi chú nào.';
+
+        // Hiển thị trạng thái
+        const status = dataEl.getAttribute("data-status");
+        const statusBadgeEl = document.getElementById("detailModalStatusBadge");
+        if (statusBadgeEl) {
+            let badgeHtml = '';
+            if (status === 'ChoThanhToan') badgeHtml = '<span class="badge-status status-chothanhtoan">Chờ thanh toán</span>';
+            else if (status === 'DangCheBien') badgeHtml = '<span class="badge-status status-dangchebien">Đang chế biến</span>';
+            else if (status === 'DaGiao') badgeHtml = '<span class="badge-status status-dagiao">Đã giao món</span>';
+            else if (status === 'DaThanhToan') badgeHtml = '<span class="badge-status status-dathanhtoan">Đã thanh toán</span>';
+            else if (status === 'DaHuy') badgeHtml = '<span class="badge-status status-dahuy">Đã hủy</span>';
+            statusBadgeEl.innerHTML = badgeHtml;
+        }
+
+        // Đổ danh sách đồ uống
+        const itemsListEl = dataEl.querySelector(".items-list");
+        document.getElementById("detailModalItemsContainer").innerHTML = itemsListEl ? itemsListEl.innerHTML : '';
+
+        // Đường dẫn đến trang chi tiết đầy đủ (nếu có)
+        const fullPageBtn = document.getElementById("detailModalFullPageBtn");
+        if (fullPageBtn) {
+            fullPageBtn.href = "${pageContext.request.contextPath}/staff/orders/detail?id=" + orderId;
+        }
+
+        // Các nút thao tác nhanh
+        const actionContainer = document.getElementById("detailModalActionContainer");
+        let actionsHtml = '';
+
+        // Nút Hủy Đơn Hàng (Chỉ hiển thị khi đơn chưa hoàn thành hoặc chưa bị hủy)
+        if (status !== 'DaThanhToan' && status !== 'DaHuy') {
+            actionsHtml += '<button type="button" class="btn btn-outline-danger fw-bold py-2 px-3" style="border-radius: 10px;" onclick="openCancelOrderModal(' + orderId + ')">' +
+                           '  <i class="bi bi-x-circle me-1"></i> Hủy Đơn' +
+                           '</button>';
+        }
+
+        if (status === 'ChoThanhToan') {
+            actionsHtml += '<form action="${pageContext.request.contextPath}/staff/orders" method="post" class="m-0" onsubmit="return submitStatusAjax(event, this)">' +
+                           '  <input type="hidden" name="action" value="update-status">' +
+                           '  <input type="hidden" name="id" value="' + orderId + '">' +
+                           '  <input type="hidden" name="status" value="DangCheBien">' +
+                           '  <button type="submit" class="btn btn-warning fw-bold py-2 px-3" style="border-radius: 10px;"><i class="bi bi-fire me-1"></i> Làm món</button>' +
+                           '</form>';
+        } else if (status === 'DangCheBien') {
+            actionsHtml += '<form action="${pageContext.request.contextPath}/staff/orders" method="post" class="m-0" onsubmit="return submitStatusAjax(event, this)">' +
+                           '  <input type="hidden" name="action" value="update-status">' +
+                           '  <input type="hidden" name="id" value="' + orderId + '">' +
+                           '  <input type="hidden" name="status" value="DaGiao">' +
+                           '  <button type="submit" class="btn btn-primary fw-bold py-2 px-3" style="border-radius: 10px;"><i class="bi bi-check2-circle me-1"></i> Giao món</button>' +
+                           '</form>';
+        } else if (status === 'DaGiao') {
+            actionsHtml += '<form action="${pageContext.request.contextPath}/staff/orders" method="post" class="m-0" onsubmit="return submitStatusAjax(event, this)">' +
+                           '  <input type="hidden" name="action" value="update-status">' +
+                           '  <input type="hidden" name="id" value="' + orderId + '">' +
+                           '  <input type="hidden" name="status" value="DaThanhToan">' +
+                           '  <button type="submit" class="btn btn-success fw-bold py-2 px-3" style="border-radius: 10px;"><i class="bi bi-credit-card-2-back me-1"></i> Xác Nhận Thanh Toán</button>' +
+                           '</form>';
+        }
+        actionContainer.innerHTML = actionsHtml;
+
+        const modal = new bootstrap.Modal(document.getElementById('orderDetailModal'));
+        modal.show();
+    }
+
+    // Hàm gửi AJAX đổi trạng thái siêu tốc
+    function submitStatusAjax(event, form) {
+        if (event) event.preventDefault();
+        const btn = form.querySelector('button[type="submit"]');
+        let originalHtml = '';
+        if (btn) {
+            originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Đang lưu...';
+        }
+
+        const formData = new FormData(form);
+        formData.append('isAjax', 'true');
+
+        fetch(form.action, {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: new URLSearchParams(formData)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data && data.success) {
+                // Tự động làm mới mượt mà ngay lập tức
+                window.location.reload();
+            } else {
+                alert((data ? data.message : null) || 'Lỗi khi cập nhật trạng thái!');
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                }
+            }
+        })
+        .catch(err => {
+            form.submit();
+        });
+        return false;
+    }
+
+    // Modal Xác Nhận Thanh Toán (Quick Payment)
+    document.addEventListener("DOMContentLoaded", function() {
+        const paymentModal = document.getElementById('paymentConfirmModal');
+        if (paymentModal) {
+            paymentModal.addEventListener('show.bs.modal', function (event) {
+                const button = event.relatedTarget;
+                if (!button) return;
+                
+                const id = button.getAttribute('data-id');
+                const customerName = button.getAttribute('data-customer-name');
+                const customerPhone = button.getAttribute('data-customer-phone');
+                const staffName = button.getAttribute('data-staff-name');
+                const totalAmount = button.getAttribute('data-total-amount');
+                const items = button.getAttribute('data-items');
+
+                document.getElementById('modalOrderId').value = id;
+                document.getElementById('displayOrderId').innerText = '#' + id;
+                document.getElementById('displayCustomerName').innerText = customerName || 'Khách vãng lai';
+                document.getElementById('displayCustomerPhone').innerText = customerPhone || 'N/A';
+                document.getElementById('displayStaffName').innerText = staffName || 'Chưa nhận';
+                document.getElementById('displayTotalAmount').innerText = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(totalAmount).replace('₫', 'đ');
+                
+                const drinkItemsEl = document.getElementById('displayDrinkItems');
+                if (drinkItemsEl) {
+                    drinkItemsEl.innerText = items || 'Chi tiết đơn hàng';
+                }
+            });
+        }
+    });
+</script>
 
 <jsp:include page="common/staff-footer.jsp" />

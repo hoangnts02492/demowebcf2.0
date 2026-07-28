@@ -156,7 +156,7 @@
                         <span class="text-muted">Phương thức:</span>
                         <c:choose>
                             <c:when test="${order.loaiHoaDon == 'TaiCho'}">
-                                <strong class="text-success"><i class="bi bi-shop me-1"></i>Tại chỗ (${order.table.tenBan})</strong>
+                                <strong class="text-success"><i class="bi bi-shop me-1"></i>${not empty order.table ? order.table.tenBan : 'Tại quán'}</strong>
                             </c:when>
                             <c:otherwise>
                                 <strong class="text-primary"><i class="bi bi-bag-dash me-1"></i>Mang về</strong>
@@ -282,7 +282,7 @@
     <div style="margin-bottom: 12px; font-size: 11px; line-height: 1.4;">
         Mã hóa đơn: #${order.maHoaDon}<br>
         Ngày đặt: <fmt:formatDate value="${order.ngayTao}" pattern="dd/MM/yyyy HH:mm:ss" /><br>
-        Vị trí: <strong>${order.loaiHoaDon == 'TaiCho' ? order.table.tenBan : 'Mang về'}</strong><br>
+        Vị trí: <strong>${order.loaiHoaDon == 'TaiCho' ? (not empty order.table ? order.table.tenBan : 'Tại quán') : 'Mang về'}</strong><br>
         Khách hàng: ${order.customer.hoTen} (${order.customer.soDienThoai})<br>
         Nhân viên: ${not empty order.user ? order.user.hoTen : 'Chưa nhận'}
     </div>

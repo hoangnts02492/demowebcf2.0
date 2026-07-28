@@ -85,21 +85,24 @@
             </div>
         </div>
 
-        <!-- Biểu đồ tỷ trọng danh mục -->
+        <!-- Biểu đồ tỷ trọng sản phẩm bán chạy -->
         <div class="col-12 col-lg-4">
             <div class="custom-card">
-                <div class="card-title-container">
-                    <h5 class="custom-card-title"><i class="bi bi-pie-chart-fill text-warning me-2"></i>Tỷ Trọng Theo Nhóm Món</h5>
+                <div class="card-title-container text-center text-lg-start">
+                    <h5 class="custom-card-title mb-0"><i class="bi bi-pie-chart-fill text-warning me-2"></i>Thống Kê Số Lượng Nước Bán Chạy</h5>
+                    <small class="text-muted d-block mt-1" style="font-size: 0.78rem;">
+                        <i class="bi bi-info-circle me-1"></i>Di chuột để xem % • Nhấp vào để mở to chi tiết
+                    </small>
                 </div>
-                <div style="height: 320px; position: relative;" class="d-flex align-items-center justify-content-center">
+                <div style="height: 310px; position: relative;" class="d-flex align-items-center justify-content-center mt-2">
                     <c:choose>
-                        <c:when test="${not empty catData}">
+                        <c:when test="${not empty drinkQuantities or not empty catData}">
                             <canvas id="categoryPieChart"></canvas>
                         </c:when>
                         <c:otherwise>
                             <div class="text-muted text-center py-5">
                                 <i class="bi bi-inbox fs-1 d-block mb-3"></i>
-                                Không có dữ liệu danh mục trong khoảng thời gian này
+                                Không có dữ liệu thức uống trong khoảng thời gian này
                             </div>
                         </c:otherwise>
                     </c:choose>
@@ -154,10 +157,172 @@
     </div>
 </div>
 
+<!-- Modal Phóng To Chi Tiết Món Bán Chạy -->
+<div class="modal fade" id="drinkDetailModal" tabindex="-1" aria-labelledby="drinkDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header bg-dark text-white border-0 py-3 px-4">
+                <h5 class="modal-title fw-bold text-warning" id="drinkDetailModalLabel">
+                    <i class="bi bi-cup-hot-fill me-2"></i>Thống Kê Chi Tiết Món Bán Chạy
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4" style="background-color: #faf7f2;">
+                <div class="row align-items-center g-4">
+                    <!-- Cột Biểu Đồ Phóng To -->
+                    <div class="col-12 col-md-6 text-center">
+                        <div style="height: 280px; position: relative;" class="d-flex align-items-center justify-content-center">
+                            <canvas id="enlargedDrinkChart"></canvas>
+                        </div>
+                        <p class="text-muted small mt-2 mb-0"><i class="bi bi-pie-chart me-1"></i>Biểu đồ biểu diễn tỷ trọng ly nước bán ra</p>
+                    </div>
+                    <!-- Cột Thông Số Chi Tiết -->
+                    <div class="col-12 col-md-6">
+                        <div class="card border-0 shadow-sm p-3 mb-3" style="border-radius: 12px; background: #ffffff;">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-warning-subtle text-warning p-3 rounded-circle me-3">
+                                    <i class="bi bi-cup-straw fs-3"></i>
+                                </div>
+                                <div>
+                                    <small class="text-muted d-block">Tên sản phẩm / Thức uống</small>
+                                    <h5 class="fw-bold text-dark mb-0" id="modalDrinkName">--</h5>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <div class="card border-0 shadow-sm p-3 h-100" style="border-radius: 12px; background: #ffffff;">
+                                    <small class="text-muted d-block mb-1"><i class="bi bi-box-seam text-primary me-1"></i>Số lượng bán</small>
+                                    <span class="fs-4 fw-bold text-primary" id="modalDrinkQty">0 ly</span>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="card border-0 shadow-sm p-3 h-100" style="border-radius: 12px; background: #ffffff;">
+                                    <small class="text-muted d-block mb-1"><i class="bi bi-percent text-success me-1"></i>Tỷ lệ bán chạy</small>
+                                    <span class="fs-4 fw-bold text-success" id="modalDrinkPercent">0%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card border-0 shadow-sm p-3" style="border-radius: 12px; background: #ffffff;">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="text-muted"><i class="bi bi-cash-stack text-warning me-1"></i>Doanh thu món này:</span>
+                                <strong class="text-dark fs-6" id="modalDrinkRev">0 đ</strong>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-muted"><i class="bi bi-trophy text-danger me-1"></i>Thứ hạng bán chạy:</span>
+                                <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold" id="modalDrinkRank">Hạng #1</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 px-4 py-3" style="background-color: #f0ebd8;">
+                <button type="button" class="btn btn-secondary px-4 rounded-pill" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Tải thư viện vẽ biểu đồ Chart.js qua CDN -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
+    const drinkLabels = [
+        <c:forEach var="lbl" items="${drinkLabels}" varStatus="status">
+            "${lbl}"${!status.last ? ',' : ''}
+        </c:forEach>
+    ];
+    const drinkQuantities = [
+        <c:forEach var="val" items="${drinkQuantities}" varStatus="status">
+            ${val}${!status.last ? ',' : ''}
+        </c:forEach>
+    ];
+    const drinkRevenues = [
+        <c:forEach var="rev" items="${drinkRevenues}" varStatus="status">
+            ${rev}${!status.last ? ',' : ''}
+        </c:forEach>
+    ];
+
+    const chartColors = [
+        '#8c6239', // Nâu cà phê đậm
+        '#dcae82', // Nâu sữa nhạt
+        '#5c8a67', // Xanh lục
+        '#cf5b5b', // Đỏ san hô
+        '#eba134', // Vàng cam
+        '#3b82f6', // Xanh dương
+        '#8b5cf6', // Tím
+        '#ec4899'  // Hồng
+    ];
+
+    let enlargedChartInstance = null;
+
+    function openDrinkDetailModal(index) {
+        if (index < 0 || index >= drinkLabels.length) return;
+
+        const drinkName = drinkLabels[index];
+        const qty = drinkQuantities[index];
+        const rev = drinkRevenues[index];
+        const totalQty = drinkQuantities.reduce((a, b) => a + b, 0);
+        const percent = totalQty > 0 ? ((qty / totalQty) * 100).toFixed(1) : 0;
+
+        document.getElementById('modalDrinkName').innerText = drinkName;
+        document.getElementById('modalDrinkQty').innerText = qty + ' ly';
+        document.getElementById('modalDrinkPercent').innerText = percent + '%';
+        document.getElementById('modalDrinkRev').innerText = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(rev);
+        document.getElementById('modalDrinkRank').innerText = 'Hạng #' + (index + 1);
+
+        const modalCtx = document.getElementById('enlargedDrinkChart').getContext('2d');
+        
+        if (enlargedChartInstance) {
+            enlargedChartInstance.destroy();
+        }
+
+        const bgColors = drinkLabels.map((_, i) => i === index ? chartColors[i % chartColors.length] : 'rgba(210, 210, 210, 0.35)');
+        const borderColors = drinkLabels.map((_, i) => i === index ? '#ffffff' : '#e0e0e0');
+        const borderWidths = drinkLabels.map((_, i) => i === index ? 3 : 1);
+
+        enlargedChartInstance = new Chart(modalCtx, {
+            type: 'doughnut',
+            data: {
+                labels: drinkLabels,
+                datasets: [{
+                    data: drinkQuantities,
+                    backgroundColor: bgColors,
+                    borderColor: borderColors,
+                    borderWidth: borderWidths
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    animateScale: true,
+                    animateRotate: true
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const q = context.raw;
+                                const p = totalQty > 0 ? ((q / totalQty) * 100).toFixed(1) : 0;
+                                return ` ${context.label}: ${q} ly (${p}%)`;
+                            }
+                        }
+                    }
+                },
+                cutout: '62%'
+            }
+        });
+
+        const modal = new bootstrap.Modal(document.getElementById('drinkDetailModal'));
+        modal.show();
+    }
+
     document.addEventListener("DOMContentLoaded", function() {
         // --- 1. BIỂU ĐỒ ĐƯỜNG XU HƯỚNG DOANH THU ---
         const dailyLabels = [
@@ -173,7 +338,6 @@
 
         const lineCtx = document.getElementById('revenueLineChart').getContext('2d');
         
-        // Tạo gradient màu nền cho biểu đồ đường
         const revenueGradient = lineCtx.createLinearGradient(0, 0, 0, 300);
         revenueGradient.addColorStop(0, 'rgba(235, 161, 52, 0.4)');
         revenueGradient.addColorStop(1, 'rgba(235, 161, 52, 0.0)');
@@ -189,7 +353,7 @@
                     borderWidth: 3,
                     backgroundColor: revenueGradient,
                     fill: true,
-                    tension: 0.35, // Bo tròn các góc nối
+                    tension: 0.35,
                     pointBackgroundColor: '#fff',
                     pointBorderColor: '#eba134',
                     pointBorderWidth: 2,
@@ -240,33 +404,16 @@
             }
         });
 
-        // --- 2. BIỂU ĐỒ TRÒN TỶ TRỌNG THEO NHÓM MÓN ---
-        <c:if test="${not empty catData}">
-            const catLabels = [
-                <c:forEach var="lbl" items="${catLabels}" varStatus="status">
-                    "${lbl}"${!status.last ? ',' : ''}
-                </c:forEach>
-            ];
-            const catData = [
-                <c:forEach var="val" items="${catData}" varStatus="status">
-                    ${val}${!status.last ? ',' : ''}
-                </c:forEach>
-            ];
-
+        // --- 2. BIỂU ĐỒ TRÒN THỐNG KÊ SỐ LƯỢNG NƯỚC BÁN CHẠY ---
+        if (drinkQuantities && drinkQuantities.length > 0) {
             const pieCtx = document.getElementById('categoryPieChart').getContext('2d');
             new Chart(pieCtx, {
                 type: 'doughnut',
                 data: {
-                    labels: catLabels,
+                    labels: drinkLabels,
                     datasets: [{
-                        data: catData,
-                        backgroundColor: [
-                            '#8c6239', // Nâu cà phê đậm
-                            '#dcae82', // Nâu sữa nhạt
-                            '#5c8a67', // Xanh lục
-                            '#cf5b5b', // Đỏ san hô
-                            '#eba134'  // Vàng cam
-                        ],
+                        data: drinkQuantities,
+                        backgroundColor: chartColors,
                         borderWidth: 2,
                         borderColor: '#ffffff'
                     }]
@@ -274,12 +421,24 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    onHover: (evt, activeElements) => {
+                        const target = evt.native ? evt.native.target : null;
+                        if (target) {
+                            target.style.cursor = activeElements.length ? 'pointer' : 'default';
+                        }
+                    },
+                    onClick: (evt, activeElements) => {
+                        if (activeElements && activeElements.length > 0) {
+                            const index = activeElements[0].index;
+                            openDrinkDetailModal(index);
+                        }
+                    },
                     plugins: {
                         legend: {
                             position: 'bottom',
                             labels: {
                                 boxWidth: 12,
-                                padding: 15,
+                                padding: 12,
                                 font: {
                                     size: 11
                                 }
@@ -287,20 +446,25 @@
                         },
                         tooltip: {
                             callbacks: {
+                                title: function(context) {
+                                    return context[0].label;
+                                },
                                 label: function(context) {
-                                    const value = context.raw;
+                                    const quantity = context.raw;
                                     const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                                    const percentage = Math.round((value / total) * 100);
-                                    const formattedVal = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
-                                    return ` ${context.label}: ${formattedVal} (${percentage}%)`;
+                                    const percentage = total > 0 ? ((quantity / total) * 100).toFixed(1) : 0;
+                                    return [
+                                        ` • Số lượng bán: ` + quantity + ` ly`,
+                                        ` • Tỷ lệ bán chạy: ` + percentage + `%`
+                                    ];
                                 }
                             }
                         }
                     },
-                    cutout: '65%' // Làm vòng tròn rỗng giữa (donut style)
+                    cutout: '62%'
                 }
             });
-        </c:if>
+        }
     });
 </script>
 

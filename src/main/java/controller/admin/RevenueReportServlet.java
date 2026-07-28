@@ -128,27 +128,41 @@ public class RevenueReportServlet extends HttpServlet {
             request.setAttribute("chartData", chartData);
             request.setAttribute("dailyStats", dailyStats);
 
-            // 3. Thống kê doanh thu theo Danh mục sản phẩm (cho biểu đồ doughnut)
-            String jpqlCategories = "SELECT COALESCE(od.drink.category.tenDanhMuc, 'Khác'), SUM(od.soLuong * od.donGia) " +
-                                    "FROM OrderDetail od " +
+            // 3. Thống kê số lượng nước bán chạy (cho biểu đồ doughnut)
+            List<String> drinkLabels = new ArrayList<>();
+            List<Long> drinkQuantities = new ArrayList<>();
+            List<Double> drinkRevenues = new ArrayList<>();
+
+            try {
+                String jpqlDrinks = "SELECT COALESCE(d.tenSanPham, 'Khác'), SUM(od.soLuong), SUM(od.soLuong * od.donGia) " +
+                                    "FROM OrderDetail od LEFT JOIN od.drink d " +
                                     "WHERE od.order.trangThai = 'DaThanhToan' " +
                                     "AND od.order.ngayTao >= :startDate AND od.order.ngayTao <= :endDate " +
-                                    "GROUP BY od.drink.category.tenDanhMuc";
-            List<Object[]> catRaw = em.createQuery(jpqlCategories, Object[].class)
-                                      .setParameter("startDate", startDate)
-                                      .setParameter("endDate", endDate)
-                                      .getResultList();
+                                    "GROUP BY COALESCE(d.tenSanPham, 'Khác') " +
+                                    "ORDER BY SUM(od.soLuong) DESC";
+                List<Object[]> drinkRaw = em.createQuery(jpqlDrinks, Object[].class)
+                                          .setParameter("startDate", startDate)
+                                          .setParameter("endDate", endDate)
+                                          .getResultList();
 
-            List<String> catLabels = new ArrayList<>();
-            List<Double> catData = new ArrayList<>();
-
-            for (Object[] row : catRaw) {
-                catLabels.add((String) row[0]);
-                catData.add((Double) row[1]);
+                for (Object[] row : drinkRaw) {
+                    drinkLabels.add((String) row[0]);
+                    Number qty = (Number) row[1];
+                    drinkQuantities.add(qty != null ? qty.longValue() : 0L);
+                    Number rev = (Number) row[2];
+                    drinkRevenues.add(rev != null ? rev.doubleValue() : 0.0);
+                }
+            } catch (Exception ex) {
+                System.err.println("Lỗi khi truy vấn thống kê món nước: " + ex.getMessage());
+                ex.printStackTrace();
             }
 
-            request.setAttribute("catLabels", catLabels);
-            request.setAttribute("catData", catData);
+            request.setAttribute("drinkLabels", drinkLabels);
+            request.setAttribute("drinkQuantities", drinkQuantities);
+            request.setAttribute("drinkRevenues", drinkRevenues);
+            // Giữ lại catLabels và catData để tương thích ngược với trang JSP cũ
+            request.setAttribute("catLabels", drinkLabels);
+            request.setAttribute("catData", drinkQuantities);
 
             // Gửi lại các tham số lọc để hiển thị lên form
             request.setAttribute("startDateStr", startStr);

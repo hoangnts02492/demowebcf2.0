@@ -9,7 +9,7 @@
     <!-- Tiêu đề trang -->
     <div class="row mb-4">
         <div class="col-12 col-md-6">
-            <h2 class="fw-bold text-dark"><i class="bi bi-bar-chart-line-fill text-warning me-2"></i>Báo Cáo Doanh Thu</h2>
+            <h2 class="fw-bold text-dark"><i class="bi bi-bar-chart-line-fill text-warning me-2"></i>Thống Kê Doanh Thu</h2>
             <p class="text-muted">Theo dõi chỉ số kinh doanh, phân tích xu hướng doanh thu và tỷ trọng sản phẩm bán ra.</p>
         </div>
         <!-- Bộ lọc ngày -->

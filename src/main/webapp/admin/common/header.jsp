@@ -46,7 +46,7 @@
             </li>
             <li class="${requestScope['javax.servlet.forward.servlet_path'] == '/admin/revenue' ? 'active' : ''}">
                 <a href="${pageContext.request.contextPath}/admin/revenue">
-                    <i class="bi bi-cash-coin"></i> Báo cáo doanh thu
+                    <i class="bi bi-cash-coin"></i> Thống kê doanh thu
                 </a>
             </li>
             <li class="${requestScope['javax.servlet.forward.servlet_path'] == '/admin/invoices' ? 'active' : ''}">

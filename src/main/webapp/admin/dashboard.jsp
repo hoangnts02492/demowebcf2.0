@@ -128,12 +128,23 @@
         <!-- 3. Bảng Thống kê Doanh thu & Hóa đơn gần đây -->
         <div class="col-12">
             <div class="custom-card">
-                <div class="card-title-container">
-                    <h5 class="custom-card-title"><i class="bi bi-currency-dollar me-2 text-warning"></i>Giao Dịch Gần Đây</h5>
-                    <span class="badge bg-light text-dark border">Tháng này</span>
+                <div class="card-title-container d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h5 class="custom-card-title d-inline-block mb-0 me-2"><i class="bi bi-currency-dollar me-2 text-warning"></i>Giao Dịch Gần Đây</h5>
+                        <span class="badge bg-light text-dark border">Tháng này</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <!-- Nút Mở Pop-up xem tất cả đơn hàng -->
+                        <button type="button" class="btn btn-sm btn-coffee fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#allMonthOrdersModal">
+                            <i class="bi bi-window-stack me-1"></i>Xem tất cả đơn (${monthOrders != null ? monthOrders.size() : 0})
+                        </button>
+                        <a href="${pageContext.request.contextPath}/admin/invoices" class="btn btn-sm btn-outline-dark fw-semibold">
+                            <i class="bi bi-receipt me-1"></i>Quản lý hóa đơn
+                        </a>
+                    </div>
                 </div>
                 <div class="table-responsive">
-                    <table class="table custom-table">
+                    <table class="table custom-table align-middle">
                         <thead>
                             <tr>
                                 <th>Mã Hóa Đơn</th>
@@ -148,7 +159,7 @@
                                 <tr>
                                     <td><strong>${tx.id}</strong></td>
                                     <td>${tx.time}</td>
-                                    <td><fmt:formatNumber value="${tx.amount}" type="currency" currencySymbol="đ" maxFractionDigits="0" /></td>
+                                    <td class="fw-bold text-dark"><fmt:formatNumber value="${tx.amount}" type="currency" currencySymbol="đ" maxFractionDigits="0" /></td>
                                     <td>
                                         <c:choose>
                                             <c:when test="${tx.method == 'Ví MoMo'}"><span class="badge bg-danger-subtle text-danger" style="font-size: 0.8rem;">MoMo</span></c:when>
@@ -157,7 +168,35 @@
                                             <c:otherwise><span class="badge bg-secondary-subtle text-dark" style="font-size: 0.8rem;">Tiền mặt</span></c:otherwise>
                                         </c:choose>
                                     </td>
-                                    <td><span class="badge-active">${tx.status}</span></td>
+                                    <td>
+                                        <c:choose>
+                                            <c:when test="${tx.status == 'Đã hủy'}">
+                                                <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #f8d7da; color: #842029; border: 1px solid #f5c2c7; font-size: 0.82rem;">
+                                                    <i class="bi bi-x-circle-fill me-1"></i>Đã hủy
+                                                </span>
+                                            </c:when>
+                                            <c:when test="${tx.status == 'Đã thanh toán'}">
+                                                <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #d1e7dd; color: #0f5132; border: 1px solid #badbcc; font-size: 0.82rem;">
+                                                    <i class="bi bi-check-circle-fill me-1"></i>Đã thanh toán
+                                                </span>
+                                            </c:when>
+                                            <c:when test="${tx.status == 'Đang chế biến'}">
+                                                <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #cff4fc; color: #055160; border: 1px solid #b6effb; font-size: 0.82rem;">
+                                                    <i class="bi bi-cup-hot-fill me-1"></i>Đang chế biến
+                                                </span>
+                                            </c:when>
+                                            <c:when test="${tx.status == 'Đã giao món'}">
+                                                <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #e0cffc; color: #3d0a91; border: 1px solid #c5b3f8; font-size: 0.82rem;">
+                                                    <i class="bi bi-send-check-fill me-1"></i>Đã giao món
+                                                </span>
+                                            </c:when>
+                                            <c:otherwise>
+                                                <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #fff3cd; color: #664d03; border: 1px solid #ffecb5; font-size: 0.82rem;">
+                                                    <i class="bi bi-clock-history me-1"></i>${tx.status}
+                                                </span>
+                                            </c:otherwise>
+                                        </c:choose>
+                                    </td>
                                 </tr>
                             </c:forEach>
                         </tbody>
@@ -168,5 +207,141 @@
     </div>
 </div>
 
+<!-- MODAL POP-UP: HIỂN THỊ TOÀN BỘ ĐƠN HÀNG TRONG HỆ THỐNG (CÓ THỂ CUỘN, CÓ TÊN NHÂN VIÊN) -->
+<div class="modal fade" id="allMonthOrdersModal" tabindex="-1" aria-labelledby="allMonthOrdersModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header text-white py-3" style="background-color: var(--bg-dark); border-bottom: 2px solid var(--secondary-gold);">
+                <h5 class="modal-title fw-bold" id="allMonthOrdersModalLabel" style="color: var(--secondary-gold);">
+                    <i class="bi bi-receipt-cutoff me-2"></i>Danh Sách Tất Cả Đơn Hàng (${monthOrders != null ? monthOrders.size() : 0} đơn)
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0">
+                <!-- Thanh tìm kiếm nhanh bên trong Modal -->
+                <div class="p-3 bg-light border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span class="text-secondary small fw-semibold">
+                        <i class="bi bi-info-circle me-1 text-primary"></i>Danh sách hiển thị kèm Nhân viên phụ trách. Bạn có thể cuộn xuống để xem toàn bộ.
+                    </span>
+                    <div class="input-group input-group-sm" style="max-width: 280px;">
+                        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="modalOrderSearchInput" class="form-control border-start-0 ps-0" placeholder="Lọc Mã HD, Nhân viên..." onkeyup="filterModalOrders()">
+                    </div>
+                </div>
+
+                <!-- Bảng danh sách hóa đơn có thể cuộn (Scrollable) -->
+                <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
+                    <table class="table custom-table table-hover align-middle mb-0" id="modalOrdersTable">
+                        <thead class="table-dark sticky-top" style="z-index: 2;">
+                            <tr>
+                                <th>Mã Hóa Đơn</th>
+                                <th>Thời Gian</th>
+                                <th>Hình Thức</th>
+                                <th>Nhân Viên Phụ Trách</th>
+                                <th>Tổng Tiền</th>
+                                <th>Trạng Thái</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <c:forEach var="order" items="${monthOrders}">
+                                <tr>
+                                    <td><strong class="text-primary">${order.id}</strong></td>
+                                    <td class="small text-secondary fw-medium">${order.time}</td>
+                                    <td>
+                                        <c:choose>
+                                            <c:when test="${order.isTaiCho || order['isTaiCho'] || order.method != 'Mang về'}">
+                                                <span class="badge bg-info-subtle text-info border border-info-subtle px-2.5 py-1.5" style="font-size: 0.82rem;"><i class="bi bi-shop me-1"></i>${order.method == 'Tại bàn' ? 'Tại quán' : order.method}</span>
+                                            </c:when>
+                                            <c:otherwise>
+                                                <span class="badge bg-secondary-subtle text-dark border border-secondary-subtle px-2.5 py-1.5" style="font-size: 0.82rem;"><i class="bi bi-bag-check me-1"></i>Mang về</span>
+                                            </c:otherwise>
+                                        </c:choose>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="rounded-circle bg-warning bg-opacity-25 text-dark fw-bold d-flex align-items-center justify-content-center border border-warning" style="width: 32px; height: 32px; font-size: 0.85rem;">
+                                                <i class="bi bi-person-badge-fill text-warning"></i>
+                                            </div>
+                                            <span class="fw-bold text-dark" style="font-size: 0.9rem;">${order.staffName}</span>
+                                        </div>
+                                    </td>
+                                    <td class="fw-bold text-dark fs-6">
+                                        <fmt:formatNumber value="${order.amount}" type="currency" currencySymbol="đ" maxFractionDigits="0" />
+                                    </td>
+                                    <td>
+                                        <c:choose>
+                                            <c:when test="${order.status == 'Đã hủy'}">
+                                                <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #f8d7da; color: #842029; border: 1px solid #f5c2c7; font-size: 0.82rem;">
+                                                    <i class="bi bi-x-circle-fill me-1"></i>Đã hủy
+                                                </span>
+                                            </c:when>
+                                            <c:when test="${order.status == 'Đã thanh toán'}">
+                                                <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #d1e7dd; color: #0f5132; border: 1px solid #badbcc; font-size: 0.82rem;">
+                                                    <i class="bi bi-check-circle-fill me-1"></i>Đã thanh toán
+                                                </span>
+                                            </c:when>
+                                            <c:when test="${order.status == 'Đang chế biến'}">
+                                                <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #cff4fc; color: #055160; border: 1px solid #b6effb; font-size: 0.82rem;">
+                                                    <i class="bi bi-cup-hot-fill me-1"></i>Đang chế biến
+                                                </span>
+                                            </c:when>
+                                            <c:when test="${order.status == 'Đã giao món'}">
+                                                <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #e0cffc; color: #3d0a91; border: 1px solid #c5b3f8; font-size: 0.82rem;">
+                                                    <i class="bi bi-send-check-fill me-1"></i>Đã giao món
+                                                </span>
+                                            </c:when>
+                                            <c:otherwise>
+                                                <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #fff3cd; color: #664d03; border: 1px solid #ffecb5; font-size: 0.82rem;">
+                                                    <i class="bi bi-clock-history me-1"></i>${order.status}
+                                                </span>
+                                            </c:otherwise>
+                                        </c:choose>
+                                    </td>
+                                </tr>
+                            </c:forEach>
+                            <c:if test="${empty monthOrders}">
+                                <tr>
+                                    <td colspan="6" class="text-center py-5 text-muted">
+                                        <i class="bi bi-inbox fs-1 d-block mb-2 text-secondary"></i>Chưa có đơn hàng nào trong tháng này
+                                    </td>
+                                </tr>
+                            </c:if>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2">
+                <button type="button" class="btn btn-secondary px-4 fw-semibold" data-bs-dismiss="modal">
+                    <i class="bi bi-x-lg me-1"></i>Đóng
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function filterModalOrders() {
+        const input = document.getElementById('modalOrderSearchInput');
+        if (!input) return;
+        const filter = input.value.toLowerCase();
+        const table = document.getElementById('modalOrdersTable');
+        if (!table) return;
+        const tr = table.getElementsByTagName('tr');
+
+        for (let i = 1; i < tr.length; i++) {
+            const row = tr[i];
+            if (row.getElementsByTagName('td').length > 0) {
+                const textContent = row.textContent || row.innerText;
+                if (textContent.toLowerCase().indexOf(filter) > -1) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            }
+        }
+    }
+</script>
+
 <!-- Nhúng Footer dùng chung (Đóng các thẻ div và thêm scripts) -->
 <jsp:include page="common/footer.jsp" />
+

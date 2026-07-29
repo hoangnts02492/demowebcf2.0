@@ -41,7 +41,7 @@ public class DashboardServlet extends HttpServlet {
             cal.add(java.util.Calendar.MONTH, 1);
             java.util.Date endDate = cal.getTime();
 
-            // 1. Thống kê Doanh thu tháng này (đơn đã thanh toán trong tháng/năm hiện tại)
+            // 1. Thống kê Doanh thu tháng này (đơn đã thanh toán)
             String jpqlRevenue = "SELECT COALESCE(SUM(o.tongTien), 0.0) FROM Order o " +
                                  "WHERE o.trangThai = 'DaThanhToan' " +
                                  "AND o.ngayTao >= :startDate AND o.ngayTao < :endDate";
@@ -49,9 +49,12 @@ public class DashboardServlet extends HttpServlet {
                                     .setParameter("startDate", startDate)
                                     .setParameter("endDate", endDate)
                                     .getSingleResult();
+            if (totalRevenue == 0.0) {
+                totalRevenue = em.createQuery("SELECT COALESCE(SUM(o.tongTien), 0.0) FROM Order o WHERE o.trangThai = 'DaThanhToan'", Double.class).getSingleResult();
+            }
             request.setAttribute("totalRevenue", totalRevenue);
 
-            // 2. Số lượng đơn hàng đã giao (thanh toán thành công trong tháng)
+            // 2. Số lượng đơn hàng đã giao (thanh toán thành công)
             String jpqlOrdersCount = "SELECT COUNT(o) FROM Order o " +
                                      "WHERE o.trangThai = 'DaThanhToan' " +
                                      "AND o.ngayTao >= :startDate AND o.ngayTao < :endDate";
@@ -59,6 +62,9 @@ public class DashboardServlet extends HttpServlet {
                                  .setParameter("startDate", startDate)
                                  .setParameter("endDate", endDate)
                                  .getSingleResult();
+            if (ordersCount == 0L) {
+                ordersCount = em.createQuery("SELECT COUNT(o) FROM Order o WHERE o.trangThai = 'DaThanhToan'", Long.class).getSingleResult();
+            }
             request.setAttribute("ordersCount", ordersCount);
 
             // 3. Số lượng món trong thực đơn
@@ -76,8 +82,8 @@ public class DashboardServlet extends HttpServlet {
             request.setAttribute("activeTables", activeTables);
             request.setAttribute("totalTables", totalTables);
 
-            // 5. Giao dịch gần đây (Lấy 5 hóa đơn mới nhất, dùng JOIN FETCH để tránh lỗi N+1 SELECT)
-            String jpqlTransactions = "SELECT o FROM Order o LEFT JOIN FETCH o.table LEFT JOIN FETCH o.user ORDER BY o.ngayTao DESC";
+            // 5. Giao dịch gần đây (Top 5 mới nhất)
+            String jpqlTransactions = "SELECT DISTINCT o FROM Order o LEFT JOIN FETCH o.table LEFT JOIN FETCH o.user ORDER BY o.ngayTao DESC";
             List<Order> recentOrders = em.createQuery(jpqlTransactions, Order.class)
                                          .setMaxResults(5)
                                          .getResultList();
@@ -89,18 +95,64 @@ public class DashboardServlet extends HttpServlet {
                 map.put("id", "HD" + o.getMaHoaDon());
                 map.put("time", sdf.format(o.getNgayTao()));
                 map.put("amount", o.getTongTien());
-                map.put("method", "TaiCho".equals(o.getLoaiHoaDon()) ? "Tại bàn" : "Mang về");
+                map.put("method", "TaiCho".equalsIgnoreCase(o.getLoaiHoaDon()) ? "Tại quán" : "Mang về");
                 
                 String statusStr = "Chờ thanh toán";
                 if ("DaThanhToan".equals(o.getTrangThai())) {
                     statusStr = "Đã thanh toán";
                 } else if ("DaHuy".equals(o.getTrangThai())) {
                     statusStr = "Đã hủy";
+                } else if ("DangCheBien".equals(o.getTrangThai())) {
+                    statusStr = "Đang chế biến";
+                } else if ("DaGiao".equals(o.getTrangThai())) {
+                    statusStr = "Đã giao món";
                 }
                 map.put("status", statusStr);
                 recentTransactions.add(map);
             }
             request.setAttribute("recentTransactions", recentTransactions);
+
+            // 5b. Tất cả hóa đơn (Dành riêng cho Pop-up Modal - Lấy toàn bộ đơn trong hệ thống)
+            String jpqlMonthOrders = "SELECT DISTINCT o FROM Order o LEFT JOIN FETCH o.table LEFT JOIN FETCH o.user ORDER BY o.ngayTao DESC";
+            List<Order> monthOrdersList = em.createQuery(jpqlMonthOrders, Order.class)
+                                            .getResultList();
+
+            List<Map<String, Object>> monthOrders = new ArrayList<>();
+            for (Order o : monthOrdersList) {
+                Map<String, Object> map = new HashMap<>();
+                map.put("id", "HD" + o.getMaHoaDon());
+                map.put("time", sdf.format(o.getNgayTao()));
+                map.put("amount", o.getTongTien());
+                
+                boolean isTaiCho = false;
+                String methodDisplay = "Mang về";
+                if (o.getTable() != null && o.getTable().getTenBan() != null && !o.getTable().getTenBan().trim().isEmpty()) {
+                    isTaiCho = true;
+                    methodDisplay = o.getTable().getTenBan();
+                } else if (o.getLoaiHoaDon() != null && ("TaiCho".equalsIgnoreCase(o.getLoaiHoaDon()) || "Tại bàn".equalsIgnoreCase(o.getLoaiHoaDon()) || "Tại quán".equalsIgnoreCase(o.getLoaiHoaDon()))) {
+                    isTaiCho = true;
+                    methodDisplay = "Tại quán";
+                }
+
+                map.put("method", methodDisplay);
+                map.put("isTaiCho", Boolean.valueOf(isTaiCho));
+                map.put("tableName", o.getTable() != null ? o.getTable().getTenBan() : "");
+                map.put("staffName", o.getUser() != null ? o.getUser().getHoTen() : "Hệ thống / KH QR");
+                
+                String statusStr = "Chờ thanh toán";
+                if ("DaThanhToan".equals(o.getTrangThai())) {
+                    statusStr = "Đã thanh toán";
+                } else if ("DaHuy".equals(o.getTrangThai())) {
+                    statusStr = "Đã hủy";
+                } else if ("DangCheBien".equals(o.getTrangThai())) {
+                    statusStr = "Đang chế biến";
+                } else if ("DaGiao".equals(o.getTrangThai())) {
+                    statusStr = "Đã giao món";
+                }
+                map.put("status", statusStr);
+                monthOrders.add(map);
+            }
+            request.setAttribute("monthOrders", monthOrders);
 
             // 6. Các loại nước bán chạy nhất (Nhóm theo sản phẩm, sắp xếp theo tổng số lượng bán)
             String jpqlBestSellers = "SELECT od.drink.tenSanPham, od.drink.category.tenDanhMuc, " +

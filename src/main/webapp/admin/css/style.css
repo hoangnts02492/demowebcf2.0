@@ -342,6 +342,44 @@ body {
 }
 
 /* Badge Trạng thái */
+.badge-status {
+    font-weight: 600;
+    padding: 5px 13px;
+    border-radius: 30px;
+    font-size: 0.82rem;
+    display: inline-block;
+}
+
+.status-dahuy {
+    background-color: rgba(220, 53, 69, 0.15) !important;
+    color: #dc3545 !important;
+    border: 1px solid rgba(220, 53, 69, 0.3) !important;
+}
+
+.status-dathanhtoan {
+    background-color: rgba(25, 135, 84, 0.15) !important;
+    color: #198754 !important;
+    border: 1px solid rgba(25, 135, 84, 0.3) !important;
+}
+
+.status-chothanhtoan {
+    background-color: rgba(255, 193, 7, 0.15) !important;
+    color: #b58105 !important;
+    border: 1px solid rgba(255, 193, 7, 0.3) !important;
+}
+
+.status-dangchebien {
+    background-color: rgba(13, 202, 240, 0.15) !important;
+    color: #0dcaf0 !important;
+    border: 1px solid rgba(13, 202, 240, 0.3) !important;
+}
+
+.status-dagiao {
+    background-color: rgba(111, 66, 193, 0.15) !important;
+    color: #6f42c1 !important;
+    border: 1px solid rgba(111, 66, 193, 0.3) !important;
+}
+
 .badge-active {
     background-color: rgba(25, 135, 84, 0.1);
     color: #198754;

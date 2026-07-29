@@ -7,7 +7,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>QRCoffeePoly - Trang Quản Trị</title>
     <!-- Bootstrap 5 CSS CDN -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/slide/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons CDN -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
@@ -19,8 +18,37 @@
 <div id="wrapper">
     <!-- Thanh điều hướng Sidebar -->
     <nav id="sidebar">
-        <div class="sidebar-header">
-            <h3>QRCoffeePoly</h3>
+        <div class="sidebar-header text-center py-4">
+            <h3 class="fw-bold mb-1" style="color: var(--secondary-gold); letter-spacing: 0.5px;">QRCoffeePoly</h3>
+            <small class="text-white-50" style="font-size: 0.78rem;">Hệ thống quản lý quán Cà Phê</small>
+        </div>
+
+        <!-- Khối Thông Tin Tài Khoản Đang Đăng Nhập bên Sidebar -->
+        <div class="px-3 mb-3">
+            <div class="user-sidebar-box p-2.5 rounded-3 d-flex align-items-center gap-2.5" 
+                 style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12); padding: 10px 12px; border-radius: 12px;">
+                <c:set var="sidebarAvatar" value="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100" />
+                <c:if test="${not empty sessionScope.adminAvatar}">
+                    <c:choose>
+                        <c:when test="${sessionScope.adminAvatar.startsWith('http') || sessionScope.adminAvatar.startsWith('data:') || sessionScope.adminAvatar.startsWith('/')}">
+                            <c:set var="sidebarAvatar" value="${sessionScope.adminAvatar}" />
+                        </c:when>
+                        <c:otherwise>
+                            <c:set var="sidebarAvatar" value="${pageContext.request.contextPath}/admin/images/${sessionScope.adminAvatar}" />
+                        </c:otherwise>
+                    </c:choose>
+                </c:if>
+                <img src="${sidebarAvatar}" alt="Avatar Admin" class="rounded-circle border border-2 border-warning shadow-sm" style="width: 40px; height: 40px; object-fit: cover;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100';">
+                <div class="overflow-hidden flex-grow-1">
+                    <small class="d-block text-warning opacity-75" style="font-size: 0.72rem; font-weight: 500;">Xin chào,</small>
+                    <span class="fw-bold text-white text-truncate d-block" style="font-size: 0.88rem;" title="${sessionScope.adminName}">
+                        <c:choose>
+                            <c:when test="${not empty sessionScope.adminName}">${sessionScope.adminName}</c:when>
+                            <c:otherwise>Quản trị viên</c:otherwise>
+                        </c:choose>
+                    </span>
+                </div>
+            </div>
         </div>
 
         <ul class="list-unstyled components">
@@ -54,7 +82,7 @@
                     <i class="bi bi-receipt"></i> Quản lý hóa đơn
                 </a>
             </li>
-            <li class="mt-5">
+            <li class="mt-4">
                 <a href="${pageContext.request.contextPath}/admin/logout" class="text-danger">
                     <i class="bi bi-box-arrow-right text-danger"></i> Đăng xuất
                 </a>
@@ -64,41 +92,4 @@
 
     <!-- Khối nội dung chính bên phải -->
     <div id="content">
-        <!-- Top Navbar -->
-        <nav class="navbar navbar-expand-lg top-navbar">
-            <div class="container-fluid p-0">
-                <!-- Nút Thu gọn Sidebar trên Mobile -->
-                <button type="button" id="sidebarCollapse" class="btn btn-outline-secondary border-0">
-                    <i class="bi bi-list fs-4"></i>
-                </button>
-                
-                <div class="ms-auto d-flex align-items-center">
-                    <span class="me-3 d-none d-md-inline-block text-muted">Xin chào, <strong>${sessionScope.adminName}</strong></span>
-                    <div class="dropdown">
-                        <div class="user-profile dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                            <c:choose>
-                                <c:when test="${not empty sessionScope.adminAvatar}">
-                                    <c:choose>
-                                        <c:when test="${sessionScope.adminAvatar.startsWith('http')}">
-                                            <img src="${sessionScope.adminAvatar}" alt="Avatar Admin">
-                                        </c:when>
-                                        <c:otherwise>
-                                            <img src="${pageContext.request.contextPath}/admin/images/${sessionScope.adminAvatar}" alt="Avatar Admin" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100';">
-                                        </c:otherwise>
-                                    </c:choose>
-                                </c:when>
-                                <c:otherwise>
-                                    <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100" alt="Avatar Admin">
-                                </c:otherwise>
-                            </c:choose>
-                        </div>
-                        <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="border-radius: 12px;">
-                            <li><a class="dropdown-item py-2" href="#"><i class="bi bi-person me-2"></i> Hồ sơ</a></li>
-                            <li><a class="dropdown-item py-2" href="#"><i class="bi bi-gear me-2"></i> Thiết lập</a></li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item py-2 text-danger" href="${pageContext.request.contextPath}/admin/logout"><i class="bi bi-box-arrow-right me-2"></i> Đăng xuất</a></li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </nav>
+

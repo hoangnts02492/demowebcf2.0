@@ -187,19 +187,19 @@
                             <td class="text-center">
                                 <c:choose>
                                     <c:when test="${order.trangThai == 'ChoThanhToan'}">
-                                        <span class="badge-status status-chothanhtoan">Chờ thanh toán</span>
+                                        <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #fff3cd; color: #664d03; border: 1px solid #ffecb5; font-size: 0.82rem;"><i class="bi bi-clock-history me-1"></i>Chờ thanh toán</span>
                                     </c:when>
                                     <c:when test="${order.trangThai == 'DangCheBien'}">
-                                        <span class="badge-status status-dangchebien">Đang chế biến</span>
+                                        <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #cff4fc; color: #055160; border: 1px solid #b6effb; font-size: 0.82rem;"><i class="bi bi-cup-hot-fill me-1"></i>Đang chế biến</span>
                                     </c:when>
                                     <c:when test="${order.trangThai == 'DaGiao'}">
-                                        <span class="badge-status status-dagiao">Đã giao món</span>
+                                        <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #e0cffc; color: #3d0a91; border: 1px solid #c5b3f8; font-size: 0.82rem;"><i class="bi bi-send-check-fill me-1"></i>Đã giao món</span>
                                     </c:when>
                                     <c:when test="${order.trangThai == 'DaThanhToan'}">
-                                        <span class="badge-status status-dathanhtoan">Đã thanh toán</span>
+                                        <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #d1e7dd; color: #0f5132; border: 1px solid #badbcc; font-size: 0.82rem;"><i class="bi bi-check-circle-fill me-1"></i>Đã thanh toán</span>
                                     </c:when>
                                     <c:when test="${order.trangThai == 'DaHuy'}">
-                                        <span class="badge-status status-dahuy">Đã hủy</span>
+                                        <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #f8d7da; color: #842029; border: 1px solid #f5c2c7; font-size: 0.82rem;"><i class="bi bi-x-circle-fill me-1"></i>Đã hủy</span>
                                     </c:when>
                                 </c:choose>
                             </td>

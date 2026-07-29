@@ -37,7 +37,7 @@ public class User implements Serializable {
     @JoinColumn(name = "MaVaiTro")
     private Role role;
 
-    @Column(name = "HinhAnh", length = 255)
+    @Column(name = "HinhAnh", columnDefinition = "TEXT")
     private String hinhAnh;
 
     public User() {

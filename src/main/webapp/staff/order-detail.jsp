@@ -78,10 +78,14 @@
                                     <td>
                                         <c:choose>
                                             <c:when test="${not empty detail.drink.hinhAnh}">
-                                                <img src="${detail.drink.hinhAnh}" class="rounded border" 
+                                                <c:set var="detailImg" value="${detail.drink.hinhAnh}" />
+                                                <c:if test="${!detail.drink.hinhAnh.startsWith('http') && !detail.drink.hinhAnh.startsWith('data:') && !detail.drink.hinhAnh.startsWith('/')}">
+                                                    <c:set var="detailImg" value="${pageContext.request.contextPath}/admin/images/${detail.drink.hinhAnh}" />
+                                                </c:if>
+                                                <img src="${detailImg}" class="rounded border" 
                                                      style="width: 50px; height: 50px; object-fit: cover;" 
                                                      alt="${detail.drink.tenSanPham}"
-                                                     onerror="this.onerror=null; this.src='https://placehold.co/100x100/f3ece4/8c6239?text=Coffee';">
+                                                     onerror="this.onerror=null; this.src='${pageContext.request.contextPath}/images/${detail.drink.hinhAnh}';">
                                             </c:when>
                                             <c:otherwise>
                                                 <div class="rounded border bg-light text-muted d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">

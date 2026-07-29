@@ -24,7 +24,7 @@ public class Drink implements Serializable {
     @Column(name = "GiaCoBan", nullable = false)
     private double giaCoBan;
 
-    @Column(name = "HinhAnh", length = 2000)
+    @Column(name = "HinhAnh", columnDefinition = "TEXT")
     private String hinhAnh;
 
     @Column(name = "MoTa", columnDefinition = "TEXT")

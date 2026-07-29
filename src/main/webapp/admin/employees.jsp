@@ -49,20 +49,14 @@
                                     <td>
                                         <c:choose>
                                             <c:when test="${not empty emp.hinhAnh}">
-                                                <c:choose>
-                                                    <c:when test="${emp.hinhAnh.startsWith('http')}">
-                                                        <img src="${emp.hinhAnh}" class="rounded-circle border shadow-sm" 
-                                                             style="width: 50px; height: 50px; object-fit: cover;" 
-                                                             alt="${emp.hoTen}"
-                                                             onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100';">
-                                                    </c:when>
-                                                    <c:otherwise>
-                                                        <img src="${pageContext.request.contextPath}/admin/images/${emp.hinhAnh}" class="rounded-circle border shadow-sm" 
-                                                             style="width: 50px; height: 50px; object-fit: cover;" 
-                                                             alt="${emp.hoTen}"
-                                                             onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100';">
-                                                    </c:otherwise>
-                                                </c:choose>
+                                                <c:set var="empImgUrl" value="${emp.hinhAnh}" />
+                                                <c:if test="${!emp.hinhAnh.startsWith('http') && !emp.hinhAnh.startsWith('data:') && !emp.hinhAnh.startsWith('/')}">
+                                                    <c:set var="empImgUrl" value="${pageContext.request.contextPath}/admin/images/${emp.hinhAnh}" />
+                                                </c:if>
+                                                <img src="${empImgUrl}" class="rounded-circle border shadow-sm" 
+                                                     style="width: 50px; height: 50px; object-fit: cover;" 
+                                                     alt="${emp.hoTen}"
+                                                     onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100';">
                                             </c:when>
                                             <c:otherwise>
                                                 <div class="rounded-circle border bg-light text-muted d-flex align-items-center justify-content-center shadow-sm" style="width: 50px; height: 50px;">

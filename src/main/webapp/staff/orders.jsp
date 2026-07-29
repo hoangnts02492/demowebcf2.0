@@ -183,10 +183,14 @@
                                         <c:forEach var="detail" items="${order.orderDetails}">
                                             <div class="d-flex align-items-center justify-content-between p-2 mb-2 bg-white rounded border">
                                                 <div class="d-flex align-items-center gap-2">
-                                                    <c:choose>
-                                                        <c:when test="${not empty detail.drink.hinhAnh}">
-                                                            <img src="${detail.drink.hinhAnh}" class="rounded border" style="width: 42px; height: 42px; object-fit: cover;">
-                                                        </c:when>
+                                                     <c:choose>
+                                                         <c:when test="${not empty detail.drink.hinhAnh}">
+                                                             <c:set var="detailImg" value="${detail.drink.hinhAnh}" />
+                                                             <c:if test="${!detail.drink.hinhAnh.startsWith('http') && !detail.drink.hinhAnh.startsWith('data:') && !detail.drink.hinhAnh.startsWith('/')}">
+                                                                 <c:set var="detailImg" value="${pageContext.request.contextPath}/admin/images/${detail.drink.hinhAnh}" />
+                                                             </c:if>
+                                                             <img src="${detailImg}" class="rounded border" style="width: 42px; height: 42px; object-fit: cover;" onerror="this.onerror=null; this.src='${pageContext.request.contextPath}/images/${detail.drink.hinhAnh}';">
+                                                         </c:when>
                                                         <c:otherwise>
                                                             <div class="rounded border bg-light text-muted d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
                                                                 <i class="bi bi-cup-hot fs-5"></i>

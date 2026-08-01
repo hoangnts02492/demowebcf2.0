@@ -62,9 +62,19 @@
                     <i class="bi bi-cup-hot"></i> Quản lý thức uống
                 </a>
             </li>
+            <li class="${requestScope['javax.servlet.forward.servlet_path'] == '/admin/tables' ? 'active' : ''}">
+                <a href="${pageContext.request.contextPath}/admin/tables">
+                    <i class="bi bi-grid-3x3-gap"></i> Quản lý số bàn
+                </a>
+            </li>
             <li class="${requestScope['javax.servlet.forward.servlet_path'] == '/admin/employees' ? 'active' : ''}">
                 <a href="${pageContext.request.contextPath}/admin/employees">
                     <i class="bi bi-people"></i> Quản lý nhân viên
+                </a>
+            </li>
+            <li class="${requestScope['javax.servlet.forward.servlet_path'] == '/admin/attendance' ? 'active' : ''}">
+                <a href="${pageContext.request.contextPath}/admin/attendance">
+                    <i class="bi bi-calendar-check"></i> Chấm công & Ca làm
                 </a>
             </li>
             <li class="${requestScope['javax.servlet.forward.servlet_path'] == '/admin/customers' ? 'active' : ''}">

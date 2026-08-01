@@ -22,8 +22,43 @@ public class LoginServlet extends HttpServlet {
         String path = request.getServletPath();
         
         if ("/admin/logout".equals(path)) {
-            // Nghiệp vụ đăng xuất: Xóa hoàn toàn session
+            String checkoutParam = request.getParameter("checkout");
             HttpSession session = request.getSession(false);
+
+            if ("true".equalsIgnoreCase(checkoutParam) && session != null) {
+                String staffEmail = (String) session.getAttribute("staffUser");
+                if (staffEmail == null) staffEmail = (String) session.getAttribute("adminEmail");
+                if (staffEmail == null) staffEmail = (String) session.getAttribute("adminUser");
+
+                if (staffEmail != null && !staffEmail.trim().isEmpty()) {
+                    dao.UserDao userDao = new dao.UserDao();
+                    entity.User user = userDao.findByEmail(staffEmail.trim());
+
+                    if (user != null) {
+                        dao.AttendanceDao attendanceDao = new dao.AttendanceDao();
+                        java.util.Date now = new java.util.Date();
+                        entity.Attendance activeShift = attendanceDao.findActiveShiftByUser(user.getMaNguoiDung(), now);
+
+                        if (activeShift != null && activeShift.getGioRa() == null) {
+                            activeShift.setGioRa(now);
+                            if (activeShift.getGioVao() != null) {
+                                long diffMs = now.getTime() - activeShift.getGioVao().getTime();
+                                if (diffMs > 0) {
+                                    double hours = Math.round((diffMs / (1000.0 * 60.0 * 60.0)) * 10.0) / 10.0;
+                                    activeShift.setSoGioLam(hours);
+                                }
+                            }
+                            String currentNote = activeShift.getGhiChu();
+                            activeShift.setGhiChu(currentNote != null && !currentNote.isEmpty() ? currentNote + " (Tự động kết thúc ca khi đăng xuất giao ca)" : "Tự động kết thúc ca khi đăng xuất giao ca");
+                            try {
+                                attendanceDao.update(activeShift);
+                            } catch (Exception ignored) {}
+                        }
+                    }
+                }
+            }
+
+            // Nghiệp vụ đăng xuất: Xóa hoàn toàn session
             if (session != null) {
                 session.invalidate();
             }
@@ -96,6 +131,41 @@ public class LoginServlet extends HttpServlet {
 
                 response.sendRedirect(request.getContextPath() + "/admin/dashboard");
             } else {
+                // Kiểm tra xem nhân viên đã kết thúc ca làm trong khung giờ hiện tại hay chưa
+                dao.AttendanceDao attendanceDao = new dao.AttendanceDao();
+                java.util.Date now = new java.util.Date();
+                entity.Attendance todayCompleted = attendanceDao.findByUserAndDate(user.getMaNguoiDung(), now);
+                entity.Attendance activeShift = attendanceDao.findActiveShiftByUser(user.getMaNguoiDung(), now);
+
+                if (activeShift == null && todayCompleted != null && todayCompleted.getGioRa() != null) {
+                    String completedCa = todayCompleted.getTenCa();
+                    java.util.Calendar currentCal = java.util.Calendar.getInstance();
+                    int currentMinutes = currentCal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + currentCal.get(java.util.Calendar.MINUTE);
+
+                    boolean blockLogin = false;
+                    String blockedMsg = "";
+
+                    if (completedCa != null) {
+                        if (completedCa.contains("Sáng") && currentMinutes < 12 * 60 + 30) {
+                            blockLogin = true;
+                            blockedMsg = "Bạn đã kết thúc Ca Sáng hôm nay! Vui lòng quay lại vào ca tiếp theo (Ca Chiều từ 13:00).";
+                        } else if (completedCa.contains("Chiều") && currentMinutes >= 12 * 60 + 30 && currentMinutes < 17 * 60 + 15) {
+                            blockLogin = true;
+                            blockedMsg = "Bạn đã kết thúc Ca Chiều hôm nay! Vui lòng quay lại vào ca tiếp theo (Ca Đêm từ 17:30).";
+                        } else if (completedCa.contains("Đêm") && currentMinutes >= 17 * 60 + 15) {
+                            blockLogin = true;
+                            blockedMsg = "Bạn đã kết thúc Ca Đêm hôm nay! Hệ thống sẽ mở lại điểm danh vào Ca Sáng ngày mai (từ 07:00).";
+                        }
+                    }
+
+                    if (blockLogin) {
+                        request.setAttribute("errorMessage", blockedMsg);
+                        request.setAttribute("oldEmail", email);
+                        request.getRequestDispatcher("/admin/login.jsp").forward(request, response);
+                        return;
+                    }
+                }
+
                 session.setAttribute("staffUser", email);
                 session.setAttribute("staffName", user.getHoTen());
                 session.setAttribute("staffRole", "NHANVIEN");

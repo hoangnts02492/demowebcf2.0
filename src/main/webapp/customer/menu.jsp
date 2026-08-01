@@ -419,11 +419,16 @@
                     <form action="${pageContext.request.contextPath}/place-order" method="POST" id="orderCheckoutForm" onsubmit="return validateCheckoutForm()">
                         <h6 class="fw-bold mb-3 brand-title"><i class="bi bi-person-badge-fill text-success me-2"></i>Thông tin đặt hàng</h6>
                         
-                        <!-- Tên khách hàng -->
-                        <div class="mb-3">
-                            <label for="customerName" class="form-label text-muted small fw-bold">Tên khách hàng <span class="text-danger">*</span></label>
+                        <!-- Tên khách hàng (Có tự động gợi ý & nhận diện SĐT) -->
+                        <div class="mb-3 position-relative">
+                            <label for="customerName" class="form-label text-muted small fw-bold">
+                                Tên khách hàng <span class="text-danger">*</span>
+                            </label>
                             <input type="text" class="form-control glass-input w-100" id="customerName" name="customerName" 
-                                   placeholder="Nhập tên của bạn" required>
+                                   placeholder="Nhập tên của bạn (Tự nhận diện SĐT)" required autocomplete="off">
+                            <div id="customerSuggestions" class="dropdown-menu shadow-lg w-100 p-0 overflow-hidden mt-1 bg-white" 
+                                 style="display:none; position:absolute; z-index:1050; border-radius: 12px; border: 1px solid rgba(0,112,74,0.2);">
+                            </div>
                             <div class="invalid-feedback text-danger" id="nameError" style="display:none;">Tên từ 2-50 kí tự tiếng Việt có dấu.</div>
                         </div>
 
@@ -471,12 +476,43 @@
                         <!-- Hình thức đặt món -->
                         <div class="mb-3">
                             <label for="orderType" class="form-label text-muted small fw-bold">Hình thức phục vụ <span class="text-danger">*</span></label>
-                            <select class="form-select glass-input w-100" id="orderType" name="orderType">
-                                <option value="TaiCho" selected>☕ Tại quán (Tự chọn bàn)</option>
-                                <option value="MangVe">🛍️ Mang về</option>
+                            <select class="form-select glass-input w-100 fw-bold" id="orderType" name="orderType" onchange="toggleTableSelection()">
+                                <option value="TaiCho" selected>☕ Tại quán (Chọn số bàn)</option>
+                                <option value="MangVe">🛍️ Mang về / Mang đi</option>
                             </select>
-                            <small class="text-muted d-block mt-1" style="font-size: 0.8rem;">
-                                <i class="bi bi-info-circle me-1"></i>Quý khách tự do chọn bất kỳ bàn trống nào tại quán.
+                        </div>
+
+                        <!-- Khối chọn số bàn hiện tại (Chỉ hiển thị khi chọn Tại quán) -->
+                        <div class="mb-3" id="tableSelectionContainer">
+                            <label for="tableId" class="form-label text-muted small fw-bold">
+                                <i class="bi bi-grid-3x3-gap-fill text-warning me-1"></i>Số bàn hiện tại đang sử dụng <span class="text-danger">*</span>
+                            </label>
+                            
+                            <c:set var="activeTableId" value="${not empty scannedTable ? scannedTable.maBan : (not empty sessionScope.sessionTableId ? sessionScope.sessionTableId : param.tableId)}" />
+                            <c:if test="${empty activeTableId}">
+                                <c:set var="activeTableId" value="${param.table}" />
+                            </c:if>
+
+                            <c:if test="${not empty scannedTable || not empty sessionScope.sessionTableName}">
+                                <div class="alert alert-success border-0 bg-success bg-opacity-10 text-success p-2.5 rounded-3 mb-2 small d-flex align-items-center">
+                                    <i class="bi bi-qr-code-scan fs-5 me-2 text-success"></i>
+                                    <div>
+                                        <strong>Đã tự động nhận diện: ${not empty scannedTable ? scannedTable.tenBan : sessionScope.sessionTableName}</strong>
+                                        <small class="d-block text-muted" style="font-size: 0.74rem;">Xác định tự động từ mã QR vị trí bàn của quý khách</small>
+                                    </div>
+                                </div>
+                            </c:if>
+
+                            <select class="form-select glass-input w-100 fw-bold" id="tableId" name="tableId">
+                                <option value="" disabled ${empty activeTableId ? 'selected' : ''}>-- Chọn số bàn quý khách đang ngồi --</option>
+                                <c:forEach var="t" items="${tables}">
+                                    <option value="${t.maBan}" ${(activeTableId == t.maBan || activeTableId == t.tenBan) ? 'selected' : ''}>
+                                        📍 ${t.tenBan}
+                                    </option>
+                                </c:forEach>
+                            </select>
+                            <small class="text-muted d-block mt-1" style="font-size: 0.78rem;">
+                                <i class="bi bi-info-circle me-1"></i>Vui lòng chọn đúng số bàn quý khách đang ngồi để nhân viên phục vụ tận nơi.
                             </small>
                         </div>
 
@@ -518,6 +554,9 @@
                     cart = [];
                 }
             }
+            // Khởi tạo ẩn hiện số bàn theo hình thức phục vụ
+            toggleTableSelection();
+
             // Kiểm tra số điện thoại nếu đã điền sẵn
             const phoneEl = document.getElementById("customerPhone");
             if (phoneEl && phoneEl.value) {
@@ -525,7 +564,104 @@
             } else {
                 updateCartUI();
             }
+
+            // Tự động nhận diện & gợi ý số điện thoại khi nhập Tên khách hàng
+            const nameInput = document.getElementById("customerName");
+            const suggestionsEl = document.getElementById("customerSuggestions");
+            let searchTimeout = null;
+
+            if (nameInput && suggestionsEl) {
+                nameInput.addEventListener("input", function() {
+                    const query = this.value.trim();
+                    if (searchTimeout) clearTimeout(searchTimeout);
+
+                    if (query.length < 2) {
+                        suggestionsEl.style.display = "none";
+                        suggestionsEl.innerHTML = "";
+                        return;
+                    }
+
+                    searchTimeout = setTimeout(() => {
+                        fetch('${pageContext.request.contextPath}/check-points?query=' + encodeURIComponent(query))
+                            .then(res => res.json())
+                            .then(data => {
+                                suggestionsEl.innerHTML = "";
+                                if (data && data.exists && data.customers && data.customers.length > 0) {
+                                    data.customers.forEach(cust => {
+                                        const item = document.createElement("button");
+                                        item.type = "button";
+                                        item.className = "dropdown-item py-2 px-3 border-bottom text-start d-flex align-items-center justify-content-between";
+                                        item.innerHTML = '<div>' +
+                                            '<strong class="text-dark d-block"><i class="bi bi-person-circle text-success me-1"></i>' + cust.name + '</strong>' +
+                                            '<small class="text-muted"><i class="bi bi-telephone me-1"></i>' + cust.phone + '</small>' +
+                                            '</div>' +
+                                            '<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill small">' +
+                                            cust.points + ' điểm' +
+                                            '</span>';
+                                        item.onclick = function() {
+                                            selectSuggestedCustomer(cust.name, cust.phone);
+                                        };
+                                        suggestionsEl.appendChild(item);
+                                    });
+
+                                    // Nếu chỉ tìm thấy 1 người và tên khớp chính xác, tự động điền SĐT luôn
+                                    if (data.customers.length === 1 && data.customers[0].name.toLowerCase() === query.toLowerCase()) {
+                                        selectSuggestedCustomer(data.customers[0].name, data.customers[0].phone);
+                                    } else {
+                                        suggestionsEl.style.display = "block";
+                                    }
+                                } else {
+                                    suggestionsEl.style.display = "none";
+                                }
+                            })
+                            .catch(err => {
+                                suggestionsEl.style.display = "none";
+                            });
+                    }, 200);
+                });
+
+                // Đóng danh sách gợi ý khi nhấp ra ngoài
+                document.addEventListener("click", function(e) {
+                    if (!nameInput.contains(e.target) && !suggestionsEl.contains(e.target)) {
+                        suggestionsEl.style.display = "none";
+                    }
+                });
+            }
         });
+
+        // Hàm điền tự động Tên, SĐT và Tra điểm tích lũy khi chọn khách hàng
+        function selectSuggestedCustomer(name, phone) {
+            const nameInput = document.getElementById("customerName");
+            const phoneInput = document.getElementById("customerPhone");
+            const suggestionsEl = document.getElementById("customerSuggestions");
+
+            if (nameInput) nameInput.value = name;
+            if (phoneInput) {
+                phoneInput.value = phone;
+                checkCustomerPoints(phone);
+            }
+            if (suggestionsEl) suggestionsEl.style.display = "none";
+        }
+
+        // Bật/Tắt ô chọn Số bàn hiện tại tùy theo Hình thức phục vụ (Tại quán hay Mang về)
+        function toggleTableSelection() {
+            const orderTypeSelect = document.getElementById("orderType");
+            const tableContainer = document.getElementById("tableSelectionContainer");
+            const tableSelect = document.getElementById("tableId");
+
+            if (orderTypeSelect && tableContainer) {
+                if (orderTypeSelect.value === "TaiCho") {
+                    tableContainer.style.display = "block";
+                    if (tableSelect) tableSelect.required = true;
+                } else {
+                    tableContainer.style.display = "none";
+                    if (tableSelect) {
+                        tableSelect.required = false;
+                        tableSelect.value = "";
+                    }
+                }
+            }
+        }
 
         // 2. Hàm thêm sản phẩm vào giỏ hàng
         function addToCart(id, name, price, img) {
@@ -618,15 +754,55 @@
 
         function setMaxPoints() {
             const input = document.getElementById("usePointsInput");
-            if (input) {
-                if (currentCustomerPoints < 50) {
-                    alert("Rất tiếc! Quý khách cần tích lũy tối thiểu từ 50 điểm trở lên mới có thể sử dụng đổi giảm giá.");
-                    input.value = 0;
-                } else {
-                    const maxUsable = Math.min(200, Math.floor(currentCustomerPoints / 50) * 50);
-                    input.value = maxUsable;
-                }
+            if (!input) return;
+
+            if (currentCustomerPoints < 50) {
+                // Hiển thị Modal Thông báo Rất tiếc không đủ điểm
+                const pointsCountEl = document.getElementById("modalCurrentPointsCount");
+                if (pointsCountEl) pointsCountEl.innerText = currentCustomerPoints;
+                input.value = 0;
                 updateCartUI();
+
+                const notEnoughModal = new bootstrap.Modal(document.getElementById('notEnoughPointsModal'));
+                notEnoughModal.show();
+            } else {
+                // Tính toán số điểm tối đa quy đổi
+                const maxUsable = Math.min(200, Math.floor(currentCustomerPoints / 50) * 50);
+                const discountPercent = ((maxUsable / 50.0) * 7.0).toFixed(0);
+                const remainingPoints = currentCustomerPoints - maxUsable;
+
+                // Tính tạm số tiền giảm giá dựa theo giỏ hàng hiện tại
+                let drawerSubTotalVal = 0;
+                cart.forEach(item => { drawerSubTotalVal += item.price * item.quantity; });
+                const discountAmountVal = Math.round(drawerSubTotalVal * (discountPercent / 100.0));
+
+                // Điền dữ liệu vào Modal Xác Nhận
+                const totalPointsEl = document.getElementById("modalTotalPointsAvailable");
+                const pointsToRedeemEl = document.getElementById("modalPointsToRedeem");
+                const discountPercentEl = document.getElementById("modalDiscountPercent");
+                const discountAmountEl = document.getElementById("modalDiscountAmount");
+                const remainingPointsEl = document.getElementById("modalRemainingPoints");
+
+                if (totalPointsEl) totalPointsEl.innerText = currentCustomerPoints;
+                if (pointsToRedeemEl) pointsToRedeemEl.innerText = maxUsable;
+                if (discountPercentEl) discountPercentEl.innerText = discountPercent;
+                if (discountAmountEl) discountAmountEl.innerText = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(discountAmountVal).replace('₫', 'đ');
+                if (remainingPointsEl) remainingPointsEl.innerText = remainingPoints;
+
+                // Mở Modal Xác nhận Đổi Điểm
+                const confirmModalEl = document.getElementById('confirmRedeemPointsModal');
+                const confirmModal = new bootstrap.Modal(confirmModalEl);
+
+                const confirmBtn = document.getElementById("btnConfirmApplyPoints");
+                if (confirmBtn) {
+                    confirmBtn.onclick = function() {
+                        input.value = maxUsable;
+                        updateCartUI();
+                        confirmModal.hide();
+                    };
+                }
+
+                confirmModal.show();
             }
         }
 
@@ -873,5 +1049,93 @@
             form.submit();
         }
     </script>
+
+    <!-- Modal Thông Báo Rất Tiếc (Không đủ điểm đổi) -->
+    <div class="modal fade" id="notEnoughPointsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+                <div class="modal-header border-0 bg-warning bg-opacity-10 py-3">
+                    <h5 class="modal-title fw-bold text-dark d-flex align-items-center">
+                        <i class="bi bi-emoji-frown-fill text-warning fs-3 me-2"></i>
+                        Rất tiếc! Chưa đủ điều kiện đổi điểm
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4 text-center">
+                    <div class="badge bg-warning-subtle text-warning border border-warning rounded-pill px-3 py-2 fs-6 mb-3">
+                        <i class="bi bi-star-fill me-1"></i> Số điểm hiện tại: <span id="modalCurrentPointsCount">0</span> điểm
+                    </div>
+                    <p class="text-muted mb-3 fs-6">
+                        Quý khách chưa đủ điều kiện sử dụng tính năng đổi điểm giảm giá cho đơn hàng này.
+                    </p>
+                    <div class="alert alert-light border p-3 rounded-3 text-start mb-0">
+                        <small class="d-block text-dark fw-bold mb-1"><i class="bi bi-info-circle-fill text-warning me-1"></i> Quy định tích điểm:</small>
+                        <ul class="mb-0 text-muted small ps-3">
+                            <li>Cần tích lũy <strong>tối thiểu 50 điểm</strong> để bắt đầu đổi giảm giá.</li>
+                            <li>Tỷ lệ đổi: <strong>50 điểm = Giảm 7%</strong> tổng hóa đơn.</li>
+                            <li>Mỗi <strong>10.000đ</strong> thanh toán đơn hàng bạn sẽ nhận ngay <strong>1 điểm</strong>.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 bg-light p-3 justify-content-center">
+                    <button type="button" class="btn btn-warning fw-bold px-4 py-2 rounded-pill text-dark shadow-sm" data-bs-dismiss="modal">
+                        <i class="bi bi-check-lg me-1"></i> Đã hiểu
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Xác Nhận Đổi Điểm Tối Đa -->
+    <div class="modal fade" id="confirmRedeemPointsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+                <div class="modal-header border-0 bg-success bg-opacity-10 py-3">
+                    <h5 class="modal-title fw-bold text-success d-flex align-items-center">
+                        <i class="bi bi-gift-fill text-success fs-3 me-2"></i>
+                        Xác nhận đổi điểm giảm giá
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="text-secondary mb-3">
+                        Bạn có muốn sử dụng số điểm tích lũy tối đa để nhận ưu đãi giảm giá cho đơn hàng này?
+                    </p>
+                    
+                    <div class="glass-panel p-3 rounded-4 mb-3" style="background: rgba(0, 112, 74, 0.05); border: 1px solid rgba(0, 112, 74, 0.15);">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted small">Điểm tích lũy hiện có:</span>
+                            <strong class="text-dark"><span id="modalTotalPointsAvailable">0</span> điểm</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted small">Điểm sử dụng tối đa:</span>
+                            <strong class="text-success fs-5"><span id="modalPointsToRedeem">0</span> điểm</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted small">Ưu đãi giảm giá nhận được:</span>
+                            <strong class="text-danger fs-5">-<span id="modalDiscountPercent">0</span>% (<span id="modalDiscountAmount">0đ</span>)</strong>
+                        </div>
+                        <hr class="my-2 border-secondary border-opacity-10">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted small">Điểm còn lại sau khi đổi:</span>
+                            <span class="fw-bold text-secondary"><span id="modalRemainingPoints">0</span> điểm</span>
+                        </div>
+                    </div>
+
+                    <small class="text-muted italic d-block text-center">
+                        <i class="bi bi-shield-check text-success me-1"></i>Số điểm sử dụng sẽ được tự động trừ sau khi đặt đơn thành công.
+                    </small>
+                </div>
+                <div class="modal-footer border-0 bg-light p-3">
+                    <button type="button" class="btn btn-outline-secondary fw-semibold px-4 py-2 rounded-pill" data-bs-dismiss="modal">
+                        Hủy bỏ
+                    </button>
+                    <button type="button" class="btn btn-success fw-bold px-4 py-2 rounded-pill shadow-sm" id="btnConfirmApplyPoints">
+                        <i class="bi bi-gift-fill me-1"></i> Đồng ý đổi ngay
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 </body>
 </html>

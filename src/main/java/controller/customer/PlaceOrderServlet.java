@@ -120,15 +120,36 @@ public class PlaceOrderServlet extends HttpServlet {
                 usedPoints = 0;
             }
 
-            // 5. Xác định Hình thức hóa đơn (Mặc định: TaiCho)
+            // 5. Xác định Hình thức hóa đơn & Bàn phục vụ (TaiCho hoặc MangVe)
             String finalOrderType = ("MangVe".equalsIgnoreCase(orderType)) ? "MangVe" : "TaiCho";
+            Table selectedTable = null;
+
+            if ("TaiCho".equals(finalOrderType)) {
+                String tableIdStr = request.getParameter("tableId");
+                if (tableIdStr == null || tableIdStr.trim().isEmpty()) {
+                    Object sessTableIdObj = session.getAttribute("sessionTableId");
+                    if (sessTableIdObj != null) {
+                        tableIdStr = String.valueOf(sessTableIdObj);
+                    }
+                }
+
+                if (tableIdStr != null && !tableIdStr.trim().isEmpty()) {
+                    try {
+                        int tableId = Integer.parseInt(tableIdStr.trim());
+                        TableDao tableDao = new TableDao();
+                        selectedTable = tableDao.findById(tableId);
+                    } catch (Exception ex) {
+                        selectedTable = null;
+                    }
+                }
+            }
 
             // 6. Tạo Hóa đơn (Order)
             Order order = new Order();
             order.setNgayTao(new Date());
             order.setTrangThai("ChoThanhToan");
             order.setLoaiHoaDon(finalOrderType);
-            order.setTable(null); // Sử dụng QR code dùng chung, khách tự chọn bàn tại quán
+            order.setTable(selectedTable);
             order.setCustomer(customer);
             order.setUser(null); // Chưa có nhân viên xử lý
 
@@ -169,6 +190,10 @@ public class PlaceOrderServlet extends HttpServlet {
             if (finalTotal < 0) finalTotal = 0;
 
             String orderNote = (note != null) ? note.trim() : "";
+            if (selectedTable != null) {
+                String tableNote = "[Vị trí: " + selectedTable.getTenBan() + "]";
+                orderNote = orderNote.isEmpty() ? tableNote : tableNote + " " + orderNote;
+            }
             if (usedPoints > 0) {
                 String discountNote = "[Dùng " + usedPoints + " điểm giảm " + String.format("%.1f", discountPercent) + "% (-" + (int)discountAmount + "đ)]";
                 orderNote = orderNote.isEmpty() ? discountNote : orderNote + " " + discountNote;

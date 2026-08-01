@@ -175,37 +175,99 @@
                         <i class="bi bi-clock-history me-1"></i> Lịch Sử Đơn Hàng
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link ${currentTab == 'attendance' ? 'active' : ''}" href="${pageContext.request.contextPath}/staff/attendance">
+                        <i class="bi bi-calendar-check me-1"></i> Điểm Danh / Chấm Công
+                    </a>
+                </li>
             </ul>
             
             <div class="d-flex align-items-center">
-                <span class="text-light me-3 d-none d-md-inline-block">
-                    Xin chào, <strong style="color: var(--secondary-gold);">${sessionScope.adminName}</strong> (Nhân viên)
-                </span>
                 <div class="dropdown">
-                    <div class="user-profile dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                        <c:choose>
-                            <c:when test="${not empty sessionScope.adminAvatar}">
+                    <div class="user-profile-badge d-flex align-items-center gap-2 px-3 py-1.5 rounded-pill dropdown-toggle shadow-sm" 
+                         data-bs-toggle="dropdown" aria-expanded="false"
+                         style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(212, 163, 115, 0.4); cursor: pointer; transition: all 0.3s ease;">
+                        <c:set var="headerAvatar" value="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100" />
+                        <c:if test="${not empty sessionScope.staffAvatar}">
+                            <c:set var="headerAvatar" value="${sessionScope.staffAvatar}" />
+                        </c:if>
+                        <c:if test="${empty sessionScope.staffAvatar && not empty sessionScope.adminAvatar}">
+                            <c:set var="headerAvatar" value="${sessionScope.adminAvatar}" />
+                        </c:if>
+                        <c:if test="${!headerAvatar.startsWith('http') && !headerAvatar.startsWith('data:') && !headerAvatar.startsWith('/')}">
+                            <c:set var="headerAvatar" value="${pageContext.request.contextPath}/admin/images/${headerAvatar}" />
+                        </c:if>
+                        <img src="${headerAvatar}" alt="Avatar" class="rounded-circle border border-2 border-warning shadow-sm" style="width: 36px; height: 36px; object-fit: cover;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100';">
+                        
+                        <div class="d-none d-md-block text-start me-1">
+                            <small class="d-block text-warning opacity-75" style="font-size: 0.68rem; font-weight: 500; line-height: 1.1;">Xin chào,</small>
+                            <span class="fw-bold text-white text-truncate d-block" style="font-size: 0.85rem; max-width: 140px;" title="${not empty sessionScope.staffName ? sessionScope.staffName : (not empty sessionScope.adminName ? sessionScope.adminName : 'Nhân viên')}">
                                 <c:choose>
-                                    <c:when test="${sessionScope.adminAvatar.startsWith('http')}">
-                                        <img src="${sessionScope.adminAvatar}" alt="Avatar">
-                                    </c:when>
-                                    <c:otherwise>
-                                        <img src="${pageContext.request.contextPath}/admin/images/${sessionScope.adminAvatar}" alt="Avatar" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100';">
-                                    </c:otherwise>
+                                    <c:when test="${not empty sessionScope.staffName}">${sessionScope.staffName}</c:when>
+                                    <c:when test="${not empty sessionScope.adminName}">${sessionScope.adminName}</c:when>
+                                    <c:otherwise>Nhân viên</c:otherwise>
                                 </c:choose>
-                            </c:when>
-                            <c:otherwise>
-                                <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100" alt="Avatar">
-                            </c:otherwise>
-                        </c:choose>
+                            </span>
+                        </div>
+                        <i class="bi bi-chevron-down text-warning small opacity-75 ms-1"></i>
                     </div>
-                    <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="border-radius: 12px; margin-top: 10px;">
-                        <li><a class="dropdown-item py-2 text-danger" href="${pageContext.request.contextPath}/admin/logout"><i class="bi bi-box-arrow-right me-2"></i> Đăng xuất (Giao ca)</a></li>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="border-radius: 14px; margin-top: 10px; min-width: 210px;">
+                        <li class="px-3 py-2 border-bottom bg-light rounded-top-4">
+                            <small class="text-muted d-block" style="font-size: 0.72rem;">Tài khoản Nhân viên</small>
+                            <span class="fw-bold text-dark d-block text-truncate" style="font-size: 0.88rem;">
+                                <c:choose>
+                                    <c:when test="${not empty sessionScope.staffName}">${sessionScope.staffName}</c:when>
+                                    <c:when test="${not empty sessionScope.adminName}">${sessionScope.adminName}</c:when>
+                                    <c:otherwise>Nhân viên</c:otherwise>
+                                </c:choose>
+                            </span>
+                        </li>
+                        <li>
+                            <a class="dropdown-item py-2.5 text-danger fw-semibold" href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#logoutHandoverModal">
+                                <i class="bi bi-box-arrow-right me-2"></i> Đăng xuất (Giao ca)
+                            </a>
+                        </li>
                     </ul>
                 </div>
             </div>
         </div>
     </div>
 </nav>
+
+<!-- Modal Giao Ca & Đăng Xuất Thông Minh -->
+<div class="modal fade" id="logoutHandoverModal" tabindex="-1" aria-labelledby="logoutHandoverModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 shadow border-0">
+            <div class="modal-header bg-dark text-white rounded-top-4">
+                <h5 class="modal-title fw-bold text-warning" id="logoutHandoverModalLabel">
+                    <i class="bi bi-shield-lock-fill me-2"></i>Xác Nhận Đăng Xuất & Giao Ca
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 text-center">
+                <i class="bi bi-question-circle text-warning display-4 d-block mb-3"></i>
+                <h5 class="fw-bold text-dark mb-2">Bạn muốn xử lý Ca Làm Việc như thế nào?</h5>
+                <p class="text-secondary small mb-4">
+                    Nếu bạn đã hoàn thành ca trực, hãy chọn <strong>"Kết thúc ca & Đăng xuất"</strong> để hệ thống tự động tính tổng số giờ làm. 
+                    Nếu lỡ đóng trình duyệt hay bị văng khỏi trang, ca làm vẫn được <strong>bảo toàn an toàn</strong> trong CSDL.
+                </p>
+
+                <div class="d-grid gap-2">
+                    <!-- Nút 1: Kết thúc ca & Đăng xuất -->
+                    <a href="${pageContext.request.contextPath}/admin/logout?checkout=true" class="btn btn-danger btn-lg py-2.5 rounded-3 fw-bold shadow-sm">
+                        <i class="bi bi-box-arrow-right me-2"></i> KẾT THÚC CA & ĐĂNG XUẤT (CHECK-OUT)
+                    </a>
+                    <!-- Nút 2: Chỉ đăng xuất, giữ nguyên ca làm -->
+                    <a href="${pageContext.request.contextPath}/admin/logout" class="btn btn-outline-secondary py-2.5 rounded-3 fw-semibold">
+                        <i class="bi bi-arrow-right-circle me-2"></i> Chỉ đăng xuất (Giữ nguyên ca làm việc)
+                    </a>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 rounded-bottom-4 justify-content-center">
+                <button type="button" class="btn btn-sm btn-link text-muted text-decoration-none" data-bs-dismiss="modal">Hủy bỏ</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <div class="container my-4 flex-grow-1">

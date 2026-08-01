@@ -5,6 +5,7 @@
 DROP TABLE IF EXISTS ChiTietHoaDon CASCADE;
 DROP TABLE IF EXISTS HoaDon CASCADE;
 DROP TABLE IF EXISTS Ban CASCADE;
+DROP TABLE IF EXISTS ChamCong CASCADE;
 DROP TABLE IF EXISTS NguoiDung CASCADE;
 DROP TABLE IF EXISTS VaiTro CASCADE;
 DROP TABLE IF EXISTS SanPham CASCADE;
@@ -89,6 +90,19 @@ CREATE TABLE ChiTietHoaDon (
     GhiChu VARCHAR(255)
 );
 
+-- 9. Bảng Chấm công & Tính ca (ChamCong)
+CREATE TABLE ChamCong (
+    MaChamCong SERIAL PRIMARY KEY,
+    MaNguoiDung INT NOT NULL REFERENCES NguoiDung(MaNguoiDung) ON DELETE CASCADE,
+    NgayChamCong DATE NOT NULL DEFAULT CURRENT_DATE,
+    TenCa VARCHAR(50) NOT NULL DEFAULT 'Ca Sáng (07:00 - 15:00)',
+    GioVao TIMESTAMP NULL,
+    GioRa TIMESTAMP NULL,
+    SoGioLam DECIMAL(5,2) DEFAULT 0 CHECK (SoGioLam >= 0),
+    TrangThai VARCHAR(30) DEFAULT 'CoMat', -- CoMat, DiMuon, VeSom, Vang, NghiPhep
+    GhiChu VARCHAR(255) NULL
+);
+
 -- ===================================================
 -- CHÈN DỮ LIỆU MẪU (SEED DATA)
 -- ===================================================
@@ -153,7 +167,15 @@ INSERT INTO ChiTietHoaDon (MaHoaDon, MaSanPham, SoLuong, DonGia) VALUES
 (4, 3, 1, 38000.0),
 (5, 3, 1, 39000.0);
 
--- 9. Tạo Index
+-- 9. Chèn dữ liệu chấm công mẫu
+INSERT INTO ChamCong (MaNguoiDung, NgayChamCong, TenCa, GioVao, GioRa, SoGioLam, TrangThai, GhiChu) VALUES
+(2, CURRENT_DATE, 'Ca Sáng (07:00 - 15:00)', CURRENT_DATE + TIME '06:55:00', CURRENT_DATE + TIME '15:00:00', 8.0, 'CoMat', 'Đúng giờ, chăm chỉ'),
+(3, CURRENT_DATE, 'Ca Chiều (15:00 - 23:00)', CURRENT_DATE + TIME '15:15:00', NULL, 0.0, 'DiMuon', 'Kẹt xe 15 phút'),
+(1, CURRENT_DATE, 'Ca Sáng (07:00 - 15:00)', CURRENT_DATE + TIME '07:00:00', CURRENT_DATE + TIME '15:00:00', 8.0, 'CoMat', 'Quản lý ca sáng');
+
+-- 10. Tạo Index
 CREATE INDEX IX_HoaDon_NgayTao_TrangThai ON HoaDon(NgayTao, TrangThai);
 CREATE INDEX IX_SanPham_TrangThai ON SanPham(TrangThai);
 CREATE UNIQUE INDEX UX_KhachHang_Email ON KhachHang(Email) WHERE Email IS NOT NULL;
+CREATE INDEX IX_ChamCong_NgayChamCong ON ChamCong(NgayChamCong);
+CREATE INDEX IX_ChamCong_NguoiDung ON ChamCong(MaNguoiDung);

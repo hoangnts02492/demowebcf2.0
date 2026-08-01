@@ -6,10 +6,15 @@
 <jsp:include page="common/header.jsp" />
 
 <div class="container-fluid px-0">
-    <div class="row mb-4">
-        <div class="col-12">
+    <div class="row mb-4 align-items-center">
+        <div class="col-md-8">
             <h2 class="fw-bold text-dark"><i class="bi bi-people-fill text-warning me-2"></i>Quản Lý Nhân Viên</h2>
-            <p class="text-muted">Xem danh sách nhân sự, phân quyền vai trò, cập nhật thông tin ảnh đại diện và trạng thái hoạt động.</p>
+            <p class="text-muted mb-0">Xem danh sách nhân sự, phân quyền vai trò, cập nhật thông tin ảnh đại diện và trạng thái hoạt động.</p>
+        </div>
+        <div class="col-md-4 text-md-end mt-3 mt-md-0">
+            <a href="${pageContext.request.contextPath}/admin/attendance" class="btn btn-warning fw-semibold shadow-sm text-dark">
+                <i class="bi bi-calendar-check-fill me-1"></i> Bảng Chấm Công & Ca Làm
+            </a>
         </div>
     </div>
 

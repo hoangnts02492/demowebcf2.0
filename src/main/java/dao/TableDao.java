@@ -66,7 +66,45 @@ public class TableDao {
     }
 
     /**
-     * Cập nhật thông tin bàn ăn (Trạng thái).
+     * Tìm bàn theo tên bàn (Ví dụ: Bàn 01).
+     */
+    public Table findByTenBan(String tenBan) {
+        if (tenBan == null || tenBan.trim().isEmpty()) return null;
+        EntityManager em = JpaUtils.getEntityManager();
+        try {
+            String jpql = "SELECT t FROM Table t WHERE LOWER(t.tenBan) = LOWER(:tenBan)";
+            TypedQuery<Table> query = em.createQuery(jpql, Table.class);
+            query.setParameter("tenBan", tenBan.trim());
+            List<Table> list = query.getResultList();
+            return list.isEmpty() ? null : list.get(0);
+        } finally {
+            em.close();
+        }
+    }
+
+    /**
+     * Thêm mới một bàn ăn.
+     */
+    public Table create(Table table) {
+        EntityManager em = JpaUtils.getEntityManager();
+        jakarta.persistence.EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            em.persist(table);
+            tx.commit();
+            return table;
+        } catch (Exception e) {
+            if (tx != null && tx.isActive()) {
+                tx.rollback();
+            }
+            throw new RuntimeException("Lỗi khi thêm bàn mới: " + e.getMessage(), e);
+        } finally {
+            em.close();
+        }
+    }
+
+    /**
+     * Cập nhật thông tin bàn ăn.
      */
     public Table update(Table table) {
         EntityManager em = JpaUtils.getEntityManager();
@@ -80,7 +118,30 @@ public class TableDao {
             if (tx != null && tx.isActive()) {
                 tx.rollback();
             }
-            throw new RuntimeException("Lỗi khi cập nhật trạng thái bàn: " + e.getMessage(), e);
+            throw new RuntimeException("Lỗi khi cập nhật bàn: " + e.getMessage(), e);
+        } finally {
+            em.close();
+        }
+    }
+
+    /**
+     * Xóa bàn ăn theo ID.
+     */
+    public void delete(int id) {
+        EntityManager em = JpaUtils.getEntityManager();
+        jakarta.persistence.EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            Table table = em.find(Table.class, id);
+            if (table != null) {
+                em.remove(table);
+            }
+            tx.commit();
+        } catch (Exception e) {
+            if (tx != null && tx.isActive()) {
+                tx.rollback();
+            }
+            throw new RuntimeException("Lỗi khi xóa bàn: " + e.getMessage(), e);
         } finally {
             em.close();
         }

@@ -213,18 +213,8 @@
                                     </div>
                                 </div>
 
-                                <!-- Hành động nhanh theo trạng thái -->
+                                <!-- Hành động nhanh theo trạng thái (Bắt buộc xem Chi Tiết trước khi Bắt đầu Làm Món) -->
                                 <c:choose>
-                                    <c:when test="${order.trangThai == 'ChoThanhToan'}">
-                                        <form action="${pageContext.request.contextPath}/staff/orders" method="post" class="m-0" onsubmit="return submitStatusAjax(event, this)">
-                                            <input type="hidden" name="action" value="update-status">
-                                            <input type="hidden" name="id" value="${order.maHoaDon}">
-                                            <input type="hidden" name="status" value="DangCheBien">
-                                            <button type="submit" class="btn btn-sm btn-warning px-3 py-1.5 fw-bold" style="border-radius: 8px;">
-                                                <i class="bi bi-fire me-1"></i> Làm món
-                                            </button>
-                                        </form>
-                                    </c:when>
                                     <c:when test="${order.trangThai == 'DangCheBien'}">
                                         <form action="${pageContext.request.contextPath}/staff/orders" method="post" class="m-0" onsubmit="return submitStatusAjax(event, this)">
                                             <input type="hidden" name="action" value="update-status">
@@ -564,7 +554,7 @@
                            '  <input type="hidden" name="action" value="update-status">' +
                            '  <input type="hidden" name="id" value="' + orderId + '">' +
                            '  <input type="hidden" name="status" value="DangCheBien">' +
-                           '  <button type="submit" class="btn btn-warning fw-bold py-2 px-3" style="border-radius: 10px;"><i class="bi bi-fire me-1"></i> Làm món</button>' +
+                           '  <button type="submit" class="btn btn-warning fw-bold py-2 px-3 shadow-sm text-dark" style="border-radius: 10px;"><i class="bi bi-fire me-1"></i> Bắt đầu Làm Món</button>' +
                            '</form>';
         } else if (status === 'DangCheBien') {
             actionsHtml += '<form action="${pageContext.request.contextPath}/staff/orders" method="post" class="m-0" onsubmit="return submitStatusAjax(event, this)">' +

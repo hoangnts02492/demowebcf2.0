@@ -9,6 +9,16 @@
         <!-- Provider của Hibernate -->
         <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
 
+        <class>entity.Attendance</class>
+        <class>entity.User</class>
+        <class>entity.Role</class>
+        <class>entity.Drink</class>
+        <class>entity.Category</class>
+        <class>entity.Customer</class>
+        <class>entity.Order</class>
+        <class>entity.OrderDetail</class>
+        <class>entity.Table</class>
+
         <properties>
             <!-- Thông tin kết nối Supabase PostgreSQL Pooler (Hỗ trợ IPv4 & Transaction Pooler) -->
             <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver" />

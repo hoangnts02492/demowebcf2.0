@@ -64,6 +64,22 @@ public class CustomerDao {
     }
 
     /**
+     * Tìm danh sách tối đa 5 khách hàng theo Tên hoặc Số điện thoại (Hỗ trợ tự động nhận diện / Gợi ý).
+     */
+    public List<Customer> searchByNameOrPhone(String keyword) {
+        EntityManager em = JpaUtils.getEntityManager();
+        try {
+            String jpql = "SELECT c FROM Customer c WHERE LOWER(c.hoTen) LIKE LOWER(:kw) OR c.soDienThoai LIKE :kw ORDER BY c.maKhachHang DESC";
+            TypedQuery<Customer> query = em.createQuery(jpql, Customer.class);
+            query.setParameter("kw", "%" + keyword.trim() + "%");
+            query.setMaxResults(5);
+            return query.getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    /**
      * Tìm khách hàng theo Email.
      * 
      * @param email Email khách hàng

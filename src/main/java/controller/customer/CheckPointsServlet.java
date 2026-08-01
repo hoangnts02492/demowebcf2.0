@@ -32,23 +32,55 @@ public class CheckPointsServlet extends HttpServlet {
         PrintWriter out = response.getWriter();
 
         String phone = request.getParameter("phone");
-        if (phone == null || phone.trim().isEmpty()) {
-            out.print("{\"exists\": false, \"points\": 0}");
+        String name = request.getParameter("name");
+        String query = request.getParameter("query");
+
+        String keyword = query != null ? query : (name != null ? name : phone);
+
+        if (keyword == null || keyword.trim().isEmpty()) {
+            out.print("{\"exists\": false, \"points\": 0, \"customers\": []}");
             return;
         }
 
+        keyword = keyword.trim();
+
         try {
-            Customer customer = customerDao.findByPhone(phone.trim());
-            if (customer != null) {
-                String safeName = customer.getHoTen() != null ? customer.getHoTen().replace("\"", "\\\"") : "";
-                int points = customer.getDiemTichLuy();
-                out.print("{\"exists\": true, \"name\": \"" + safeName + "\", \"points\": " + points + "}");
+            // Tra cứu chính xác theo SĐT nếu keyword khớp định dạng SĐT
+            if (phone != null && !phone.trim().isEmpty()) {
+                Customer customer = customerDao.findByPhone(phone.trim());
+                if (customer != null) {
+                    String safeName = customer.getHoTen() != null ? customer.getHoTen().replace("\"", "\\\"") : "";
+                    String safePhone = customer.getSoDienThoai() != null ? customer.getSoDienThoai().replace("\"", "\\\"") : "";
+                    int points = customer.getDiemTichLuy();
+                    out.print("{\"exists\": true, \"name\": \"" + safeName + "\", \"phone\": \"" + safePhone + "\", \"points\": " + points + "}");
+                    return;
+                }
+            }
+
+            // Gợi ý danh sách khách hàng khớp với từ khóa Tên hoặc SĐT
+            java.util.List<Customer> list = customerDao.searchByNameOrPhone(keyword);
+            if (!list.isEmpty()) {
+                StringBuilder json = new StringBuilder();
+                json.append("{\"exists\": true, \"customers\": [");
+                for (int i = 0; i < list.size(); i++) {
+                    Customer c = list.get(i);
+                    String safeName = c.getHoTen() != null ? c.getHoTen().replace("\"", "\\\"") : "";
+                    String safePhone = c.getSoDienThoai() != null ? c.getSoDienThoai().replace("\"", "\\\"") : "";
+                    json.append("{\"name\": \"").append(safeName)
+                        .append("\", \"phone\": \"").append(safePhone)
+                        .append("\", \"points\": ").append(c.getDiemTichLuy()).append("}");
+                    if (i < list.size() - 1) {
+                        json.append(",");
+                    }
+                }
+                json.append("]}");
+                out.print(json.toString());
             } else {
-                out.print("{\"exists\": false, \"points\": 0}");
+                out.print("{\"exists\": false, \"points\": 0, \"customers\": []}");
             }
         } catch (Exception e) {
             e.printStackTrace();
-            out.print("{\"exists\": false, \"points\": 0, \"error\": \"" + e.getMessage() + "\"}");
+            out.print("{\"exists\": false, \"points\": 0, \"error\": \"" + e.getMessage() + "\", \"customers\": []}");
         }
     }
 

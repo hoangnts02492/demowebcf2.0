@@ -98,5 +98,8 @@
 
 <!-- Script Tự động kiểm tra & Thông báo đơn hàng mới (Real-time Order Auto Notifier) -->
 <script src="${pageContext.request.contextPath}/common/js/order-auto-notifier.js"></script>
+
+<!-- Script Tự động kiểm tra & Thông báo cập nhật chấm công (Real-time Attendance Auto Notifier) -->
+<script src="${pageContext.request.contextPath}/common/js/attendance-auto-notifier.js"></script>
 </body>
 </html>

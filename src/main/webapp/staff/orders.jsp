@@ -258,6 +258,16 @@
             </tbody>
         </table>
     </div>
+
+    <!-- Nút Xem Thêm Đơn Hàng (Staff Load More) -->
+    <div id="loadMoreStaffOrderContainer" class="text-center p-3 border-top bg-light rounded-bottom" style="${hasMore ? '' : 'display: none;'}">
+        <div class="mb-2 text-muted small">
+            Đã hiển thị <strong id="displayedStaffCount">${displayedCount}</strong> / <strong id="totalStaffCount">${totalCount}</strong> đơn hàng
+        </div>
+        <button type="button" id="btnLoadMoreStaffOrders" class="btn btn-outline-warning text-dark fw-bold px-4 py-2 rounded-pill shadow-sm" onclick="loadMoreStaffOrders()">
+            <i class="bi bi-arrow-down-circle me-1"></i> Xem Thêm Đơn Hàng
+        </button>
+    </div>
 </div>
 
 <%
@@ -646,6 +656,146 @@
             });
         }
     });
+
+    let currentStaffOffset = ${displayedCount != null ? displayedCount : 15};
+    const initialStaffLimit = ${initialLimit != null ? initialLimit : 15};
+
+    function loadMoreStaffOrders() {
+        const btn = document.getElementById("btnLoadMoreStaffOrders");
+        if (!btn) return;
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Đang tải dữ liệu...';
+
+        const url = '${pageContext.request.contextPath}/staff/orders?action=load-more&offset=' + currentStaffOffset + 
+                    '&limit=' + initialStaffLimit + 
+                    '&status=' + encodeURIComponent('${statusFilter}');
+
+        fetch(url)
+            .then(res => res.json())
+            .then(data => {
+                if (data && data.orders && data.orders.length > 0) {
+                    const tbody = document.querySelector(".table tbody");
+                    if (tbody) {
+                        data.orders.forEach(o => {
+                            const tr = document.createElement("tr");
+                            tr.className = "align-middle";
+
+                            let statusBadge = "";
+                            if (o.status === 'ChoThanhToan') {
+                                statusBadge = '<span class="badge bg-warning-subtle text-warning border px-2.5 py-1 rounded-pill"><i class="bi bi-hourglass-split me-1"></i>Chờ thanh toán</span>';
+                            } else if (o.status === 'DangCheBien') {
+                                statusBadge = '<span class="badge bg-info-subtle text-info border px-2.5 py-1 rounded-pill"><i class="bi bi-cup-hot-fill me-1"></i>Đang chế biến</span>';
+                            } else if (o.status === 'DaGiao') {
+                                statusBadge = '<span class="badge bg-primary-subtle text-primary border px-2.5 py-1 rounded-pill"><i class="bi bi-check2-circle me-1"></i>Đã giao món</span>';
+                            } else if (o.status === 'DaThanhToan') {
+                                statusBadge = '<span class="badge bg-success-subtle text-success border px-2.5 py-1 rounded-pill"><i class="bi bi-check-all me-1"></i>Đã thanh toán</span>';
+                            } else if (o.status === 'DaHuy') {
+                                statusBadge = '<span class="badge bg-danger-subtle text-danger border px-2.5 py-1 rounded-pill"><i class="bi bi-x-circle me-1"></i>Đã hủy</span>';
+                            } else {
+                                statusBadge = '<span class="badge bg-secondary-subtle text-secondary border px-2.5 py-1 rounded-pill">' + escapeHtmlStaff(o.status) + '</span>';
+                            }
+
+                            let locationBadge = "";
+                            if (o.type === 'TaiCho') {
+                                locationBadge = '<span class="badge bg-success-subtle text-success border rounded-pill px-2.5 py-1"><i class="bi bi-shop me-1"></i>' + escapeHtmlStaff(o.tableName) + '</span>';
+                            } else {
+                                locationBadge = '<span class="badge bg-warning-subtle text-warning border rounded-pill px-2.5 py-1"><i class="bi bi-bag-check me-1"></i>Mang Về</span>';
+                            }
+
+                            let actionBtnHtml = '';
+                            if (o.status === 'DangCheBien') {
+                                actionBtnHtml = 
+                                    '<form action="${pageContext.request.contextPath}/staff/orders" method="post" class="m-0" onsubmit="return submitStatusAjax(event, this)">' +
+                                        '<input type="hidden" name="action" value="update-status">' +
+                                        '<input type="hidden" name="id" value="' + o.id + '">' +
+                                        '<input type="hidden" name="status" value="DaGiao">' +
+                                        '<button type="submit" class="btn btn-sm btn-primary px-3 py-1.5 fw-bold" style="border-radius: 8px;">' +
+                                            '<i class="bi bi-check2-circle me-1"></i> Giao món' +
+                                        '</button>' +
+                                    '</form>';
+                            } else if (o.status === 'DaGiao') {
+                                actionBtnHtml = 
+                                    '<button type="button" class="btn btn-sm btn-success px-3 py-1.5 fw-bold" style="border-radius: 8px;"' +
+                                            ' data-bs-toggle="modal"' + 
+                                            ' data-bs-target="#paymentConfirmModal"' +
+                                            ' data-id="' + o.id + '"' +
+                                            ' data-customer-name="' + escapeHtmlStaff(o.customerName) + '"' +
+                                            ' data-customer-phone="' + escapeHtmlStaff(o.customerPhone) + '"' +
+                                            ' data-staff-name="' + escapeHtmlStaff(o.staffName) + '"' +
+                                            ' data-total-amount="' + o.total + '"' +
+                                            ' data-items="' + escapeHtmlStaff(o.itemsSummary || '') + '">' +
+                                        '<i class="bi bi-currency-dollar me-1"></i> Thanh toán' +
+                                    '</button>';
+                            }
+
+                            tr.innerHTML = 
+                                '<td><strong class="text-dark">#' + o.id + '</strong></td>' +
+                                '<td><span class="text-muted" style="font-size: 0.9rem;">' + escapeHtmlStaff(o.dateStr) + '</span></td>' +
+                                '<td>' + locationBadge + '</td>' +
+                                '<td>' +
+                                    '<div class="fw-semibold text-dark">' + escapeHtmlStaff(o.customerName) + '</div>' +
+                                    (o.customerPhone ? '<small class="text-muted d-block" style="font-size: 0.78rem;"><i class="bi bi-telephone me-1"></i>' + escapeHtmlStaff(o.customerPhone) + '</small>' : '') +
+                                '</td>' +
+                                '<td class="text-end fw-bold text-dark">' + o.formattedTotal + '</td>' +
+                                '<td>' +
+                                    '<span class="text-secondary" style="font-size: 0.95rem;">' +
+                                        '<i class="bi bi-person-badge me-1"></i>' + escapeHtmlStaff(o.staffName) +
+                                    '</span>' +
+                                '</td>' +
+                                '<td class="text-center">' + statusBadge + '</td>' +
+                                '<td class="text-center">' +
+                                    '<div class="d-flex justify-content-center align-items-center gap-1">' +
+                                        '<button type="button" class="btn btn-sm btn-outline-secondary px-3 py-1.5" style="border-radius: 8px;" onclick="showOrderDetailModal(' + o.id + ')">' +
+                                            '<i class="bi bi-eye-fill"></i> Chi Tiết' +
+                                        '</button>' +
+                                        '<div id="order-data-' + o.id + '" class="d-none"' +
+                                             ' data-id="' + o.id + '"' +
+                                             ' data-date="' + escapeHtmlStaff(o.dateStr) + '"' +
+                                             ' data-location="' + escapeHtmlStaff(o.type === 'TaiCho' ? o.tableName : 'Mang về') + '"' +
+                                             ' data-customer-name="' + escapeHtmlStaff(o.customerName) + '"' +
+                                             ' data-customer-phone="' + escapeHtmlStaff(o.customerPhone) + '"' +
+                                             ' data-staff-name="' + escapeHtmlStaff(o.staffName) + '"' +
+                                             ' data-formatted-total="' + escapeHtmlStaff(o.formattedTotal) + '"' +
+                                             ' data-total="' + o.total + '"' +
+                                             ' data-status="' + escapeHtmlStaff(o.status) + '"' +
+                                             ' data-type="' + escapeHtmlStaff(o.type) + '"' +
+                                             ' data-note="' + escapeHtmlStaff(o.note) + '">' +
+                                            '<div class="items-list">' + (o.itemsHtml || '') + '</div>' +
+                                        '</div>' +
+                                        actionBtnHtml +
+                                    '</div>' +
+                                '</td>';
+                            tbody.appendChild(tr);
+                        });
+
+                        currentStaffOffset = data.loadedCount;
+                        const displayedEl = document.getElementById("displayedStaffCount");
+                        if (displayedEl) displayedEl.innerText = currentStaffOffset;
+
+                        if (!data.hasMore) {
+                            const container = document.getElementById("loadMoreStaffOrderContainer");
+                            if (container) container.style.display = "none";
+                        }
+                    }
+                } else {
+                    const container = document.getElementById("loadMoreStaffOrderContainer");
+                    if (container) container.style.display = "none";
+                }
+            })
+            .catch(err => {
+                console.error("Error loading more staff orders:", err);
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-arrow-down-circle me-1"></i> Xem Thêm Đơn Hàng';
+            });
+    }
+
+    function escapeHtmlStaff(str) {
+        if (!str) return '';
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
 </script>
 
 <jsp:include page="common/staff-footer.jsp" />

@@ -198,13 +198,48 @@
                         </select>
                     </div>
 
-                    <!-- Ảnh đại diện (File ảnh hoặc URL) -->
+                    <!-- CHỈNH SỬA & CHỌN ẢNH ĐẠI DIỆN NHÂN VIÊN -->
                     <div class="mb-3">
-                        <label for="hinhAnh" class="form-label">Ảnh đại diện (Tên file trong /images/ hoặc URL)</label>
-                        <input type="text" class="form-control" id="hinhAnh" name="hinhAnh" 
-                               placeholder="Ví dụ: binh.jpg hoặc liên kết URL ảnh" value="${selectedEmployee.hinhAnh}">
-                        <div class="form-text text-muted">
-                            Bạn có thể sao chép ảnh vào thư mục <code>src/main/webapp/admin/images/</code> rồi nhập tên file (ví dụ: <code>hoa.jpg</code>) hoặc nhập trực tiếp link URL ảnh từ Internet.
+                        <label for="hinhAnh" class="form-label fw-semibold">
+                            <i class="bi bi-image text-warning me-1"></i>Ảnh đại diện Nhân viên (.JPG, .PNG)
+                        </label>
+
+                        <!-- Khung xem trước ảnh đại diện trực tiếp -->
+                        <div class="text-center p-2 mb-2 bg-light rounded border">
+                            <c:set var="empPreviewSrc" value="https://ui-avatars.com/api/?name=${not empty selectedEmployee ? selectedEmployee.hoTen : 'Staff'}&background=0D6EFD&color=fff" />
+                            <c:if test="${not empty selectedEmployee.hinhAnh}">
+                                <c:choose>
+                                    <c:when test="${selectedEmployee.hinhAnh.startsWith('http') || selectedEmployee.hinhAnh.startsWith('data:') || selectedEmployee.hinhAnh.startsWith('/')}">
+                                        <c:set var="empPreviewSrc" value="${selectedEmployee.hinhAnh}" />
+                                    </c:when>
+                                    <c:otherwise>
+                                        <c:set var="empPreviewSrc" value="${pageContext.request.contextPath}/admin/images/${selectedEmployee.hinhAnh}" />
+                                    </c:otherwise>
+                                </c:choose>
+                            </c:if>
+                            <img id="empImagePreview" src="${empPreviewSrc}" class="rounded-circle border shadow-sm mb-1" 
+                                 style="height: 100px; width: 100px; object-fit: cover;" 
+                                 alt="Xem trước ảnh đại diện" 
+                                 onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=${selectedEmployee.hoTen}&background=0D6EFD&color=fff';">
+                            <small class="d-block text-muted" style="font-size: 0.78rem;">Ảnh đại diện nhân viên hiển thị trên hệ thống</small>
+                        </div>
+
+                        <!-- 1. Tải ảnh từ máy tính (.jpg, .png, .jpeg) -->
+                        <div class="mb-2">
+                            <label class="form-label small text-secondary fw-semibold mb-1">
+                                <i class="bi bi-upload me-1 text-primary"></i>1. Tải ảnh từ máy tính (.jpg, .png, .jpeg):
+                            </label>
+                            <input type="file" id="imageFileInput" accept="image/*" class="form-control form-control-sm" onchange="handleFileUpload(this)">
+                        </div>
+
+                        <!-- 2. Ô nhập tên file trong thư mục images/ hoặc URL ảnh -->
+                        <div class="mb-2">
+                            <label class="form-label small text-secondary fw-semibold mb-1">
+                                <i class="bi bi-link-45deg me-1 text-primary"></i>2. Hoặc nhập tên file trong images/ hay dán URL:
+                            </label>
+                            <input type="text" class="form-control form-control-sm" id="hinhAnh" name="hinhAnh" 
+                                   placeholder="VD: nv1.jpg, avatar.png hoặc dán link URL" 
+                                   value="${selectedEmployee.hinhAnh}" oninput="updateImagePreview(this.value)">
                         </div>
                     </div>
 
@@ -233,6 +268,58 @@
         </div>
     </div>
 </div>
+
+<script>
+    function handleFileUpload(input) {
+        if (input.files && input.files[0]) {
+            const file = input.files[0];
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    let width = img.width;
+                    let height = img.height;
+                    const maxDim = 600; // Tối đa 600px
+
+                    if (width > maxDim || height > maxDim) {
+                        if (width > height) {
+                            height = Math.round((height * maxDim) / width);
+                            width = maxDim;
+                        } else {
+                            width = Math.round((width * maxDim) / height);
+                            height = maxDim;
+                        }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    // Nén ảnh sang DataURL định dạng JPEG 0.85 siêu nhẹ (~30-60KB)
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                    document.getElementById('hinhAnh').value = compressedDataUrl;
+                    updateImagePreview(compressedDataUrl);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function updateImagePreview(val) {
+        const preview = document.getElementById('empImagePreview');
+        if (!preview) return;
+        if (!val || val.trim() === '') {
+            preview.src = 'https://ui-avatars.com/api/?name=Staff&background=0D6EFD&color=fff';
+        } else if (val.startsWith('http') || val.startsWith('data:') || val.startsWith('/')) {
+            preview.src = val;
+        } else {
+            preview.src = '${pageContext.request.contextPath}/admin/images/' + val;
+        }
+    }
+</script>
 
 <!-- Nhúng Footer dùng chung -->
 <jsp:include page="common/footer.jsp" />

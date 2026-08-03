@@ -6,8 +6,9 @@
     let lastOrderId = 0;
     let lastActiveCount = -1;
     let lastPendingCount = -1;
+    let lastStatusHash = -1;
     let isInitialFetch = true;
-    let pollInterval = 800; // Tốc độ kiểm tra siêu nhanh: 0.8 giây / lần
+    let pollInterval = 3000; // Tốc độ kiểm tra 3.0 giây / lần (Tối ưu hóa tránh nghẽn CSDL)
     let contextPath = window.location.pathname.substring(0, window.location.pathname.indexOf('/', 1)) || '';
 
     // Khởi tạo Toast container ở góc phải trên
@@ -108,10 +109,14 @@
         });
     }
 
-    // Tự động làm mới dữ liệu danh sách đơn hàng tức thì (100ms)
+    // Tự động làm mới dữ liệu danh sách đơn hàng tức thì (100ms) khi không có modal đang mở
     function triggerAutoRefresh() {
         const path = window.location.pathname;
         if (path.includes('/staff/orders') || path.includes('/admin/invoices') || path.includes('/admin/dashboard')) {
+            // Đảm bảo không tự làm mới trang khi người dùng đang mở Modal thao tác
+            const activeModal = document.querySelector('.modal.show');
+            if (activeModal) return;
+
             setTimeout(() => {
                 window.location.reload();
             }, 100);
@@ -129,6 +134,7 @@
                     lastOrderId = data.maxOrderId || 0;
                     lastActiveCount = data.activeCount !== undefined ? data.activeCount : -1;
                     lastPendingCount = data.pendingCount !== undefined ? data.pendingCount : -1;
+                    lastStatusHash = data.statusHash !== undefined ? String(data.statusHash) : "";
                     isInitialFetch = false;
                     updateBadges(data.pendingCount, data.activeCount);
                     return;
@@ -149,7 +155,7 @@
                     }
                 }
 
-                // 2. Kiểm tra nếu số lượng đơn chưa hoàn thành hoặc số đơn chờ thanh toán thay đổi (Trạng thái đơn thay đổi)
+                // 2. Kiểm tra nếu số lượng đơn chưa hoàn thành hoặc số đơn chờ thanh toán thay đổi
                 if (data.activeCount !== undefined && lastActiveCount !== -1 && data.activeCount !== lastActiveCount) {
                     lastActiveCount = data.activeCount;
                     shouldRefresh = true;
@@ -157,6 +163,12 @@
 
                 if (data.pendingCount !== undefined && lastPendingCount !== -1 && data.pendingCount !== lastPendingCount) {
                     lastPendingCount = data.pendingCount;
+                    shouldRefresh = true;
+                }
+
+                // 3. Kiểm tra nếu có bất kỳ đơn nào thay đổi trạng thái (chuyển sang Đã giao món, Đang chế biến, v.v.)
+                if (data.statusHash !== undefined && lastStatusHash !== "" && String(data.statusHash) !== lastStatusHash) {
+                    lastStatusHash = String(data.statusHash);
                     shouldRefresh = true;
                 }
 

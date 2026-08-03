@@ -132,15 +132,32 @@ public class PlaceOrderServlet extends HttpServlet {
                         tableIdStr = String.valueOf(sessTableIdObj);
                     }
                 }
+                if (tableIdStr == null || tableIdStr.trim().isEmpty()) {
+                    tableIdStr = request.getParameter("table");
+                }
+                if (tableIdStr == null || tableIdStr.trim().isEmpty()) {
+                    tableIdStr = request.getParameter("qr");
+                }
 
+                TableDao tableDao = new TableDao();
                 if (tableIdStr != null && !tableIdStr.trim().isEmpty()) {
+                    tableIdStr = tableIdStr.trim();
                     try {
-                        int tableId = Integer.parseInt(tableIdStr.trim());
-                        TableDao tableDao = new TableDao();
+                        int tableId = Integer.parseInt(tableIdStr);
                         selectedTable = tableDao.findById(tableId);
-                    } catch (Exception ex) {
-                        selectedTable = null;
+                    } catch (NumberFormatException ex) {
+                        selectedTable = tableDao.findByQR(tableIdStr);
+                        if (selectedTable == null) {
+                            selectedTable = tableDao.findByTenBan(tableIdStr);
+                        }
                     }
+                }
+
+                // Nếu vẫn chưa tìm được bàn khi chọn Phục vụ tại quán, báo lỗi để khách chọn bàn
+                if (selectedTable == null) {
+                    session.setAttribute("orderError", "Vui lòng chọn số bàn quý khách đang ngồi để nhân viên phục vụ tận nơi!");
+                    response.sendRedirect(request.getContextPath() + "/menu");
+                    return;
                 }
             }
 
@@ -191,6 +208,14 @@ public class PlaceOrderServlet extends HttpServlet {
 
             String orderNote = (note != null) ? note.trim() : "";
             if (selectedTable != null) {
+                session.setAttribute("sessionTableId", selectedTable.getMaBan());
+                session.setAttribute("sessionTableName", selectedTable.getTenBan());
+
+                jakarta.servlet.http.Cookie tableCookie = new jakarta.servlet.http.Cookie("coffee_table_id", String.valueOf(selectedTable.getMaBan()));
+                tableCookie.setMaxAge(24 * 60 * 60);
+                tableCookie.setPath(request.getContextPath().isEmpty() ? "/" : request.getContextPath());
+                response.addCookie(tableCookie);
+
                 String tableNote = "[Vị trí: " + selectedTable.getTenBan() + "]";
                 orderNote = orderNote.isEmpty() ? tableNote : tableNote + " " + orderNote;
             }
@@ -211,6 +236,22 @@ public class PlaceOrderServlet extends HttpServlet {
             int newPoints = (int) (finalTotal / 10000);
             customer.setDiemTichLuy(remainingPoints + newPoints);
             customerDao.update(customer);
+
+            // Ghi nhớ Tên và SĐT Khách hàng vào Session & Cookie 24h để tự động điền cho lần tiếp tục đặt món
+            session.setAttribute("sessionCustomerName", customer.getHoTen());
+            session.setAttribute("sessionCustomerPhone", customer.getSoDienThoai());
+
+            try {
+                jakarta.servlet.http.Cookie nameCookie = new jakarta.servlet.http.Cookie("coffee_cust_name", java.net.URLEncoder.encode(customer.getHoTen(), "UTF-8"));
+                nameCookie.setMaxAge(24 * 60 * 60);
+                nameCookie.setPath(request.getContextPath().isEmpty() ? "/" : request.getContextPath());
+                response.addCookie(nameCookie);
+
+                jakarta.servlet.http.Cookie phoneCookie = new jakarta.servlet.http.Cookie("coffee_cust_phone", customer.getSoDienThoai());
+                phoneCookie.setMaxAge(24 * 60 * 60);
+                phoneCookie.setPath(request.getContextPath().isEmpty() ? "/" : request.getContextPath());
+                response.addCookie(phoneCookie);
+            } catch (Exception ignored) {}
 
             // Xóa thông tin giỏ hàng ở Client (sẽ do JS xử lý sau khi chuyển sang thành công)
             // Chuyển hướng sang trang đặt món thành công (trong thư mục customer)

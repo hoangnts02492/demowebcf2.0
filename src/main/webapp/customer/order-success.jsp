@@ -322,8 +322,9 @@
                             Tích lũy thêm: <fmt:formatNumber value="${order.tongTien / 10000}" maxFractionDigits="0"/> điểm. Tổng điểm thành viên: ${custPoints}
                         </div>
 
+                        <c:set var="targetTableParam" value="${not empty order.table ? order.table.maBan : sessionScope.sessionTableId}" />
                         <div class="text-center">
-                            <a href="${pageContext.request.contextPath}/menu" class="btn btn-coffee w-100 py-3 rounded-pill" onclick="clearLocalCart()">
+                            <a href="${pageContext.request.contextPath}/menu${not empty targetTableParam ? '?tableId=' : ''}${not empty targetTableParam ? targetTableParam : ''}" class="btn btn-coffee w-100 py-3 rounded-pill" onclick="clearLocalCart()">
                                 <i class="bi bi-cart-plus-fill me-2"></i> Tiếp Tục Đặt Món
                             </a>
                         </div>
@@ -335,7 +336,8 @@
                         <i class="bi bi-x-circle-fill text-danger fs-1 mb-3"></i>
                         <h4 class="fw-bold" style="color: var(--text-main);">Không Tìm Thấy Đơn Hàng</h4>
                         <p class="text-muted mb-4">Hóa đơn này không tồn tại hoặc đã bị xóa khỏi hệ thống.</p>
-                        <a href="${pageContext.request.contextPath}/menu" class="btn btn-coffee px-4 rounded-pill">
+                        <c:set var="targetTableParam" value="${sessionScope.sessionTableId}" />
+                        <a href="${pageContext.request.contextPath}/menu${not empty targetTableParam ? '?tableId=' : ''}${not empty targetTableParam ? targetTableParam : ''}" class="btn btn-coffee px-4 rounded-pill">
                             Tiếp Tục Đặt Món
                         </a>
                     </div>

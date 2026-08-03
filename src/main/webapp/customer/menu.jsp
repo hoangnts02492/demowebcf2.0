@@ -338,7 +338,8 @@
                                             <img src="${imgUrl}" class="drink-img" alt="${drink.tenSanPham}" onerror="this.onerror=null; this.src='${pageContext.request.contextPath}/images/${drink.hinhAnh}'; if(this.naturalWidth===0){this.src='https://images.unsplash.com/photo-1541167760496-1628856ab772?w=500';}">
                                         </c:when>
                                         <c:otherwise>
-                                            <img src="https://images.unsplash.com/photo-1541167760496-1628856ab772?w=500" class="drink-img" alt="${drink.tenSanPham}">
+                                            <c:set var="imgUrl" value="https://images.unsplash.com/photo-1541167760496-1628856ab772?w=500" />
+                                            <img src="${imgUrl}" class="drink-img" alt="${drink.tenSanPham}">
                                         </c:otherwise>
                                     </c:choose>
                                     <span class="badge bg-dark bg-opacity-75 text-warning px-2.5 py-1.5 fs-7 position-absolute top-3 end-3 rounded-pill border border-warning border-opacity-25">
@@ -354,9 +355,14 @@
                                         <span class="fs-5 fw-bold text-success">
                                             <fmt:formatNumber value="${drink.giaCoBan}" type="currency" currencySymbol="đ" maxFractionDigits="0"/>
                                         </span>
-                                        <button onclick="addToCart(${drink.maSanPham}, '${drink.tenSanPham}', ${drink.giaCoBan}, '${drink.hinhAnh}')" 
+                                        <button type="button" 
+                                                data-id="${drink.maSanPham}" 
+                                                data-name="<c:out value='${drink.tenSanPham}' escapeXml='true'/>" 
+                                                data-price="${drink.giaCoBan}" 
+                                                data-img="<c:out value='${imgUrl}' escapeXml='true'/>" 
+                                                onclick="addToCartFromBtn(this, event)" 
                                                 class="btn btn-coffee btn-sm px-3 rounded-pill">
-                                            <i class="bi-plus-lg me-1"></i> Thêm món
+                                            <i class="bi bi-plus-lg me-1" style="pointer-events: none;"></i><span style="pointer-events: none;">Thêm món</span>
                                         </button>
                                     </div>
                                 </div>
@@ -386,9 +392,14 @@
             <!-- CỘT PHẢI: Bảng chứa và tính toán giá tiền (Checkout Panel) -->
             <div class="col-12 col-lg-4">
                 <div class="glass-panel p-4 sticky-cart-panel shadow-sm">
-                    <h5 class="fw-bold mb-3 brand-title pb-2 border-bottom border-light border-opacity-10">
-                        <i class="bi bi-cart-check-fill text-success me-2"></i>Giỏ hàng của bạn
-                    </h5>
+                    <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-light border-opacity-10">
+                        <h5 class="fw-bold mb-0 brand-title">
+                            <i class="bi bi-cart-check-fill text-success me-2"></i>Giỏ hàng của bạn
+                        </h5>
+                        <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" id="clearCartBtn" title="Xóa tất cả món" style="display:none;" onclick="confirmClearCart()">
+                            <i class="bi bi-trash3 me-1"></i><small class="fw-semibold">Xóa hết</small>
+                        </button>
+                    </div>
 
                     <!-- Danh sách món đặt nước uống -->
                     <div id="cartItemsList" class="mb-3" style="max-height: 250px; overflow-y: auto;">
@@ -488,32 +499,40 @@
                                 <i class="bi bi-grid-3x3-gap-fill text-warning me-1"></i>Số bàn hiện tại đang sử dụng <span class="text-danger">*</span>
                             </label>
                             
-                            <c:set var="activeTableId" value="${not empty scannedTable ? scannedTable.maBan : (not empty sessionScope.sessionTableId ? sessionScope.sessionTableId : param.tableId)}" />
-                            <c:if test="${empty activeTableId}">
-                                <c:set var="activeTableId" value="${param.table}" />
-                            </c:if>
+                            <c:set var="targetIdStr" value="${scannedTable.maBan}" />
+                            <c:if test="${empty targetIdStr}"><c:set var="targetIdStr" value="${sessionScope.sessionTableId}" /></c:if>
+                            <c:if test="${empty targetIdStr}"><c:set var="targetIdStr" value="${param.tableId}" /></c:if>
+                            <c:if test="${empty targetIdStr}"><c:set var="targetIdStr" value="${param.table}" /></c:if>
+                            <c:if test="${empty targetIdStr}"><c:set var="targetIdStr" value="${param.qr}" /></c:if>
 
-                            <c:if test="${not empty scannedTable || not empty sessionScope.sessionTableName}">
-                                <div class="alert alert-success border-0 bg-success bg-opacity-10 text-success p-2.5 rounded-3 mb-2 small d-flex align-items-center">
-                                    <i class="bi bi-qr-code-scan fs-5 me-2 text-success"></i>
-                                    <div>
-                                        <strong>Đã tự động nhận diện: ${not empty scannedTable ? scannedTable.tenBan : sessionScope.sessionTableName}</strong>
-                                        <small class="d-block text-muted" style="font-size: 0.74rem;">Xác định tự động từ mã QR vị trí bàn của quý khách</small>
+                            <c:set var="targetTenBan" value="${scannedTable.tenBan}" />
+                            <c:if test="${empty targetTenBan}"><c:set var="targetTenBan" value="${sessionScope.sessionTableName}" /></c:if>
+
+                            <c:choose>
+                                <c:when test="${not empty targetTenBan && not empty targetIdStr}">
+                                    <div class="alert alert-success border-0 bg-success bg-opacity-10 text-success p-2.5 rounded-3 mb-0 small d-flex align-items-center shadow-sm">
+                                        <i class="bi bi-qr-code-scan fs-4 me-2 text-success"></i>
+                                        <div>
+                                            <strong>Đã tự động nhận diện: ${targetTenBan}</strong>
+                                            <small class="d-block text-muted" style="font-size: 0.74rem;">Xác định tự động từ mã QR vị trí bàn của quý khách</small>
+                                        </div>
                                     </div>
-                                </div>
-                            </c:if>
-
-                            <select class="form-select glass-input w-100 fw-bold" id="tableId" name="tableId">
-                                <option value="" disabled ${empty activeTableId ? 'selected' : ''}>-- Chọn số bàn quý khách đang ngồi --</option>
-                                <c:forEach var="t" items="${tables}">
-                                    <option value="${t.maBan}" ${(activeTableId == t.maBan || activeTableId == t.tenBan) ? 'selected' : ''}>
-                                        📍 ${t.tenBan}
-                                    </option>
-                                </c:forEach>
-                            </select>
-                            <small class="text-muted d-block mt-1" style="font-size: 0.78rem;">
-                                <i class="bi bi-info-circle me-1"></i>Vui lòng chọn đúng số bàn quý khách đang ngồi để nhân viên phục vụ tận nơi.
-                            </small>
+                                    <input type="hidden" id="tableId" name="tableId" value="${targetIdStr}">
+                                </c:when>
+                                <c:otherwise>
+                                    <select class="form-select glass-input w-100 fw-bold" id="tableId" name="tableId" required>
+                                        <option value="" disabled selected>-- Chọn số bàn quý khách đang ngồi --</option>
+                                        <c:forEach var="t" items="${tables}">
+                                            <option value="${t.maBan}">
+                                                📍 ${t.tenBan}
+                                            </option>
+                                        </c:forEach>
+                                    </select>
+                                    <small class="text-muted d-block mt-1" style="font-size: 0.78rem;">
+                                        <i class="bi bi-info-circle me-1"></i>Vui lòng chọn đúng số bàn quý khách đang ngồi để nhân viên phục vụ tận nơi.
+                                    </small>
+                                </c:otherwise>
+                            </c:choose>
                         </div>
 
                         <!-- Ghi chú món nước -->
@@ -545,8 +564,17 @@
         let activeCategory = 'all';
         let currentCustomerPoints = 0;
 
-        // 1. Tải giỏ hàng từ localStorage
+        // 1. Tải giỏ hàng từ localStorage và Tự động duy trì ID bàn ăn đã quét
         document.addEventListener("DOMContentLoaded", function() {
+            const tableSelect = document.getElementById("tableId");
+            if (tableSelect) {
+                if (tableSelect.value) {
+                    localStorage.setItem("coffee_table_id", tableSelect.value);
+                } else if (localStorage.getItem("coffee_table_id")) {
+                    tableSelect.value = localStorage.getItem("coffee_table_id");
+                }
+            }
+
             if (localStorage.getItem("coffee_cart")) {
                 try {
                     cart = JSON.parse(localStorage.getItem("coffee_cart"));
@@ -557,16 +585,35 @@
             // Khởi tạo ẩn hiện số bàn theo hình thức phục vụ
             toggleTableSelection();
 
-            // Kiểm tra số điện thoại nếu đã điền sẵn
-            const phoneEl = document.getElementById("customerPhone");
-            if (phoneEl && phoneEl.value) {
-                checkCustomerPoints(phoneEl.value);
+            // Auto pre-fill customer name and phone if available
+            const nameInput = document.getElementById("customerName");
+            const phoneInput = document.getElementById("customerPhone");
+
+            const savedCustName = "${savedCustomerName}" || localStorage.getItem("coffee_cust_name") || "";
+            const savedCustPhone = "${savedCustomerPhone}" || localStorage.getItem("coffee_cust_phone") || "";
+
+            if (nameInput && !nameInput.value && savedCustName) {
+                nameInput.value = savedCustName;
+            }
+            if (phoneInput && !phoneInput.value && savedCustPhone) {
+                phoneInput.value = savedCustPhone;
+                checkCustomerPoints(savedCustPhone);
             } else {
                 updateCartUI();
             }
 
+            if (nameInput) {
+                nameInput.addEventListener("input", function() {
+                    if (this.value) localStorage.setItem("coffee_cust_name", this.value.trim());
+                });
+            }
+            if (phoneInput) {
+                phoneInput.addEventListener("input", function() {
+                    if (this.value) localStorage.setItem("coffee_cust_phone", this.value.trim());
+                });
+            }
+
             // Tự động nhận diện & gợi ý số điện thoại khi nhập Tên khách hàng
-            const nameInput = document.getElementById("customerName");
             const suggestionsEl = document.getElementById("customerSuggestions");
             let searchTimeout = null;
 
@@ -648,31 +695,59 @@
             const orderTypeSelect = document.getElementById("orderType");
             const tableContainer = document.getElementById("tableSelectionContainer");
             const tableSelect = document.getElementById("tableId");
+            const autoDetectedTableId = "${targetIdStr}";
 
             if (orderTypeSelect && tableContainer) {
                 if (orderTypeSelect.value === "TaiCho") {
                     tableContainer.style.display = "block";
-                    if (tableSelect) tableSelect.required = true;
+                    if (tableSelect) {
+                        if (tableSelect.tagName === "SELECT") tableSelect.required = true;
+                        if (!tableSelect.value && autoDetectedTableId) {
+                            tableSelect.value = autoDetectedTableId;
+                        }
+                    }
                 } else {
                     tableContainer.style.display = "none";
                     if (tableSelect) {
-                        tableSelect.required = false;
-                        tableSelect.value = "";
+                        if (tableSelect.tagName === "SELECT") {
+                            tableSelect.required = false;
+                            tableSelect.value = "";
+                        }
                     }
                 }
             }
         }
 
+        // Hàm đọc data-attribute từ nút Thêm món để tránh lỗi ký tự đặc biệt / Base64
+        function addToCartFromBtn(btn, event) {
+            if (event) {
+                event.stopPropagation();
+            }
+            if (!btn) return;
+            const button = btn.closest ? (btn.closest("button") || btn) : btn;
+            const idAttr = button.getAttribute("data-id");
+            if (!idAttr) return;
+            const id = parseInt(idAttr);
+            const name = button.getAttribute("data-name") || "Món nước";
+            const price = parseFloat(button.getAttribute("data-price")) || 0;
+            const img = button.getAttribute("data-img") || "https://images.unsplash.com/photo-1541167760496-1628856ab772?w=500";
+            if (isNaN(id) || id <= 0) return;
+            addToCart(id, name, price, img);
+        }
+        window.addToCartFromBtn = addToCartFromBtn;
+
         // 2. Hàm thêm sản phẩm vào giỏ hàng
         function addToCart(id, name, price, img) {
+            if (!id || isNaN(id)) return;
+            if (!Array.isArray(cart)) cart = [];
             const existingItem = cart.find(item => item.id === id);
             if (existingItem) {
                 existingItem.quantity += 1;
             } else {
                 cart.push({
                     id: id,
-                    name: name,
-                    price: price,
+                    name: name || "Món nước",
+                    price: parseFloat(price) || 0,
                     img: img || 'https://images.unsplash.com/photo-1541167760496-1628856ab772?w=500',
                     quantity: 1
                 });
@@ -680,11 +755,16 @@
             saveCart();
             updateCartUI();
         }
+        window.addToCart = addToCart;
 
         // Tăng giảm số lượng trong Giỏ hàng
         function changeQty(id, delta) {
             const item = cart.find(item => item.id === id);
             if (item) {
+                if (item.quantity === 1 && delta === -1) {
+                    confirmRemoveCartItem(id);
+                    return;
+                }
                 item.quantity += delta;
                 if (item.quantity <= 0) {
                     cart = cart.filter(c => c.id !== id);
@@ -692,6 +772,183 @@
                 saveCart();
                 updateCartUI();
             }
+        }
+
+        let itemToRemoveObj = null;
+
+        // 1. Hàm mở Modal xóa 1 món với ô tùy chỉnh số lượng muốn xóa
+        function confirmRemoveCartItem(id) {
+            const item = cart.find(i => i.id === id);
+            if (!item) return;
+
+            itemToRemoveObj = item;
+            const modalImg = document.getElementById("removeItemModalImg");
+            const modalName = document.getElementById("removeItemModalName");
+            const modalTotalQty = document.getElementById("removeItemModalTotalQty");
+            const qtyInput = document.getElementById("removeItemModalQtyInput");
+
+            if (modalImg) modalImg.src = item.img || 'https://images.unsplash.com/photo-1541167760496-1628856ab772?w=500';
+            if (modalName) modalName.innerText = item.name;
+            if (modalTotalQty) modalTotalQty.innerText = item.quantity;
+            if (qtyInput) {
+                qtyInput.max = item.quantity;
+                qtyInput.value = item.quantity;
+            }
+
+            updateRemoveItemModalCalculation();
+
+            const removeModalEl = document.getElementById('confirmRemoveItemModal');
+            if (removeModalEl) {
+                const removeModal = new bootstrap.Modal(removeModalEl);
+                const confirmBtn = document.getElementById("btnConfirmRemoveItem");
+                if (confirmBtn) {
+                    confirmBtn.onclick = function() {
+                        if (itemToRemoveObj) {
+                            const qtyInput = document.getElementById("removeItemModalQtyInput");
+                            const qtyToRemove = parseInt(qtyInput ? qtyInput.value : itemToRemoveObj.quantity) || 1;
+                            
+                            if (qtyToRemove >= itemToRemoveObj.quantity) {
+                                cart = cart.filter(c => c.id !== itemToRemoveObj.id);
+                            } else {
+                                itemToRemoveObj.quantity -= qtyToRemove;
+                            }
+                            saveCart();
+                            updateCartUI();
+                            itemToRemoveObj = null;
+                        }
+                        removeModal.hide();
+                    };
+                }
+                removeModal.show();
+            }
+        }
+
+        // Thay đổi số lượng muốn xóa ở modal 1 món
+        function changeModalRemoveQty(delta) {
+            const qtyInput = document.getElementById("removeItemModalQtyInput");
+            if (!qtyInput || !itemToRemoveObj) return;
+            let currentVal = parseInt(qtyInput.value) || 1;
+            currentVal += delta;
+            if (currentVal < 1) currentVal = 1;
+            if (currentVal > itemToRemoveObj.quantity) currentVal = itemToRemoveObj.quantity;
+            qtyInput.value = currentVal;
+            updateRemoveItemModalCalculation();
+        }
+
+        function setModalRemoveAllQty() {
+            const qtyInput = document.getElementById("removeItemModalQtyInput");
+            if (!qtyInput || !itemToRemoveObj) return;
+            qtyInput.value = itemToRemoveObj.quantity;
+            updateRemoveItemModalCalculation();
+        }
+
+        function updateRemoveItemModalCalculation() {
+            const qtyInput = document.getElementById("removeItemModalQtyInput");
+            const subtotalEl = document.getElementById("removeItemModalSubtotal");
+            if (!qtyInput || !itemToRemoveObj || !subtotalEl) return;
+            
+            let val = parseInt(qtyInput.value) || 1;
+            if (val < 1) val = 1;
+            if (val > itemToRemoveObj.quantity) {
+                val = itemToRemoveObj.quantity;
+                qtyInput.value = val;
+            }
+            const reduceAmount = itemToRemoveObj.price * val;
+            subtotalEl.innerText = formatMoney(reduceAmount);
+        }
+
+        // 2. Hàm mở Modal tùy chỉnh số lượng xóa của TẤT CẢ các món trong giỏ hàng
+        function confirmClearCart() {
+            if (cart.length === 0) return;
+            
+            const itemsListContainer = document.getElementById("clearCartModalItemsList");
+            if (!itemsListContainer) return;
+
+            let html = '';
+            cart.forEach((item) => {
+                html += '<div class="d-flex align-items-center justify-content-between p-3 mb-2 bg-white rounded-3 border shadow-sm">';
+                html += '  <div class="d-flex align-items-center gap-3" style="max-width: 55%;">';
+                html += '    <img src="' + item.img + '" alt="' + item.name + '" class="rounded-3" style="width: 48px; height: 48px; object-fit: cover;">';
+                html += '    <div>';
+                html += '      <h6 class="fw-bold mb-0 text-dark text-truncate" style="font-size: 0.95rem;">' + item.name + '</h6>';
+                html += '      <small class="text-muted">Đang chọn: <strong class="text-dark">' + item.quantity + '</strong> món (' + formatMoney(item.price) + '/món)</small>';
+                html += '    </div>';
+                html += '  </div>';
+                html += '  <div class="d-flex align-items-center gap-2">';
+                html += '    <label class="small text-muted mb-0 me-1">Số lượng xóa:</label>';
+                html += '    <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle p-0" style="width:28px; height:28px; line-height:1;" onclick="changeClearCartItemRemoveQty(' + item.id + ', -1)">';
+                html += '      <i class="bi bi-dash"></i>';
+                html += '    </button>';
+                html += '    <input type="number" class="form-control text-center fw-bold px-1 clear-cart-qty-input" id="clearQtyInput_' + item.id + '" data-id="' + item.id + '" data-price="' + item.price + '" data-max="' + item.quantity + '" value="' + item.quantity + '" min="0" max="' + item.quantity + '" style="width: 60px; height: 32px;" oninput="updateClearCartModalTotal()">';
+                html += '    <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle p-0" style="width:28px; height:28px; line-height:1;" onclick="changeClearCartItemRemoveQty(' + item.id + ', 1)">';
+                html += '      <i class="bi bi-plus"></i>';
+                html += '    </button>';
+                html += '  </div>';
+                html += '</div>';
+            });
+
+            itemsListContainer.innerHTML = html;
+            updateClearCartModalTotal();
+
+            const clearModalEl = document.getElementById('confirmClearCartModal');
+            if (clearModalEl) {
+                const clearModal = new bootstrap.Modal(clearModalEl);
+                const confirmBtn = document.getElementById("btnConfirmClearCart");
+                if (confirmBtn) {
+                    confirmBtn.onclick = function() {
+                        const inputs = document.querySelectorAll('.clear-cart-qty-input');
+                        inputs.forEach(inp => {
+                            const id = parseInt(inp.getAttribute('data-id'));
+                            const qtyToRemove = parseInt(inp.value) || 0;
+                            const cartItem = cart.find(c => c.id === id);
+                            if (cartItem && qtyToRemove > 0) {
+                                cartItem.quantity -= qtyToRemove;
+                            }
+                        });
+                        cart = cart.filter(c => c.quantity > 0);
+                        saveCart();
+                        updateCartUI();
+                        clearModal.hide();
+                    };
+                }
+                clearModal.show();
+            }
+        }
+
+        function changeClearCartItemRemoveQty(id, delta) {
+            const inp = document.getElementById('clearQtyInput_' + id);
+            if (!inp) return;
+            let max = parseInt(inp.getAttribute('data-max')) || 0;
+            let val = parseInt(inp.value) || 0;
+            val += delta;
+            if (val < 0) val = 0;
+            if (val > max) val = max;
+            inp.value = val;
+            updateClearCartModalTotal();
+        }
+
+        function setAllClearCartQtyToMax() {
+            const inputs = document.querySelectorAll('.clear-cart-qty-input');
+            inputs.forEach(inp => {
+                const max = inp.getAttribute('data-max');
+                inp.value = max;
+            });
+            updateClearCartModalTotal();
+        }
+
+        function updateClearCartModalTotal() {
+            const inputs = document.querySelectorAll('.clear-cart-qty-input');
+            let totalReduce = 0;
+            inputs.forEach(inp => {
+                const price = parseFloat(inp.getAttribute('data-price')) || 0;
+                const max = parseInt(inp.getAttribute('data-max')) || 0;
+                let val = parseInt(inp.value) || 0;
+                if (val < 0) val = 0;
+                if (val > max) { val = max; inp.value = max; }
+                totalReduce += price * val;
+            });
+            const totalEl = document.getElementById('clearCartModalTotalReducePrice');
+            if (totalEl) totalEl.innerText = formatMoney(totalReduce);
         }
 
         // Lưu giỏ hàng vào localStorage
@@ -821,7 +1078,9 @@
             let totalQty = 0;
             let totalPrice = 0;
 
+            const clearCartBtn = document.getElementById("clearCartBtn");
             if (cart.length === 0) {
+                if (clearCartBtn) clearCartBtn.style.display = "none";
                 cartItemsList.innerHTML = 
                     '<div class="text-center text-muted py-4" id="emptyCartMessage">' +
                     '  <i class="bi bi-basket fs-2 d-block mb-2"></i>' +
@@ -835,6 +1094,7 @@
                 return;
             }
 
+            if (clearCartBtn) clearCartBtn.style.display = "inline-block";
             if (submitOrderBtn) submitOrderBtn.disabled = false;
 
             // Render danh sách món bằng nối chuỗi
@@ -844,20 +1104,23 @@
                 totalPrice += item.price * item.quantity;
 
                 itemsHtml += '<div class="d-flex align-items-center justify-content-between mb-3 pb-3 border-bottom border-light border-opacity-10">';
-                itemsHtml += '  <div class="d-flex align-items-center" style="max-width: 60%;">';
+                itemsHtml += '  <div class="d-flex align-items-center" style="max-width: 54%;">';
                 itemsHtml += '    <img src="' + item.img + '" alt="' + item.name + '" class="rounded" style="width: 40px; height: 40px; object-fit: cover;">';
                 itemsHtml += '    <div class="ms-2">';
                 itemsHtml += '      <h6 class="fw-bold mb-0 text-truncate text-wrap" style="font-size: 0.9rem; color: var(--card-text);">' + item.name + '</h6>';
                 itemsHtml += '      <small class="text-success fw-bold">' + formatMoney(item.price) + '</small>';
                 itemsHtml += '    </div>';
                 itemsHtml += '  </div>';
-                itemsHtml += '  <div class="d-flex align-items-center">';
+                itemsHtml += '  <div class="d-flex align-items-center gap-1">';
                 itemsHtml += '    <button type="button" class="btn btn-sm btn-outline-secondary border-opacity-25 rounded-circle p-0" style="width:24px; height:24px; line-height:1;" onclick="changeQty(' + item.id + ', -1)">';
                 itemsHtml += '      <i class="bi bi-dash"></i>';
                 itemsHtml += '    </button>';
-                itemsHtml += '    <span class="mx-2 fw-bold" style="font-size: 0.9rem; color: var(--card-text);">' + item.quantity + '</span>';
+                itemsHtml += '    <span class="mx-1 fw-bold" style="font-size: 0.9rem; color: var(--card-text);">' + item.quantity + '</span>';
                 itemsHtml += '    <button type="button" class="btn btn-sm btn-outline-secondary border-opacity-25 rounded-circle p-0" style="width:24px; height:24px; line-height:1;" onclick="changeQty(' + item.id + ', 1)">';
                 itemsHtml += '      <i class="bi bi-plus"></i>';
+                itemsHtml += '    </button>';
+                itemsHtml += '    <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1 ms-1" title="Xóa món này" onclick="confirmRemoveCartItem(' + item.id + ')">';
+                itemsHtml += '      <i class="bi bi-trash3-fill text-danger fs-6"></i>';
                 itemsHtml += '    </button>';
                 itemsHtml += '  </div>';
                 itemsHtml += '</div>';
@@ -1000,6 +1263,17 @@
                 isValid = false;
             }
 
+            // Kiểm tra số bàn nếu chọn phục vụ Tại quán
+            const orderTypeElem = document.getElementById("orderType");
+            const tableElem = document.getElementById("tableId");
+            if (orderTypeElem && orderTypeElem.value === "TaiCho") {
+                if (!tableElem || !tableElem.value || tableElem.value.trim() === "" || tableElem.value === "null") {
+                    alert("Vui lòng chọn số bàn quý khách đang ngồi!");
+                    if (tableElem) tableElem.focus();
+                    return false;
+                }
+            }
+
             // Phòng chống XSS: loại bỏ các ký tự tag HTML
             document.getElementById("customerName").value = name.replace(/<[^>]*>/g, "");
             
@@ -1132,6 +1406,107 @@
                     </button>
                     <button type="button" class="btn btn-success fw-bold px-4 py-2 rounded-pill shadow-sm" id="btnConfirmApplyPoints">
                         <i class="bi bi-gift-fill me-1"></i> Đồng ý đổi ngay
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Xác Nhận Xóa 1 Món Khỏi Giỏ Hàng -->
+    <div class="modal fade" id="confirmRemoveItemModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+                <div class="modal-header border-0 bg-danger bg-opacity-10 py-3">
+                    <h5 class="modal-title fw-bold text-danger d-flex align-items-center">
+                        <i class="bi bi-trash3-fill text-danger fs-3 me-2"></i>
+                        Xác nhận xóa món
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4 text-center">
+                    <img id="removeItemModalImg" src="" alt="Món nước" class="rounded-3 mb-3 shadow-sm" style="width: 70px; height: 70px; object-fit: cover;">
+                    <h6 class="fw-bold text-dark mb-1 fs-5" id="removeItemModalName">Tên món</h6>
+                    <p class="text-muted small mb-3">Vui lòng chọn số lượng bạn muốn giảm hoặc xóa khỏi giỏ hàng:</p>
+                    
+                    <div class="glass-panel p-3 rounded-3 mb-3 bg-light border">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <span class="text-muted small fw-bold">Số lượng hiện có trong giỏ:</span>
+                            <span class="badge bg-secondary rounded-pill px-3 py-1 fs-6" id="removeItemModalTotalQty">0</span>
+                        </div>
+                        
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <label for="removeItemModalQtyInput" class="text-dark small fw-bold me-2">Số lượng muốn xóa:</label>
+                            <div class="d-flex align-items-center gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-danger rounded-circle p-0" style="width:30px; height:30px; line-height:1;" onclick="changeModalRemoveQty(-1)">
+                                    <i class="bi bi-dash fs-6"></i>
+                                </button>
+                                <input type="number" id="removeItemModalQtyInput" class="form-control glass-input text-center fw-bold px-1" style="width: 65px; height: 34px;" value="1" min="1" oninput="updateRemoveItemModalCalculation()">
+                                <button type="button" class="btn btn-sm btn-outline-danger rounded-circle p-0" style="width:30px; height:30px; line-height:1;" onclick="changeModalRemoveQty(1)">
+                                    <i class="bi bi-plus fs-6"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="text-end mb-2">
+                            <button type="button" class="btn btn-link btn-sm text-danger p-0 text-decoration-none" onclick="setModalRemoveAllQty()">
+                                <i class="bi bi-check2-all me-1"></i>Chọn xóa tất cả số lượng món này
+                            </button>
+                        </div>
+
+                        <hr class="my-2 border-secondary border-opacity-10">
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted small">Số tiền tương ứng giảm:</span>
+                            <span class="fw-bold text-danger fs-5" id="removeItemModalSubtotal">0đ</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 bg-light p-3 justify-content-center">
+                    <button type="button" class="btn btn-outline-secondary fw-semibold px-4 py-2 rounded-pill" data-bs-dismiss="modal">
+                        Hủy bỏ
+                    </button>
+                    <button type="button" class="btn btn-danger fw-bold px-4 py-2 rounded-pill shadow-sm" id="btnConfirmRemoveItem">
+                        <i class="bi bi-trash3-fill me-1"></i> Đồng ý xóa
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Tùy Chỉnh Số Lượng Xóa Cho Tất Cả Món -->
+    <div class="modal fade" id="confirmClearCartModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+                <div class="modal-header border-0 bg-danger bg-opacity-10 py-3">
+                    <h5 class="modal-title fw-bold text-danger d-flex align-items-center">
+                        <i class="bi bi-trash3-fill text-danger fs-3 me-2"></i>
+                        Số lượng xóa của tất cả món đã chọn
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="text-muted small mb-3">Tùy chỉnh số lượng cần giảm/xóa cho từng món nước bạn đã thêm vào giỏ hàng:</p>
+                    
+                    <!-- Danh sách các món trong giỏ hàng -->
+                    <div id="clearCartModalItemsList" class="mb-3 overflow-y-auto pe-1" style="max-height: 320px;">
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center bg-light p-3 rounded-3 border">
+                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" onclick="setAllClearCartQtyToMax()">
+                            <i class="bi bi-trash3 me-1"></i>Chọn xóa toàn bộ giỏ hàng
+                        </button>
+                        <div>
+                            <span class="text-muted small me-2">Tổng tiền giảm:</span>
+                            <span class="fw-bold text-danger fs-5" id="clearCartModalTotalReducePrice">0đ</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 bg-light p-3 justify-content-center">
+                    <button type="button" class="btn btn-outline-secondary fw-semibold px-4 py-2 rounded-pill" data-bs-dismiss="modal">
+                        Hủy bỏ
+                    </button>
+                    <button type="button" class="btn btn-danger fw-bold px-4 py-2 rounded-pill shadow-sm" id="btnConfirmClearCart">
+                        <i class="bi bi-check2-circle me-1"></i> Xác nhận xóa
                     </button>
                 </div>
             </div>

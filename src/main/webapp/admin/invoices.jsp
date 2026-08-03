@@ -68,8 +68,8 @@
                 <a href="${pageContext.request.contextPath}/admin/invoices?date=${todayStr}" class="btn btn-sm ${selectedDate == todayStr ? 'btn-warning text-dark fw-bold' : 'btn-outline-warning text-dark'} me-1" style="border-radius: 8px;">
                     <i class="bi bi-clock-history me-1"></i> Hôm Nay
                 </a>
-                <a href="${pageContext.request.contextPath}/admin/invoices?date=all" class="btn btn-sm ${selectedDate == 'all' ? 'btn-dark' : 'btn-outline-dark'}" style="border-radius: 8px;">
-                    <i class="bi bi-calendar3 me-1"></i> Toàn Bộ Lịch Sử
+                <a href="${pageContext.request.contextPath}/admin/invoices?date=all&status=All" class="btn btn-sm ${(selectedDate == 'all' && (empty selectedStatus || selectedStatus == 'All')) ? 'btn-dark fw-bold' : 'btn-outline-dark'}" style="border-radius: 8px;">
+                    <i class="bi bi-calendar3 me-1"></i> Tất Cả Hóa Đơn
                 </a>
             </div>
         </form>
@@ -120,7 +120,7 @@
         </div>
 
         <div class="table-responsive">
-            <table class="table table-hover align-middle custom-table mb-0">
+            <table id="invoiceTable" class="table table-hover align-middle custom-table mb-0">
                 <thead class="bg-light">
                     <tr>
                         <th style="width: 80px;" class="ps-3">Mã HĐ</th>
@@ -205,74 +205,19 @@
                             </td>
                             <td class="text-center">
                                 <div class="d-flex justify-content-center gap-1">
-                                    <!-- Nút Xem Chi Tiết -->
                                     <button type="button" class="btn btn-sm btn-outline-info" title="Xem chi tiết hóa đơn" onclick="showInvoiceDetail(${order.maHoaDon})">
                                         <i class="bi bi-eye-fill"></i>
                                     </button>
-
-                                    <!-- Nút Chỉnh Sửa -->
                                     <button type="button" class="btn btn-sm btn-outline-warning" title="Sửa thông tin hóa đơn" onclick="showEditInvoiceModal(${order.maHoaDon})">
                                         <i class="bi bi-pencil-square"></i>
                                     </button>
-
-                                    <!-- Nút Xóa -->
                                     <button type="button" class="btn btn-sm btn-outline-danger" title="Xóa hóa đơn" onclick="confirmDeleteInvoice(${order.maHoaDon})">
                                         <i class="bi bi-trash-fill"></i>
                                     </button>
                                 </div>
-
-                                <!-- Container chứa dữ liệu ẩn để JS đọc và đổ vào modal popup -->
-                                <div id="invoice-data-${order.maHoaDon}" class="d-none"
-                                     data-id="${order.maHoaDon}"
-                                     data-date="<fmt:formatDate value='${order.ngayTao}' pattern='dd/MM/yyyy HH:mm:ss' />"
-                                     data-status="${order.trangThai}"
-                                     data-type="${order.loaiHoaDon}"
-                                     data-table-id="${not empty order.table ? order.table.maBan : ''}"
-                                     data-location="${order.loaiHoaDon == 'TaiCho' ? (not empty order.table ? order.table.tenBan : 'Tại quán') : 'Mang về'}"
-                                     data-customer-name="${not empty order.customer ? order.customer.hoTen : 'Khách vãng lai'}"
-                                     data-customer-phone="${not empty order.customer ? order.customer.soDienThoai : ''}"
-                                     data-staff-name="${not empty order.user ? order.user.hoTen : 'Chưa nhận'}"
-                                     data-total="${order.tongTien}"
-                                     data-formatted-total="<fmt:formatNumber value='${order.tongTien}' type='currency' currencySymbol='đ' maxFractionDigits='0' />"
-                                     data-note="${order.ghiChu}">
-
-                                    <div class="items-list">
-                                        <c:forEach var="detail" items="${order.orderDetails}">
-                                            <div class="d-flex align-items-center justify-content-between p-2 mb-2 bg-white rounded border">
-                                                <div class="d-flex align-items-center gap-2">
-                                                     <c:choose>
-                                                         <c:when test="${not empty detail.drink.hinhAnh}">
-                                                             <c:set var="detailImg" value="${detail.drink.hinhAnh}" />
-                                                             <c:if test="${!detail.drink.hinhAnh.startsWith('http') && !detail.drink.hinhAnh.startsWith('data:') && !detail.drink.hinhAnh.startsWith('/')}">
-                                                                 <c:set var="detailImg" value="${pageContext.request.contextPath}/admin/images/${detail.drink.hinhAnh}" />
-                                                             </c:if>
-                                                             <img src="${detailImg}" class="rounded border" style="width: 40px; height: 40px; object-fit: cover;" onerror="this.onerror=null; this.src='${pageContext.request.contextPath}/images/${detail.drink.hinhAnh}';">
-                                                         </c:when>
-                                                        <c:otherwise>
-                                                            <div class="rounded border bg-light text-muted d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
-                                                                <i class="bi bi-cup-hot fs-5"></i>
-                                                            </div>
-                                                        </c:otherwise>
-                                                    </c:choose>
-                                                    <div>
-                                                        <strong class="d-block text-dark" style="font-size: 0.9rem;">${detail.drink.tenSanPham}</strong>
-                                                        <small class="text-muted"><fmt:formatNumber value="${detail.donGia}" type="currency" currencySymbol="đ" maxFractionDigits="0" /> x ${detail.soLuong}</small>
-                                                        <c:if test="${not empty detail.ghiChu}">
-                                                            <small class="text-danger d-block fst-italic">*Y/c: ${detail.ghiChu}</small>
-                                                        </c:if>
-                                                    </div>
-                                                </div>
-                                                <span class="fw-bold text-success">
-                                                    <fmt:formatNumber value="${detail.donGia * detail.soLuong}" type="currency" currencySymbol="đ" maxFractionDigits="0" />
-                                                </span>
-                                            </div>
-                                        </c:forEach>
-                                    </div>
-                                </div>
                             </td>
                         </tr>
                     </c:forEach>
-
                     <c:if test="${empty orders}">
                         <tr>
                             <td colspan="8" class="text-center py-5 text-muted">
@@ -355,21 +300,39 @@
 
                 <div class="modal-body p-4">
                     <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small text-secondary">Số điện thoại Khách hàng (Nếu có):</label>
-                            <input type="text" name="customerPhone" class="form-control" placeholder="Ví dụ: 0901234567">
+                        <!-- Tên Khách Hàng (Tự nhận diện & Gợi ý) -->
+                        <div class="col-md-6 position-relative">
+                            <label class="form-label fw-semibold small text-secondary">Tên Khách Hàng:</label>
+                            <input type="text" id="adminCustomerName" name="customerName" class="form-control" 
+                                   placeholder="Nhập tên của khách (Tự gợi ý SĐT)" autocomplete="off">
+                            <div id="adminCustomerSuggestions" class="dropdown-menu shadow-lg w-100 p-0 overflow-hidden mt-1 bg-white" 
+                                 style="display:none; position:absolute; z-index:1050; border-radius: 12px; border: 1px solid rgba(0,112,74,0.2);">
+                            </div>
                         </div>
+
+                        <!-- Số Điện Thoại Khách Hàng -->
                         <div class="col-md-6">
+                            <label class="form-label fw-semibold small text-secondary">Số điện thoại Khách hàng:</label>
+                            <div class="input-group">
+                                <input type="text" id="adminCustomerPhone" name="customerPhone" class="form-control" 
+                                       placeholder="Ví dụ: 0901234567" oninput="checkAdminCustomerPoints(this.value)">
+                                <button type="button" class="btn btn-outline-success fw-semibold px-2" onclick="checkAdminCustomerPoints(document.getElementById('adminCustomerPhone').value)">
+                                    <i class="bi bi-search me-1"></i> Tra cứu
+                                </button>
+                            </div>
+                            <small id="adminCustomerStatusInfo" class="text-success fw-bold d-block mt-1" style="display:none;"></small>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
                             <label class="form-label fw-semibold small text-secondary">Hình thức gọi món:</label>
                             <select name="loaiHoaDon" class="form-select" onchange="toggleTableSelect(this.value, 'addTableSelectContainer')">
                                 <option value="TaiCho">Tại Quán</option>
                                 <option value="MangVe">Mang Về</option>
                             </select>
                         </div>
-                    </div>
-
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6" id="addTableSelectContainer">
+                        <div class="col-md-4" id="addTableSelectContainer">
                             <label class="form-label fw-semibold small text-secondary">Chọn Bàn Ngồi:</label>
                             <select name="tableId" class="form-select">
                                 <option value="">-- Chọn bàn --</option>
@@ -378,7 +341,7 @@
                                 </c:forEach>
                             </select>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <label class="form-label fw-semibold small text-secondary">Trạng Thái Ban Đầu:</label>
                             <select name="trangThai" class="form-select">
                                 <option value="ChoThanhToan">Chờ Thanh Toán</option>
@@ -527,7 +490,8 @@
         const itemsListEl = dataEl.querySelector(".items-list");
         document.getElementById("detailModalItemsContainer").innerHTML = itemsListEl ? itemsListEl.innerHTML : '';
 
-        const modal = new bootstrap.Modal(document.getElementById('detailInvoiceModal'));
+        const modalEl = document.getElementById('detailInvoiceModal');
+        const modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
         modal.show();
     }
 
@@ -545,7 +509,8 @@
         document.getElementById("editModalTotal").value = dataEl.getAttribute("data-total") || 0;
         document.getElementById("editModalNote").value = dataEl.getAttribute("data-note") || "";
 
-        const modal = new bootstrap.Modal(document.getElementById('editInvoiceModal'));
+        const modalEl = document.getElementById('editInvoiceModal');
+        const modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
         modal.show();
     }
 
@@ -554,7 +519,8 @@
         document.getElementById("deleteModalOrderId").innerText = '#' + orderId;
         document.getElementById("confirmDeleteLink").href = "${pageContext.request.contextPath}/admin/invoices?action=delete&id=" + orderId + "&date=${selectedDate}";
         
-        const modal = new bootstrap.Modal(document.getElementById('deleteInvoiceModal'));
+        const modalEl = document.getElementById('deleteInvoiceModal');
+        const modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
         modal.show();
     }
 
@@ -608,6 +574,120 @@
         if (container) {
             container.style.display = (type === 'MangVe') ? 'none' : 'block';
         }
+    }
+
+    // Tự động nhận diện & gợi ý Khách hàng theo Tên / SĐT ở Admin Modal
+    let adminSearchTimeout = null;
+    document.addEventListener("DOMContentLoaded", function() {
+        const nameInput = document.getElementById("adminCustomerName");
+        const suggestionsEl = document.getElementById("adminCustomerSuggestions");
+
+        if (nameInput && suggestionsEl) {
+            nameInput.addEventListener("input", function() {
+                const query = this.value.trim();
+                if (adminSearchTimeout) clearTimeout(adminSearchTimeout);
+
+                if (query.length < 2) {
+                    suggestionsEl.style.display = "none";
+                    suggestionsEl.innerHTML = "";
+                    return;
+                }
+
+                adminSearchTimeout = setTimeout(() => {
+                    fetch('${pageContext.request.contextPath}/check-points?query=' + encodeURIComponent(query))
+                        .then(res => res.json())
+                        .then(data => {
+                            suggestionsEl.innerHTML = "";
+                            if (data && data.exists && data.customers && data.customers.length > 0) {
+                                data.customers.forEach(cust => {
+                                    const item = document.createElement("button");
+                                    item.type = "button";
+                                    item.className = "dropdown-item py-2 px-3 border-bottom text-start d-flex align-items-center justify-content-between";
+                                    item.innerHTML = '<div>' +
+                                        '<strong class="text-dark d-block"><i class="bi bi-person-circle text-success me-1"></i>' + cust.name + '</strong>' +
+                                        '<small class="text-muted"><i class="bi bi-telephone me-1"></i>' + cust.phone + '</small>' +
+                                        '</div>' +
+                                        '<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill small">' +
+                                        cust.points + ' điểm' +
+                                        '</span>';
+                                    item.onclick = function() {
+                                        selectAdminCustomer(cust.name, cust.phone, cust.points);
+                                    };
+                                    suggestionsEl.appendChild(item);
+                                });
+
+                                if (data.customers.length === 1 && data.customers[0].name.toLowerCase() === query.toLowerCase()) {
+                                    selectAdminCustomer(data.customers[0].name, data.customers[0].phone, data.customers[0].points);
+                                } else {
+                                    suggestionsEl.style.display = "block";
+                                }
+                            } else {
+                                suggestionsEl.style.display = "none";
+                            }
+                        })
+                        .catch(() => { suggestionsEl.style.display = "none"; });
+                }, 200);
+            });
+
+            document.addEventListener("click", function(e) {
+                if (!nameInput.contains(e.target) && !suggestionsEl.contains(e.target)) {
+                    suggestionsEl.style.display = "none";
+                }
+            });
+        }
+    });
+
+    function selectAdminCustomer(name, phone, points) {
+        const nameInput = document.getElementById("adminCustomerName");
+        const phoneInput = document.getElementById("adminCustomerPhone");
+        const suggestionsEl = document.getElementById("adminCustomerSuggestions");
+        const statusInfo = document.getElementById("adminCustomerStatusInfo");
+
+        if (nameInput) nameInput.value = name;
+        if (phoneInput) phoneInput.value = phone;
+        if (suggestionsEl) suggestionsEl.style.display = "none";
+
+        if (statusInfo) {
+            statusInfo.style.display = "block";
+            statusInfo.innerHTML = '<i class="bi bi-person-check-fill me-1"></i>Thành viên: <strong>' + name + '</strong> (' + (points || 0) + ' điểm)';
+        }
+    }
+
+    function checkAdminCustomerPoints(phone) {
+        if (!phone) return;
+        phone = phone.trim();
+        const phonePattern = /^(0[3|5|7|8|9])+([0-9]{8})$/;
+        const statusInfo = document.getElementById("adminCustomerStatusInfo");
+
+        if (!phonePattern.test(phone)) {
+            if (statusInfo) statusInfo.style.display = "none";
+            return;
+        }
+
+        fetch('${pageContext.request.contextPath}/check-points?phone=' + encodeURIComponent(phone))
+            .then(res => res.json())
+            .then(data => {
+                if (data && data.exists) {
+                    if (statusInfo) {
+                        statusInfo.style.display = "block";
+                        statusInfo.innerHTML = '<i class="bi bi-person-check-fill me-1"></i>Thành viên: <strong>' + data.name + '</strong> (' + (data.points || 0) + ' điểm)';
+                    }
+                    const nameInput = document.getElementById("adminCustomerName");
+                    if (nameInput && !nameInput.value.trim()) {
+                        nameInput.value = data.name;
+                    }
+                } else {
+                    if (statusInfo) {
+                        statusInfo.style.display = "block";
+                        statusInfo.innerHTML = '<i class="bi bi-person-plus-fill me-1"></i>Khách hàng mới (Tự tạo khi lưu đơn)';
+                    }
+                }
+            });
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 </script>
 

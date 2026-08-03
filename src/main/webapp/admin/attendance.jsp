@@ -245,11 +245,10 @@
                                             <i class="bi bi-pencil-square"></i>
                                         </a>
                                         <!-- Nút xóa bản ghi -->
-                                        <a href="${pageContext.request.contextPath}/admin/attendance?action=delete&id=${att.maChamCong}&date=${selectedDateStr}" 
-                                           class="btn btn-sm btn-outline-danger action-btn" title="Xóa"
-                                           onclick="return confirm('Bạn có chắc muốn xóa bản ghi chấm công của \'${att.user.hoTen}\'?');">
+                                        <button type="button" class="btn btn-sm btn-outline-danger action-btn" title="Xóa"
+                                                onclick="confirmDeleteAttendance(${att.maChamCong}, '<c:out value="${att.user.hoTen}" escapeXml="true"/>', '${selectedDateStr}')">
                                             <i class="bi bi-trash"></i>
-                                        </a>
+                                        </button>
                                     </td>
                                 </tr>
                             </c:forEach>
@@ -435,6 +434,42 @@
         </div>
     </div>
 </div>
+
+<!-- Modal Xác Nhận Xóa Chấm Công -->
+<div class="modal fade" id="deleteAttendanceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header bg-danger text-white py-3">
+                <h5 class="modal-title fw-bold d-flex align-items-center fs-6">
+                    <i class="bi bi-trash3-fill text-white fs-5 me-2"></i>Xác Nhận Xóa Chấm Công
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center p-4">
+                <i class="bi bi-exclamation-triangle-fill text-danger fs-1 d-block mb-2"></i>
+                <p class="mb-1 text-dark">Bạn có chắc chắn muốn xóa bản ghi chấm công của nhân viên <strong id="deleteAttEmpName" class="text-danger">...</strong>?</p>
+                <small class="text-muted d-block mt-1" style="font-size: 0.78rem;">Hành động này không thể hoàn tác.</small>
+            </div>
+            <div class="modal-footer border-0 p-3 pt-0 d-flex gap-2 justify-content-center">
+                <button type="button" class="btn btn-light border flex-grow-1 py-2 rounded-pill fw-semibold" data-bs-dismiss="modal">Hủy</button>
+                <a id="confirmDeleteAttBtn" href="#" class="btn btn-danger flex-grow-1 py-2 rounded-pill fw-bold shadow-sm">Xóa Ngay</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function confirmDeleteAttendance(attId, empName, dateStr) {
+        document.getElementById("deleteAttEmpName").innerText = empName;
+        document.getElementById("confirmDeleteAttBtn").href = "${pageContext.request.contextPath}/admin/attendance?action=delete&id=" + attId + "&date=" + encodeURIComponent(dateStr);
+        
+        const modalEl = document.getElementById('deleteAttendanceModal');
+        if (modalEl) {
+            const modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+            modal.show();
+        }
+    }
+</script>
 
 <!-- Nhúng Footer dùng chung -->
 <jsp:include page="common/footer.jsp" />

@@ -45,13 +45,18 @@ public class OrderPollServlet extends HttpServlet {
             String jpqlMax = "SELECT COALESCE(MAX(o.maHoaDon), 0) FROM Order o";
             Integer maxOrderId = em.createQuery(jpqlMax, Integer.class).getSingleResult();
 
-            // 2. Tìm số lượng đơn chưa hoàn thành (Cần xử lý)
-            String jpqlActive = "SELECT COUNT(o) FROM Order o WHERE o.trangThai NOT IN ('DaThanhToan', 'DaHuy')";
-            Long activeCount = em.createQuery(jpqlActive, Long.class).getSingleResult();
+            // 2. Đếm số lượng đơn hàng theo từng trạng thái cụ thể
+            Long choThanhToan = em.createQuery("SELECT COUNT(o) FROM Order o WHERE o.trangThai = 'ChoThanhToan'", Long.class).getSingleResult();
+            Long dangCheBien = em.createQuery("SELECT COUNT(o) FROM Order o WHERE o.trangThai = 'DangCheBien'", Long.class).getSingleResult();
+            Long daGiao = em.createQuery("SELECT COUNT(o) FROM Order o WHERE o.trangThai = 'DaGiao'", Long.class).getSingleResult();
+            Long daThanhToan = em.createQuery("SELECT COUNT(o) FROM Order o WHERE o.trangThai = 'DaThanhToan'", Long.class).getSingleResult();
+            Long daHuy = em.createQuery("SELECT COUNT(o) FROM Order o WHERE o.trangThai = 'DaHuy'", Long.class).getSingleResult();
 
-            // 3. Tìm số lượng đơn chờ thanh toán
-            String jpqlPending = "SELECT COUNT(o) FROM Order o WHERE o.trangThai = 'ChoThanhToan'";
-            Long pendingCount = em.createQuery(jpqlPending, Long.class).getSingleResult();
+            Long activeCount = choThanhToan + dangCheBien + daGiao;
+            Long pendingCount = choThanhToan;
+
+            // 3. Tạo chuỗi hash trạng thái duy nhất
+            String statusHash = maxOrderId + "_" + choThanhToan + "_" + dangCheBien + "_" + daGiao + "_" + daThanhToan + "_" + daHuy;
 
             boolean hasNew = (maxOrderId > lastOrderId) && (lastOrderId > 0);
 
@@ -60,6 +65,7 @@ public class OrderPollServlet extends HttpServlet {
             json.append("\"maxOrderId\":").append(maxOrderId).append(",");
             json.append("\"activeCount\":").append(activeCount).append(",");
             json.append("\"pendingCount\":").append(pendingCount).append(",");
+            json.append("\"statusHash\":\"").append(statusHash).append("\",");
             json.append("\"hasNew\":").append(hasNew);
 
             if (hasNew) {

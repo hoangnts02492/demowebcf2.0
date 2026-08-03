@@ -45,8 +45,29 @@ public class MenuServlet extends HttpServlet {
 
         // Tự động nhận diện bàn ăn từ mã QR (Tham số URL: table, tableId, hoặc qr)
         String tableParam = request.getParameter("table");
-        if (tableParam == null) tableParam = request.getParameter("tableId");
-        if (tableParam == null) tableParam = request.getParameter("qr");
+        if (tableParam == null || tableParam.trim().isEmpty()) tableParam = request.getParameter("tableId");
+        if (tableParam == null || tableParam.trim().isEmpty()) tableParam = request.getParameter("qr");
+
+        // Nếu URL không có tham số bàn, thử đọc từ Session
+        if (tableParam == null || tableParam.trim().isEmpty()) {
+            Object sessTableIdObj = request.getSession().getAttribute("sessionTableId");
+            if (sessTableIdObj != null) {
+                tableParam = String.valueOf(sessTableIdObj);
+            }
+        }
+
+        // Nếu Session chưa có, thử đọc từ Cookie trình duyệt (bộ nhớ 1 ngày)
+        if (tableParam == null || tableParam.trim().isEmpty()) {
+            jakarta.servlet.http.Cookie[] cookies = request.getCookies();
+            if (cookies != null) {
+                for (jakarta.servlet.http.Cookie c : cookies) {
+                    if ("coffee_table_id".equals(c.getName()) && c.getValue() != null && !c.getValue().trim().isEmpty()) {
+                        tableParam = c.getValue().trim();
+                        break;
+                    }
+                }
+            }
+        }
 
         if (tableParam != null && !tableParam.trim().isEmpty()) {
             tableParam = tableParam.trim();
@@ -66,8 +87,35 @@ public class MenuServlet extends HttpServlet {
                 request.setAttribute("scannedTable", matchedTable);
                 request.getSession().setAttribute("sessionTableId", matchedTable.getMaBan());
                 request.getSession().setAttribute("sessionTableName", matchedTable.getTenBan());
+
+                // Ghi nhớ Cookie 24 giờ cho lần truy cập tiếp theo
+                jakarta.servlet.http.Cookie tableCookie = new jakarta.servlet.http.Cookie("coffee_table_id", String.valueOf(matchedTable.getMaBan()));
+                tableCookie.setMaxAge(24 * 60 * 60);
+                tableCookie.setPath(request.getContextPath().isEmpty() ? "/" : request.getContextPath());
+                response.addCookie(tableCookie);
             }
         }
+
+        // Tự động khôi phục Tên và SĐT khách hàng đã đặt trước đó
+        String savedCustName = (String) request.getSession().getAttribute("sessionCustomerName");
+        String savedCustPhone = (String) request.getSession().getAttribute("sessionCustomerPhone");
+
+        jakarta.servlet.http.Cookie[] allCookies = request.getCookies();
+        if (allCookies != null) {
+            for (jakarta.servlet.http.Cookie c : allCookies) {
+                if ("coffee_cust_name".equals(c.getName()) && (savedCustName == null || savedCustName.isEmpty())) {
+                    try {
+                        savedCustName = java.net.URLDecoder.decode(c.getValue(), "UTF-8");
+                    } catch (Exception ignored) {}
+                }
+                if ("coffee_cust_phone".equals(c.getName()) && (savedCustPhone == null || savedCustPhone.isEmpty())) {
+                    savedCustPhone = c.getValue();
+                }
+            }
+        }
+
+        if (savedCustName != null) request.setAttribute("savedCustomerName", savedCustName);
+        if (savedCustPhone != null) request.setAttribute("savedCustomerPhone", savedCustPhone);
 
         request.setAttribute("drinks", drinks);
         request.setAttribute("categories", categories);

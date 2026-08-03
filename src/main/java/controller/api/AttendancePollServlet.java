@@ -31,6 +31,7 @@ public class AttendancePollServlet extends HttpServlet {
         response.setCharacterEncoding("UTF-8");
 
         Date today = new Date();
+        attendanceDao.autoCheckoutExpiredShifts(today);
         String hash = attendanceDao.getTodayAttendanceHash(today);
 
         String json = "{\"hash\":\"" + hash + "\"}";

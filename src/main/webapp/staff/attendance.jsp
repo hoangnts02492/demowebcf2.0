@@ -173,40 +173,49 @@
                                     Chọn Ca Làm Việc:
                                 </label>
                                 <select class="form-select form-select-lg rounded-3 border-secondary-subtle" id="tenCaSelect" name="tenCa">
-                                    <option value="Ca Sáng (07:00 - 11:30)" ${currentShiftConfig.shiftName.contains('Sáng') ? 'selected' : ''}>
-                                        Ca Sáng (07:00 - 11:30)
+                                    <option value="Ca Sáng (07:00 - 13:00)" ${currentShiftConfig.shiftName.contains('Sáng') ? 'selected' : ''}>
+                                        Ca Sáng (07:00 - 13:00)
                                     </option>
-                                    <option value="Ca Chiều (13:00 - 17:00)" ${currentShiftConfig.shiftName.contains('Chiều') ? 'selected' : ''}>
-                                        Ca Chiều (13:00 - 17:00)
+                                    <option value="Ca Chiều (14:00 - 19:00)" ${currentShiftConfig.shiftName.contains('Chiều') ? 'selected' : ''}>
+                                        Ca Chiều (14:00 - 19:00)
                                     </option>
-                                    <option value="Ca Đêm (17:30 - 20:00)" ${currentShiftConfig.shiftName.contains('Đêm') ? 'selected' : ''}>
-                                        Ca Đêm (17:30 - 20:00)
+                                    <option value="Ca Tối (19:30 - 22:30)" ${currentShiftConfig.shiftName.contains('Đêm') || currentShiftConfig.shiftName.contains('Tối') ? 'selected' : ''}>
+                                        Ca Tối (19:30 - 22:30)
+                                    </option>
+                                    <option value="Ca Linh Hoạt" ${currentShiftConfig.shiftName.contains('Linh') || (not empty todayCompletedShift && todayCompletedShift.tenCa.contains('Linh')) ? 'selected' : ''}>
+                                        ⚡ Ca Linh Hoạt (Tự do thời gian 00:00 - 23:59)
                                     </option>
                                 </select>
                                 <div class="form-text text-muted">
                                     <i class="bi bi-shield-check text-success me-1"></i>
-                                    Điểm danh trước giờ bắt đầu ca hoặc trong vòng 15 phút đầu để tính <strong>Có mặt (Đúng giờ)</strong>.
+                                    Với <strong>Ca Linh Hoạt</strong>, nhân viên có thể làm việc bất kỳ khung giờ nào trong ngày không bị giới hạn ca.
                                 </div>
                             </div>
 
                             <!-- Quy định khung ca -->
                             <div class="row g-2 mb-4">
-                                <div class="col-4">
+                                <div class="col-3">
                                     <div class="p-2 border rounded text-center bg-light">
                                         <small class="d-block text-muted">Ca Sáng</small>
-                                        <strong class="text-dark" style="font-size: 0.85rem;">07:00 - 11:30</strong>
+                                        <strong class="text-dark" style="font-size: 0.8rem;">07:00-13:00</strong>
                                     </div>
                                 </div>
-                                <div class="col-4">
+                                <div class="col-3">
                                     <div class="p-2 border rounded text-center bg-light">
                                         <small class="d-block text-muted">Ca Chiều</small>
-                                        <strong class="text-dark" style="font-size: 0.85rem;">13:00 - 17:00</strong>
+                                        <strong class="text-dark" style="font-size: 0.8rem;">14:00-19:00</strong>
                                     </div>
                                 </div>
-                                <div class="col-4">
+                                <div class="col-3">
                                     <div class="p-2 border rounded text-center bg-light">
-                                        <small class="d-block text-muted">Ca Đêm</small>
-                                        <strong class="text-dark" style="font-size: 0.85rem;">17:30 - 20:00</strong>
+                                        <small class="d-block text-muted">Ca Tối</small>
+                                        <strong class="text-dark" style="font-size: 0.8rem;">19:30-22:30</strong>
+                                    </div>
+                                </div>
+                                <div class="col-3">
+                                    <div class="p-2 border rounded text-center bg-warning bg-opacity-10 border-warning">
+                                        <small class="d-block text-warning-emphasis fw-semibold">Ca Linh Hoạt</small>
+                                        <strong class="text-warning-emphasis" style="font-size: 0.8rem;">Tự do giờ</strong>
                                     </div>
                                 </div>
                             </div>

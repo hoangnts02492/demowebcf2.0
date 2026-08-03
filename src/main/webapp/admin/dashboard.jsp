@@ -6,10 +6,19 @@
 <jsp:include page="common/header.jsp" />
 
 <div class="container-fluid px-0">
-    <div class="row mb-4">
-        <div class="col-12">
-            <h2 class="fw-bold text-dark">Tổng Quan Hoạt Động</h2>
-            <p class="text-muted">Cập nhật thống kê hoạt động kinh doanh của quán nước hôm nay.</p>
+    <div class="row mb-4 align-items-center">
+        <div class="col-12 col-md-7">
+            <h2 class="fw-bold text-dark mb-1">Tổng Quan Hoạt Động</h2>
+            <p class="text-muted mb-0">Cập nhật thống kê hoạt động kinh doanh của quán nước (Tháng ${displayMonth}).</p>
+        </div>
+        <div class="col-12 col-md-5 text-md-end mt-2 mt-md-0">
+            <form action="${pageContext.request.contextPath}/admin/dashboard" method="get" class="d-inline-flex align-items-center gap-2">
+                <label for="monthSelect" class="form-label fw-semibold text-secondary mb-0 text-nowrap">
+                    <i class="bi bi-calendar3 me-1"></i>Chọn tháng:
+                </label>
+                <input type="month" class="form-control form-control-sm rounded-3 border-secondary-subtle fw-bold shadow-sm" 
+                       id="monthSelect" name="month" value="${selectedMonth}" onchange="this.form.submit()">
+            </form>
         </div>
     </div>
 
@@ -21,7 +30,7 @@
                 <div class="stat-icon">
                     <i class="bi bi-wallet2"></i>
                 </div>
-                <div class="stat-title">Doanh Thu Tháng Này</div>
+                <div class="stat-title">Doanh Thu (Tháng ${displayMonth})</div>
                 <div class="stat-number">
                     <fmt:formatNumber value="${totalRevenue}" type="currency" currencySymbol="đ" maxFractionDigits="0" />
                 </div>
@@ -69,16 +78,27 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <c:forEach var="drink" items="${bestSellers}">
-                                <tr>
-                                    <td>
-                                        <div class="fw-semibold">${drink.name}</div>
-                                        <small class="text-muted">${drink.category}</small>
-                                    </td>
-                                    <td class="text-end"><strong>${drink.soldCount} ly</strong></td>
-                                    <td class="text-end text-success"><fmt:formatNumber value="${drink.totalSales}" type="currency" currencySymbol="đ" maxFractionDigits="0" /></td>
-                                </tr>
-                            </c:forEach>
+                            <c:choose>
+                                <c:when test="${not empty bestSellers}">
+                                    <c:forEach var="drink" items="${bestSellers}">
+                                        <tr>
+                                            <td>
+                                                <div class="fw-semibold">${drink.name}</div>
+                                                <small class="text-muted">${drink.category}</small>
+                                            </td>
+                                            <td class="text-end"><strong>${drink.soldCount} ly</strong></td>
+                                            <td class="text-end text-success"><fmt:formatNumber value="${drink.totalSales}" type="currency" currencySymbol="đ" maxFractionDigits="0" /></td>
+                                        </tr>
+                                    </c:forEach>
+                                </c:when>
+                                <c:otherwise>
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted py-4">
+                                            <i class="bi bi-info-circle me-1"></i>Chưa có dữ liệu bán hàng trong tháng ${displayMonth}
+                                        </td>
+                                    </tr>
+                                </c:otherwise>
+                            </c:choose>
                         </tbody>
                     </table>
                 </div>
@@ -101,21 +121,32 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <c:forEach var="emp" items="${topEmployees}">
-                                <tr>
-                                    <td>
-                                        <div class="d-flex align-items-center">
-                                            <img src="${emp.avatar}" class="avatar-table" alt="${emp.name}">
-                                            <div>
-                                                <div class="fw-semibold">${emp.name}</div>
-                                                <small class="text-muted">${emp.role}</small>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td class="text-end"><strong>${emp.orders}</strong></td>
-                                    <td class="text-end text-primary"><fmt:formatNumber value="${emp.sales}" type="currency" currencySymbol="đ" maxFractionDigits="0" /></td>
-                                </tr>
-                            </c:forEach>
+                            <c:choose>
+                                <c:when test="${not empty topEmployees}">
+                                    <c:forEach var="emp" items="${topEmployees}">
+                                        <tr>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <img src="${emp.avatar}" class="avatar-table" alt="${emp.name}">
+                                                    <div>
+                                                        <div class="fw-semibold">${emp.name}</div>
+                                                        <small class="text-muted">${emp.role}</small>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="text-end"><strong>${emp.orders}</strong></td>
+                                            <td class="text-end text-primary"><fmt:formatNumber value="${emp.sales}" type="currency" currencySymbol="đ" maxFractionDigits="0" /></td>
+                                        </tr>
+                                    </c:forEach>
+                                </c:when>
+                                <c:otherwise>
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted py-4">
+                                            <i class="bi bi-info-circle me-1"></i>Chưa có dữ liệu nhân viên trong tháng ${displayMonth}
+                                        </td>
+                                    </tr>
+                                </c:otherwise>
+                            </c:choose>
                         </tbody>
                     </table>
                 </div>
@@ -131,7 +162,7 @@
                 <div class="card-title-container d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div>
                         <h5 class="custom-card-title d-inline-block mb-0 me-2"><i class="bi bi-currency-dollar me-2 text-warning"></i>Giao Dịch Gần Đây</h5>
-                        <span class="badge bg-light text-dark border">Tháng này</span>
+                        <span class="badge bg-light text-dark border">Tháng ${displayMonth}</span>
                     </div>
                     <div class="d-flex align-items-center gap-2">
                         <!-- Nút Mở Pop-up xem tất cả đơn hàng -->
@@ -155,50 +186,61 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <c:forEach var="tx" items="${recentTransactions}">
-                                <tr>
-                                    <td><strong>${tx.id}</strong></td>
-                                    <td>${tx.time}</td>
-                                    <td class="fw-bold text-dark"><fmt:formatNumber value="${tx.amount}" type="currency" currencySymbol="đ" maxFractionDigits="0" /></td>
-                                    <td>
-                                        <c:choose>
-                                            <c:when test="${tx.method == 'Ví MoMo'}"><span class="badge bg-danger-subtle text-danger" style="font-size: 0.8rem;">MoMo</span></c:when>
-                                            <c:when test="${tx.method == 'Ví VNPAY'}"><span class="badge bg-primary-subtle text-primary" style="font-size: 0.8rem;">VNPAY</span></c:when>
-                                            <c:when test="${tx.method == 'ChuyenKhoan'}"><span class="badge bg-info-subtle text-info" style="font-size: 0.8rem;">Chuyển khoản</span></c:when>
-                                            <c:otherwise><span class="badge bg-secondary-subtle text-dark" style="font-size: 0.8rem;">Tiền mặt</span></c:otherwise>
-                                        </c:choose>
-                                    </td>
-                                    <td>
-                                        <c:choose>
-                                            <c:when test="${tx.status == 'Đã hủy'}">
-                                                <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #f8d7da; color: #842029; border: 1px solid #f5c2c7; font-size: 0.82rem;">
-                                                    <i class="bi bi-x-circle-fill me-1"></i>Đã hủy
-                                                </span>
-                                            </c:when>
-                                            <c:when test="${tx.status == 'Đã thanh toán'}">
-                                                <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #d1e7dd; color: #0f5132; border: 1px solid #badbcc; font-size: 0.82rem;">
-                                                    <i class="bi bi-check-circle-fill me-1"></i>Đã thanh toán
-                                                </span>
-                                            </c:when>
-                                            <c:when test="${tx.status == 'Đang chế biến'}">
-                                                <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #cff4fc; color: #055160; border: 1px solid #b6effb; font-size: 0.82rem;">
-                                                    <i class="bi bi-cup-hot-fill me-1"></i>Đang chế biến
-                                                </span>
-                                            </c:when>
-                                            <c:when test="${tx.status == 'Đã giao món'}">
-                                                <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #e0cffc; color: #3d0a91; border: 1px solid #c5b3f8; font-size: 0.82rem;">
-                                                    <i class="bi bi-send-check-fill me-1"></i>Đã giao món
-                                                </span>
-                                            </c:when>
-                                            <c:otherwise>
-                                                <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #fff3cd; color: #664d03; border: 1px solid #ffecb5; font-size: 0.82rem;">
-                                                    <i class="bi bi-clock-history me-1"></i>${tx.status}
-                                                </span>
-                                            </c:otherwise>
-                                        </c:choose>
-                                    </td>
-                                </tr>
-                            </c:forEach>
+                            <c:choose>
+                                <c:when test="${not empty recentTransactions}">
+                                    <c:forEach var="tx" items="${recentTransactions}">
+                                        <tr>
+                                            <td><strong>${tx.id}</strong></td>
+                                            <td>${tx.time}</td>
+                                            <td class="fw-bold text-dark"><fmt:formatNumber value="${tx.amount}" type="currency" currencySymbol="đ" maxFractionDigits="0" /></td>
+                                            <td>
+                                                <c:choose>
+                                                    <c:when test="${tx.method == 'Ví MoMo'}"><span class="badge bg-danger-subtle text-danger" style="font-size: 0.8rem;">MoMo</span></c:when>
+                                                    <c:when test="${tx.method == 'Ví VNPAY'}"><span class="badge bg-primary-subtle text-primary" style="font-size: 0.8rem;">VNPAY</span></c:when>
+                                                    <c:when test="${tx.method == 'ChuyenKhoan'}"><span class="badge bg-info-subtle text-info" style="font-size: 0.8rem;">Chuyển khoản</span></c:when>
+                                                    <c:otherwise><span class="badge bg-secondary-subtle text-dark" style="font-size: 0.8rem;">Tiền mặt</span></c:otherwise>
+                                                </c:choose>
+                                            </td>
+                                            <td>
+                                                <c:choose>
+                                                    <c:when test="${tx.status == 'Đã hủy'}">
+                                                        <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #f8d7da; color: #842029; border: 1px solid #f5c2c7; font-size: 0.82rem;">
+                                                            <i class="bi bi-x-circle-fill me-1"></i>Đã hủy
+                                                        </span>
+                                                    </c:when>
+                                                    <c:when test="${tx.status == 'Đã thanh toán'}">
+                                                        <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #d1e7dd; color: #0f5132; border: 1px solid #badbcc; font-size: 0.82rem;">
+                                                            <i class="bi bi-check-circle-fill me-1"></i>Đã thanh toán
+                                                        </span>
+                                                    </c:when>
+                                                    <c:when test="${tx.status == 'Đang chế biến'}">
+                                                        <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #cff4fc; color: #055160; border: 1px solid #b6effb; font-size: 0.82rem;">
+                                                            <i class="bi bi-cup-hot-fill me-1"></i>Đang chế biến
+                                                        </span>
+                                                    </c:when>
+                                                    <c:when test="${tx.status == 'Đã giao món'}">
+                                                        <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #e0cffc; color: #3d0a91; border: 1px solid #c5b3f8; font-size: 0.82rem;">
+                                                            <i class="bi bi-send-check-fill me-1"></i>Đã giao món
+                                                        </span>
+                                                    </c:when>
+                                                    <c:otherwise>
+                                                        <span class="badge rounded-pill px-3 py-1.5 fw-semibold" style="background-color: #fff3cd; color: #664d03; border: 1px solid #ffecb5; font-size: 0.82rem;">
+                                                            <i class="bi bi-clock-history me-1"></i>${tx.status}
+                                                        </span>
+                                                    </c:otherwise>
+                                                </c:choose>
+                                            </td>
+                                        </tr>
+                                    </c:forEach>
+                                </c:when>
+                                <c:otherwise>
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">
+                                            <i class="bi bi-inbox me-1"></i>Chưa phát sinh giao dịch nào trong tháng ${displayMonth}
+                                        </td>
+                                    </tr>
+                                </c:otherwise>
+                            </c:choose>
                         </tbody>
                     </table>
                 </div>

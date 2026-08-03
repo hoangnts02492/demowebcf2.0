@@ -191,9 +191,6 @@
                         <c:if test="${not empty sessionScope.staffAvatar}">
                             <c:set var="headerAvatar" value="${sessionScope.staffAvatar}" />
                         </c:if>
-                        <c:if test="${empty sessionScope.staffAvatar && not empty sessionScope.adminAvatar}">
-                            <c:set var="headerAvatar" value="${sessionScope.adminAvatar}" />
-                        </c:if>
                         <c:if test="${!headerAvatar.startsWith('http') && !headerAvatar.startsWith('data:') && !headerAvatar.startsWith('/')}">
                             <c:set var="headerAvatar" value="${pageContext.request.contextPath}/admin/images/${headerAvatar}" />
                         </c:if>
@@ -201,10 +198,9 @@
                         
                         <div class="d-none d-md-block text-start me-1">
                             <small class="d-block text-warning opacity-75" style="font-size: 0.68rem; font-weight: 500; line-height: 1.1;">Xin chào,</small>
-                            <span class="fw-bold text-white text-truncate d-block" style="font-size: 0.85rem; max-width: 140px;" title="${not empty sessionScope.staffName ? sessionScope.staffName : (not empty sessionScope.adminName ? sessionScope.adminName : 'Nhân viên')}">
+                            <span class="fw-bold text-white text-truncate d-block" style="font-size: 0.85rem; max-width: 140px;" title="${not empty sessionScope.staffName ? sessionScope.staffName : 'Nhân viên'}">
                                 <c:choose>
                                     <c:when test="${not empty sessionScope.staffName}">${sessionScope.staffName}</c:when>
-                                    <c:when test="${not empty sessionScope.adminName}">${sessionScope.adminName}</c:when>
                                     <c:otherwise>Nhân viên</c:otherwise>
                                 </c:choose>
                             </span>
@@ -217,7 +213,6 @@
                             <span class="fw-bold text-dark d-block text-truncate" style="font-size: 0.88rem;">
                                 <c:choose>
                                     <c:when test="${not empty sessionScope.staffName}">${sessionScope.staffName}</c:when>
-                                    <c:when test="${not empty sessionScope.adminName}">${sessionScope.adminName}</c:when>
                                     <c:otherwise>Nhân viên</c:otherwise>
                                 </c:choose>
                             </span>
@@ -254,11 +249,11 @@
 
                 <div class="d-grid gap-2">
                     <!-- Nút 1: Kết thúc ca & Đăng xuất -->
-                    <a href="${pageContext.request.contextPath}/admin/logout?checkout=true" class="btn btn-danger btn-lg py-2.5 rounded-3 fw-bold shadow-sm">
+                    <a href="${pageContext.request.contextPath}/admin/logout?scope=staff&checkout=true" class="btn btn-danger btn-lg py-2.5 rounded-3 fw-bold shadow-sm">
                         <i class="bi bi-box-arrow-right me-2"></i> KẾT THÚC CA & ĐĂNG XUẤT (CHECK-OUT)
                     </a>
                     <!-- Nút 2: Chỉ đăng xuất, giữ nguyên ca làm -->
-                    <a href="${pageContext.request.contextPath}/admin/logout" class="btn btn-outline-secondary py-2.5 rounded-3 fw-semibold">
+                    <a href="${pageContext.request.contextPath}/admin/logout?scope=staff" class="btn btn-outline-secondary py-2.5 rounded-3 fw-semibold">
                         <i class="bi bi-arrow-right-circle me-2"></i> Chỉ đăng xuất (Giữ nguyên ca làm việc)
                     </a>
                 </div>

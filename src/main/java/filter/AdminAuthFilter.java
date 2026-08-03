@@ -51,11 +51,8 @@ public class AdminAuthFilter implements Filter {
 
         if (hasAdminPrivilege || isLoginRequest || isLogoutRequest || isCssRequest) {
             chain.doFilter(request, response);
-        } else if (loggedIn && !hasAdminPrivilege) {
-            // Đã đăng nhập nhưng chỉ có quyền Nhân viên (không có quyền Admin): Chuyển sang trang Nhân viên
-            httpResponse.sendRedirect(httpRequest.getContextPath() + "/staff/orders");
         } else {
-            // Chưa đăng nhập: Chuyển sang trang Login
+            // Không có quyền Admin hoặc chưa đăng nhập: Chuyển về trang Đăng nhập Quản trị
             httpResponse.sendRedirect(loginURI);
         }
     }

@@ -8,7 +8,7 @@
     <div class="row mb-4 align-items-center">
         <div class="col-md-7">
             <h2 class="fw-bold text-dark"><i class="bi bi-grid-3x3-gap-fill text-warning me-2"></i>Quản Lý Số Bàn & Vị Trí</h2>
-            <p class="text-muted mb-0">Thêm, sửa, xóa, quản lý trạng thái bàn ăn và theo dõi số lượng bàn hoạt động tại quán.</p>
+            <p class="text-muted mb-0">Quản lý danh sách bàn ăn, tạo và in mã QR Code vị trí đặt món cho khách hàng.</p>
         </div>
         <div class="col-md-5 text-md-end mt-3 mt-md-0">
             <a href="${pageContext.request.contextPath}/admin/tables" class="btn btn-outline-secondary fw-semibold rounded-pill px-3 me-2">
@@ -47,13 +47,13 @@
     <!-- Thống kê số lượng bàn dạng Widget Cards -->
     <div class="row g-3 mb-4">
         <!-- Tổng số bàn -->
-        <div class="col-12 col-sm-6 col-xl-3">
+        <div class="col-12 col-md-6">
             <div class="card border-0 shadow-sm rounded-4 h-100 p-3" style="background: linear-gradient(135deg, #2b5876 0%, #4e4376 100%); color: #fff;">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <span class="text-white-50 small fw-semibold">Tổng Số Bàn</span>
-                        <h3 class="fw-bold my-1">${totalTables}</h3>
-                        <small class="text-white-50" style="font-size: 0.75rem;">Toàn bộ sơ đồ quán</small>
+                        <span class="text-white-50 small fw-semibold">Tổng Số Bàn Ăn</span>
+                        <h3 class="fw-bold my-1">${totalTables} bàn</h3>
+                        <small class="text-white-50" style="font-size: 0.75rem;">Toàn bộ sơ đồ bàn tại quán</small>
                     </div>
                     <div class="rounded-circle p-3 bg-white bg-opacity-10 fs-3">
                         <i class="bi bi-grid-3x3-gap"></i>
@@ -62,49 +62,17 @@
             </div>
         </div>
 
-        <!-- Bàn trống -->
-        <div class="col-12 col-sm-6 col-xl-3">
+        <!-- Trạng thái mã QR -->
+        <div class="col-12 col-md-6">
             <div class="card border-0 shadow-sm rounded-4 h-100 p-3" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: #fff;">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <span class="text-white-50 small fw-semibold">Bàn Trống</span>
-                        <h3 class="fw-bold my-1">${emptyCount}</h3>
-                        <small class="text-white-50" style="font-size: 0.75rem;">Sẵn sàng đón khách</small>
+                        <span class="text-white-50 small fw-semibold">Mã QR Code Vị Trí</span>
+                        <h3 class="fw-bold my-1">${totalTables} mã QR</h3>
+                        <small class="text-white-50" style="font-size: 0.75rem;">Sẵn sàng in dán bàn & quét món</small>
                     </div>
                     <div class="rounded-circle p-3 bg-white bg-opacity-10 fs-3">
-                        <i class="bi bi-check-circle"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Đang có khách -->
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100 p-3" style="background: linear-gradient(135deg, #ff9966 0%, #ff5e62 100%); color: #fff;">
-                <div class="d-flex align-items-center justify-content-between">
-                    <div>
-                        <span class="text-white-50 small fw-semibold">Đang Có Khách</span>
-                        <h3 class="fw-bold my-1">${occupiedCount}</h3>
-                        <small class="text-white-50" style="font-size: 0.75rem;">Đang phục vụ</small>
-                    </div>
-                    <div class="rounded-circle p-3 bg-white bg-opacity-10 fs-3">
-                        <i class="bi bi-cup-hot"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Bảo trì / Đặt trước -->
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100 p-3" style="background: linear-gradient(135deg, #616161 0%, #9bc5c3 100%); color: #fff;">
-                <div class="d-flex align-items-center justify-content-between">
-                    <div>
-                        <span class="text-white-50 small fw-semibold">Bảo Trì / Đặt Trước</span>
-                        <h3 class="fw-bold my-1">${maintenanceCount + reservedCount}</h3>
-                        <small class="text-white-50" style="font-size: 0.75rem;">Tạm dừng hoặc giữ bàn</small>
-                    </div>
-                    <div class="rounded-circle p-3 bg-white bg-opacity-10 fs-3">
-                        <i class="bi bi-tools"></i>
+                        <i class="bi bi-qr-code-scan"></i>
                     </div>
                 </div>
             </div>
@@ -148,16 +116,7 @@
                         <small class="text-muted d-block mt-1">Dùng để quét mã QR nhận diện vị trí bàn tự động.</small>
                     </div>
 
-                    <!-- Trạng Thái Bàn -->
-                    <div class="mb-4">
-                        <label for="trangThai" class="form-label fw-semibold text-secondary">Trạng Thái Bàn</label>
-                        <select class="form-select form-select-lg rounded-3" id="trangThai" name="trangThai">
-                            <option value="Trong" ${selectedTable.trangThai == 'Trong' || empty selectedTable ? 'selected' : ''}>🟢 Trống (Sẵn sàng)</option>
-                            <option value="CoKhach" ${selectedTable.trangThai == 'CoKhach' ? 'selected' : ''}>🔴 Đang Có Khách</option>
-                            <option value="DatTruoc" ${selectedTable.trangThai == 'DatTruoc' ? 'selected' : ''}>🟡 Đã Đặt Trước</option>
-                            <option value="BaoTri" ${selectedTable.trangThai == 'BaoTri' ? 'selected' : ''}>⚪ Tạm Bảo Trì</option>
-                        </select>
-                    </div>
+
 
                     <div class="d-grid gap-2">
                         <button type="submit" class="btn ${isEdit ? 'btn-warning' : 'btn-success'} btn-lg fw-bold rounded-3 shadow-sm">
@@ -194,7 +153,6 @@
                                 <th>Mã Bàn</th>
                                 <th>Tên Bàn</th>
                                 <th>Mã QR Code</th>
-                                <th class="text-center">Trạng Thái</th>
                                 <th class="text-center" style="width: 140px;">Hành Động</th>
                             </tr>
                         </thead>
@@ -219,30 +177,7 @@
                                             </button>
                                         </div>
                                     </td>
-                                    <td class="text-center">
-                                        <c:choose>
-                                            <c:when test="${table.trangThai == 'CoKhach'}">
-                                                <span class="badge bg-danger-subtle text-danger border border-danger px-3 py-1.5 rounded-pill fw-bold">
-                                                    <i class="bi bi-person-fill me-1"></i>Đang có khách
-                                                </span>
-                                            </c:when>
-                                            <c:when test="${table.trangThai == 'DatTruoc'}">
-                                                <span class="badge bg-warning-subtle text-warning border border-warning px-3 py-1.5 rounded-pill fw-bold">
-                                                    <i class="bi bi-bookmark-fill me-1"></i>Đã đặt trước
-                                                </span>
-                                            </c:when>
-                                            <c:when test="${table.trangThai == 'BaoTri'}">
-                                                <span class="badge bg-secondary-subtle text-secondary border border-secondary px-3 py-1.5 rounded-pill fw-bold">
-                                                    <i class="bi bi-slash-circle me-1"></i>Bảo trì
-                                                </span>
-                                            </c:when>
-                                            <c:otherwise>
-                                                <span class="badge bg-success-subtle text-success border border-success px-3 py-1.5 rounded-pill fw-bold">
-                                                    <i class="bi bi-check-circle-fill me-1"></i>Bàn trống
-                                                </span>
-                                            </c:otherwise>
-                                        </c:choose>
-                                    </td>
+
                                     <td class="text-center">
                                         <div class="btn-group btn-group-sm">
                                             <a href="${pageContext.request.contextPath}/admin/tables?action=edit&id=${table.maBan}" 

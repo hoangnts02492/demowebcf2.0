@@ -110,7 +110,9 @@ public class StaffOrderServlet extends HttpServlet {
                         }
 
                         // Gán nhân viên xử lý hiện tại nếu đơn hàng chưa có nhân viên hoặc khi nhân viên đổi trạng thái
-                        String employeeEmail = (String) session.getAttribute("adminUser");
+                        String employeeEmail = (String) session.getAttribute("staffUser");
+                        if (employeeEmail == null) employeeEmail = (String) session.getAttribute("adminEmail");
+                        if (employeeEmail == null) employeeEmail = (String) session.getAttribute("adminUser");
                         if (employeeEmail != null) {
                             User currentUser = userDao.findByEmail(employeeEmail);
                             if (currentUser != null) {

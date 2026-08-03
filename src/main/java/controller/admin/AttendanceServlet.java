@@ -108,6 +108,9 @@ public class AttendanceServlet extends HttpServlet {
             dateParam = DATE_FORMAT.format(selectedDate);
         }
 
+        // Tự động quét và điểm danh kết thúc ca cho các ca quá giờ
+        attendanceDao.autoCheckoutExpiredShifts(new Date());
+
         List<Attendance> attendanceList = attendanceDao.searchAttendance(selectedDate, keyword);
         List<User> employees = userDao.findAll();
         Map<String, Long> dailyStats = attendanceDao.getDailyStats(selectedDate);
@@ -301,7 +304,7 @@ public class AttendanceServlet extends HttpServlet {
         String dateParam = request.getParameter("batchDate");
         String defaultCa = request.getParameter("defaultCa");
         if (defaultCa == null || defaultCa.trim().isEmpty()) {
-            defaultCa = "Ca Sáng (07:00 - 15:00)";
+            defaultCa = "Ca Sáng (07:00 - 13:00)";
         }
 
         Date targetDate = new Date();
@@ -319,8 +322,8 @@ public class AttendanceServlet extends HttpServlet {
                 Attendance existing = attendanceDao.findByUserAndDate(emp.getMaNguoiDung(), targetDate);
                 if (existing == null) {
                     Date gioVao = parseTime(DATE_FORMAT.format(targetDate), "07:00");
-                    Date gioRa = parseTime(DATE_FORMAT.format(targetDate), "15:00");
-                    Attendance newAtt = new Attendance(emp, targetDate, defaultCa, gioVao, gioRa, 8.0, "CoMat", "Điểm danh hàng loạt");
+                    Date gioRa = parseTime(DATE_FORMAT.format(targetDate), "13:00");
+                    Attendance newAtt = new Attendance(emp, targetDate, defaultCa, gioVao, gioRa, 6.0, "CoMat", "Điểm danh hàng loạt");
                     try {
                         attendanceDao.create(newAtt);
                         countAdded++;

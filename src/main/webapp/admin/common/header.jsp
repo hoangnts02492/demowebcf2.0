@@ -24,9 +24,9 @@
         </div>
 
         <!-- Khối Thông Tin Tài Khoản Đang Đăng Nhập bên Sidebar -->
-        <div class="px-3 mb-3">
-            <div class="user-sidebar-box p-2.5 rounded-3 d-flex align-items-center gap-2.5" 
-                 style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12); padding: 10px 12px; border-radius: 12px;">
+        <div class="px-3 mb-4">
+            <div class="user-sidebar-box rounded-3 d-flex align-items-center" 
+                 style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); padding: 12px 14px; border-radius: 14px; gap: 12px;">
                 <c:set var="sidebarAvatar" value="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100" />
                 <c:if test="${not empty sessionScope.adminAvatar}">
                     <c:choose>
@@ -38,10 +38,10 @@
                         </c:otherwise>
                     </c:choose>
                 </c:if>
-                <img src="${sidebarAvatar}" alt="Avatar Admin" class="rounded-circle border border-2 border-warning shadow-sm" style="width: 40px; height: 40px; object-fit: cover;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100';">
-                <div class="overflow-hidden flex-grow-1">
-                    <small class="d-block text-warning opacity-75" style="font-size: 0.72rem; font-weight: 500;">Xin chào,</small>
-                    <span class="fw-bold text-white text-truncate d-block" style="font-size: 0.88rem;" title="${sessionScope.adminName}">
+                <img src="${sidebarAvatar}" alt="Avatar Admin" class="rounded-circle border border-2 border-warning shadow-sm flex-shrink-0" style="width: 44px; height: 44px; object-fit: cover;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100';">
+                <div class="overflow-hidden flex-grow-1" style="line-height: 1.3;">
+                    <small class="d-block text-warning opacity-75 fw-semibold mb-1" style="font-size: 0.72rem; letter-spacing: 0.3px;">Xin chào,</small>
+                    <span class="fw-bold text-white text-truncate d-block" style="font-size: 0.92rem;" title="${sessionScope.adminName}">
                         <c:choose>
                             <c:when test="${not empty sessionScope.adminName}">${sessionScope.adminName}</c:when>
                             <c:otherwise>Quản trị viên</c:otherwise>
@@ -93,7 +93,7 @@
                 </a>
             </li>
             <li class="mt-4">
-                <a href="${pageContext.request.contextPath}/admin/logout" class="text-danger">
+                <a href="${pageContext.request.contextPath}/admin/logout?scope=admin" class="text-danger">
                     <i class="bi bi-box-arrow-right text-danger"></i> Đăng xuất
                 </a>
             </li>

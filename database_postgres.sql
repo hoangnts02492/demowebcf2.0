@@ -95,7 +95,7 @@ CREATE TABLE ChamCong (
     MaChamCong SERIAL PRIMARY KEY,
     MaNguoiDung INT NOT NULL REFERENCES NguoiDung(MaNguoiDung) ON DELETE CASCADE,
     NgayChamCong DATE NOT NULL DEFAULT CURRENT_DATE,
-    TenCa VARCHAR(50) NOT NULL DEFAULT 'Ca Sáng (07:00 - 15:00)',
+    TenCa VARCHAR(50) NOT NULL DEFAULT 'Ca Sáng (07:00 - 13:00)',
     GioVao TIMESTAMP NULL,
     GioRa TIMESTAMP NULL,
     SoGioLam DECIMAL(5,2) DEFAULT 0 CHECK (SoGioLam >= 0),
@@ -169,9 +169,9 @@ INSERT INTO ChiTietHoaDon (MaHoaDon, MaSanPham, SoLuong, DonGia) VALUES
 
 -- 9. Chèn dữ liệu chấm công mẫu
 INSERT INTO ChamCong (MaNguoiDung, NgayChamCong, TenCa, GioVao, GioRa, SoGioLam, TrangThai, GhiChu) VALUES
-(2, CURRENT_DATE, 'Ca Sáng (07:00 - 15:00)', CURRENT_DATE + TIME '06:55:00', CURRENT_DATE + TIME '15:00:00', 8.0, 'CoMat', 'Đúng giờ, chăm chỉ'),
-(3, CURRENT_DATE, 'Ca Chiều (15:00 - 23:00)', CURRENT_DATE + TIME '15:15:00', NULL, 0.0, 'DiMuon', 'Kẹt xe 15 phút'),
-(1, CURRENT_DATE, 'Ca Sáng (07:00 - 15:00)', CURRENT_DATE + TIME '07:00:00', CURRENT_DATE + TIME '15:00:00', 8.0, 'CoMat', 'Quản lý ca sáng');
+(2, CURRENT_DATE, 'Ca Sáng (07:00 - 13:00)', CURRENT_DATE + TIME '06:55:00', CURRENT_DATE + TIME '13:00:00', 6.0, 'CoMat', 'Đúng giờ, chăm chỉ'),
+(3, CURRENT_DATE, 'Ca Chiều (14:00 - 19:00)', CURRENT_DATE + TIME '14:15:00', NULL, 0.0, 'DiMuon', 'Kẹt xe 15 phút'),
+(1, CURRENT_DATE, 'Ca Sáng (07:00 - 13:00)', CURRENT_DATE + TIME '07:00:00', CURRENT_DATE + TIME '13:00:00', 6.0, 'CoMat', 'Quản lý ca sáng');
 
 -- 10. Tạo Index
 CREATE INDEX IX_HoaDon_NgayTao_TrangThai ON HoaDon(NgayTao, TrangThai);

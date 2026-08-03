@@ -26,7 +26,7 @@ public class Attendance implements Serializable {
     private Date ngayChamCong = new Date();
 
     @Column(name = "TenCa", nullable = false, length = 50)
-    private String tenCa = "Ca Sáng (07:00 - 15:00)";
+    private String tenCa = "Ca Sáng (07:00 - 13:00)";
 
     @Temporal(TemporalType.TIMESTAMP)
     @Column(name = "GioVao")

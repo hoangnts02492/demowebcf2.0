@@ -33,8 +33,8 @@ public class StaffAuthFilter implements Filter {
         ));
         
         if (loggedIn) {
-            // Tự động đảm bảo thuộc tính hiển thị tên và avatar của tài khoản luôn có trong session
-            if (session.getAttribute("staffName") == null || session.getAttribute("adminName") == null) {
+            // Tự động đảm bảo thuộc tính hiển thị tên và avatar của tài khoản nhân viên luôn có trong session
+            if (session.getAttribute("staffName") == null) {
                 String email = (String) session.getAttribute("staffUser");
                 if (email == null) email = (String) session.getAttribute("adminEmail");
                 if (email == null) email = (String) session.getAttribute("adminUser");
@@ -44,10 +44,8 @@ public class StaffAuthFilter implements Filter {
                     entity.User currentUser = userDao.findByEmail(email.trim());
                     if (currentUser != null) {
                         session.setAttribute("staffName", currentUser.getHoTen());
-                        session.setAttribute("adminName", currentUser.getHoTen());
                         if (currentUser.getHinhAnh() != null) {
                             session.setAttribute("staffAvatar", currentUser.getHinhAnh());
-                            session.setAttribute("adminAvatar", currentUser.getHinhAnh());
                         }
                     }
                 }

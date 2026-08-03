@@ -329,9 +329,9 @@
                         <label for="tenCa" class="form-label">Ca làm việc <span class="text-danger">*</span></label>
                         <select class="form-select" id="tenCa" name="tenCa" required>
                             <c:set var="currentCa" value="${selectedAttendance.tenCa}" />
-                            <option value="Ca Sáng (07:00 - 15:00)" ${currentCa == 'Ca Sáng (07:00 - 15:00)' || empty currentCa ? 'selected' : ''}>Ca Sáng (07:00 - 15:00)</option>
-                            <option value="Ca Chiều (15:00 - 23:00)" ${currentCa == 'Ca Chiều (15:00 - 23:00)' ? 'selected' : ''}>Ca Chiều (15:00 - 23:00)</option>
-                            <option value="Ca Đêm (23:00 - 07:00)" ${currentCa == 'Ca Đêm (23:00 - 07:00)' ? 'selected' : ''}>Ca Đêm (23:00 - 07:00)</option>
+                            <option value="Ca Sáng (07:00 - 13:00)" ${currentCa == 'Ca Sáng (07:00 - 13:00)' || empty currentCa ? 'selected' : ''}>Ca Sáng (07:00 - 13:00)</option>
+                            <option value="Ca Chiều (14:00 - 19:00)" ${currentCa == 'Ca Chiều (14:00 - 19:00)' ? 'selected' : ''}>Ca Chiều (14:00 - 19:00)</option>
+                            <option value="Ca Tối (19:30 - 22:30)" ${currentCa == 'Ca Tối (19:30 - 22:30)' || currentCa == 'Ca Đêm (17:30 - 20:00)' ? 'selected' : ''}>Ca Tối (19:30 - 22:30)</option>
                             <option value="Ca Linh Hoạt" ${currentCa == 'Ca Linh Hoạt' ? 'selected' : ''}>Ca Linh Hoạt</option>
                         </select>
                     </div>
@@ -419,9 +419,9 @@
                     <div class="mb-3">
                         <label for="defaultCa" class="form-label fw-semibold">Gán ca mặc định:</label>
                         <select class="form-select" id="defaultCa" name="defaultCa">
-                            <option value="Ca Sáng (07:00 - 15:00)" selected>Ca Sáng (07:00 - 15:00)</option>
-                            <option value="Ca Chiều (15:00 - 23:00)">Ca Chiều (15:00 - 23:00)</option>
-                            <option value="Ca Đêm (23:00 - 07:00)">Ca Đêm (23:00 - 07:00)</option>
+                            <option value="Ca Sáng (07:00 - 13:00)" selected>Ca Sáng (07:00 - 13:00)</option>
+                            <option value="Ca Chiều (14:00 - 19:00)">Ca Chiều (14:00 - 19:00)</option>
+                            <option value="Ca Tối (19:30 - 22:30)">Ca Tối (19:30 - 22:30)</option>
                         </select>
                     </div>
                 </div>

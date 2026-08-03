@@ -231,7 +231,7 @@ public class TableServlet extends HttpServlet {
             tableDao.delete(id);
             request.getSession().setAttribute("tableSuccess", "Đã xóa bàn thành công!");
         } catch (Exception ex) {
-            request.getSession().setAttribute("tableError", "Không thể xóa bàn này vì đã có lịch sử hóa đơn đặt món! Bạn có thể đổi trạng thái bàn sang 'Bảo trì'.");
+            request.getSession().setAttribute("tableError", "Không thể xóa bàn này vì đã có lịch sử hóa đơn đặt món liên quan!");
         }
         response.sendRedirect(request.getContextPath() + "/admin/tables");
     }

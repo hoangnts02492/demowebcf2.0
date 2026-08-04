@@ -215,6 +215,54 @@
                                         <i class="bi bi-trash-fill"></i>
                                     </button>
                                 </div>
+
+                                <div id="invoice-data-${order.maHoaDon}" class="d-none"
+                                     data-id="${order.maHoaDon}"
+                                     data-date="<fmt:formatDate value='${order.ngayTao}' pattern='dd/MM/yyyy HH:mm:ss' />"
+                                     data-status="${order.trangThai}"
+                                     data-type="${order.loaiHoaDon}"
+                                     data-table-id="${order.table != null ? order.table.maBan : ''}"
+                                     data-location="${order.loaiHoaDon == 'TaiCho' ? (not empty order.table ? order.table.tenBan : 'Tại quán') : 'Mang về'}"
+                                     data-customer-name="${not empty order.customer ? order.customer.hoTen : 'Khách vãng lai'}"
+                                     data-customer-phone="${not empty order.customer ? order.customer.soDienThoai : ''}"
+                                     data-staff-name="${not empty order.user ? order.user.hoTen : 'Chưa gán'}"
+                                     data-total="${order.tongTien}"
+                                     data-formatted-total="<fmt:formatNumber value='${order.tongTien}' type='currency' currencySymbol='đ' maxFractionDigits='0' />"
+                                     data-note="${order.ghiChu}">
+
+                                    <div class="items-list">
+                                        <c:forEach var="detail" items="${order.orderDetails}">
+                                            <div class="d-flex align-items-center justify-content-between p-2 mb-2 bg-white rounded border">
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <c:choose>
+                                                        <c:when test="${not empty detail.drink && not empty detail.drink.hinhAnh}">
+                                                            <c:set var="detailImg" value="${detail.drink.hinhAnh}" />
+                                                            <c:if test="${!detail.drink.hinhAnh.startsWith('http') && !detail.drink.hinhAnh.startsWith('data:') && !detail.drink.hinhAnh.startsWith('/')}">
+                                                                <c:set var="detailImg" value="${pageContext.request.contextPath}/admin/images/${detail.drink.hinhAnh}" />
+                                                            </c:if>
+                                                            <img src="${detailImg}" class="rounded border" style="width: 42px; height: 42px; object-fit: cover;" onerror="this.onerror=null; this.src='${pageContext.request.contextPath}/images/${detail.drink.hinhAnh}';">
+                                                        </c:when>
+                                                        <c:otherwise>
+                                                            <div class="rounded border bg-light text-muted d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
+                                                                <i class="bi bi-cup-hot fs-5"></i>
+                                                            </div>
+                                                        </c:otherwise>
+                                                    </c:choose>
+                                                    <div>
+                                                        <strong class="d-block text-dark" style="font-size: 0.95rem;">${not empty detail.drink ? detail.drink.tenSanPham : 'Sản phẩm không xác định'}</strong>
+                                                        <small class="text-muted"><fmt:formatNumber value="${detail.donGia}" type="currency" currencySymbol="đ" maxFractionDigits="0" /> x ${detail.soLuong}</small>
+                                                        <c:if test="${not empty detail.ghiChu}">
+                                                            <small class="text-danger d-block fst-italic">*Y/c: ${detail.ghiChu}</small>
+                                                        </c:if>
+                                                    </div>
+                                                </div>
+                                                <span class="fw-bold text-success">
+                                                    <fmt:formatNumber value="${detail.donGia * detail.soLuong}" type="currency" currencySymbol="đ" maxFractionDigits="0" />
+                                                </span>
+                                            </div>
+                                        </c:forEach>
+                                    </div>
+                                </div>
                             </td>
                         </tr>
                     </c:forEach>

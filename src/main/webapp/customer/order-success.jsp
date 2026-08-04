@@ -348,14 +348,21 @@
     </div>
 
     <script>
-        // Xóa giỏ hàng local sau khi đặt món thành công
+        // Xóa sạch giỏ hàng tạm và thông tin khách hàng sau khi đặt món thành công
         function clearLocalCart() {
             try {
+                sessionStorage.removeItem("coffee_cart");
+                sessionStorage.removeItem("coffee_cart_table_id");
                 localStorage.removeItem("coffee_cart");
+                localStorage.removeItem("coffee_cart_table_id");
+                localStorage.removeItem("coffee_table_id");
+                localStorage.removeItem("coffee_cust_name");
+                localStorage.removeItem("coffee_cust_phone");
             } catch (e) {
-                console.warn("localStorage is disabled or blocked:", e);
+                console.warn("Storage cleanup error:", e);
             }
         }
+        document.addEventListener("DOMContentLoaded", clearLocalCart);
     </script>
 </body>
 </html>

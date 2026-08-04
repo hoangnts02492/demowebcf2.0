@@ -96,26 +96,18 @@ public class MenuServlet extends HttpServlet {
             }
         }
 
-        // Tự động khôi phục Tên và SĐT khách hàng đã đặt trước đó
-        String savedCustName = (String) request.getSession().getAttribute("sessionCustomerName");
-        String savedCustPhone = (String) request.getSession().getAttribute("sessionCustomerPhone");
-
+        // Xóa sạch Cookie thông tin khách hàng cũ trên máy khách để tránh dùng nhầm tài khoản/điểm tích lũy
         jakarta.servlet.http.Cookie[] allCookies = request.getCookies();
         if (allCookies != null) {
             for (jakarta.servlet.http.Cookie c : allCookies) {
-                if ("coffee_cust_name".equals(c.getName()) && (savedCustName == null || savedCustName.isEmpty())) {
-                    try {
-                        savedCustName = java.net.URLDecoder.decode(c.getValue(), "UTF-8");
-                    } catch (Exception ignored) {}
-                }
-                if ("coffee_cust_phone".equals(c.getName()) && (savedCustPhone == null || savedCustPhone.isEmpty())) {
-                    savedCustPhone = c.getValue();
+                if ("coffee_cust_name".equals(c.getName()) || "coffee_cust_phone".equals(c.getName())) {
+                    jakarta.servlet.http.Cookie cleanCookie = new jakarta.servlet.http.Cookie(c.getName(), "");
+                    cleanCookie.setMaxAge(0);
+                    cleanCookie.setPath(request.getContextPath().isEmpty() ? "/" : request.getContextPath());
+                    response.addCookie(cleanCookie);
                 }
             }
         }
-
-        if (savedCustName != null) request.setAttribute("savedCustomerName", savedCustName);
-        if (savedCustPhone != null) request.setAttribute("savedCustomerPhone", savedCustPhone);
 
         request.setAttribute("drinks", drinks);
         request.setAttribute("categories", categories);

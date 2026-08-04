@@ -48,6 +48,38 @@ public class StaffOrderServlet extends HttpServlet {
             return;
         }
 
+        // Tự động kiểm tra & điểm danh vào ca bảo vệ ngày công cho nhân viên khi truy cập trang quản lý đơn
+        try {
+            HttpSession session = request.getSession(false);
+            if (session != null) {
+                String employeeEmail = (String) session.getAttribute("staffUser");
+                if (employeeEmail == null) employeeEmail = (String) session.getAttribute("adminEmail");
+                if (employeeEmail != null) {
+                    User loggedUser = userDao.findByEmail(employeeEmail);
+                    if (loggedUser != null) {
+                        dao.AttendanceDao attendanceDao = new dao.AttendanceDao();
+                        java.util.Date today = new java.util.Date();
+                        attendanceDao.autoCheckoutExpiredShifts(today);
+
+                        // Nếu đã kết thúc ca làm hôm nay (và không có ca đang mở), đăng xuất an toàn để bàn giao ca
+                        entity.Attendance activeShift = attendanceDao.findActiveShiftByUser(loggedUser.getMaNguoiDung(), today);
+                        entity.Attendance todayCompleted = attendanceDao.findByUserAndDate(loggedUser.getMaNguoiDung(), today);
+                        if (activeShift == null && todayCompleted != null && todayCompleted.getGioRa() != null) {
+                            session.invalidate();
+                            String msg = "Bạn đã kết thúc ca làm hôm nay. Tài khoản đã được đăng xuất an toàn để bàn giao ca!";
+                            response.sendRedirect(request.getContextPath() + "/admin/login?msg=" + java.net.URLEncoder.encode(msg, "UTF-8"));
+                            return;
+                        }
+
+                        String autoMsg = attendanceDao.autoCheckInOnLogin(loggedUser, today);
+                        if (autoMsg != null && session.getAttribute("orderSuccess") == null) {
+                            session.setAttribute("orderSuccess", autoMsg);
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+
         // Lấy bộ lọc trạng thái từ request parameter
         String statusFilter = request.getParameter("status"); // ChoThanhToan, DangCheBien, DaGiao, DaThanhToan, DaHuy
 
@@ -241,10 +273,14 @@ public class StaffOrderServlet extends HttpServlet {
                         // Cập nhật trạng thái mới
                         order.setTrangThai(status);
 
-                        // Lưu lý do hủy đơn nếu có
+                        // Lưu lý do hủy đơn nếu có (giới hạn tối đa 250 ký tự để tránh lỗi CSDL column length)
                         if ("DaHuy".equals(status) && cancelReason != null && !cancelReason.trim().isEmpty()) {
                             String existingNote = order.getGhiChu() != null ? order.getGhiChu() : "";
-                            order.setGhiChu("[Lý do hủy: " + cancelReason.trim() + "] " + existingNote);
+                            String newNote = "[Lý do hủy: " + cancelReason.trim() + "] " + existingNote;
+                            if (newNote.length() > 250) {
+                                newNote = newNote.substring(0, 247) + "...";
+                            }
+                            order.setGhiChu(newNote);
                         }
 
                         // Gán nhân viên xử lý hiện tại nếu đơn hàng chưa có nhân viên hoặc khi nhân viên đổi trạng thái
@@ -279,24 +315,22 @@ public class StaffOrderServlet extends HttpServlet {
                     }
                 } catch (Exception e) {
                     e.printStackTrace();
-                    message = "Có lỗi xảy ra: " + e.getMessage();
+                    message = "Có lỗi xảy ra khi lưu: " + (e.getMessage() != null ? e.getMessage() : e.toString());
                     session.setAttribute("orderError", message);
                 }
             }
 
             if (isAjax) {
                 response.setContentType("application/json;charset=UTF-8");
-                response.getWriter().write("{\"success\":" + updateSuccess + ",\"message\":\"" + message.replace("\"", "\\\"") + "\"}");
+                response.getWriter().write("{\"success\":" + updateSuccess + ",\"message\":\"" + escapeJson(message) + "\"}");
                 return;
             }
         }
 
-        // Quay lại trang danh sách đơn hàng tương ứng với trạng thái vừa cập nhật
+        // Quay lại trang danh sách đơn hàng
         String status = request.getParameter("status");
         if ("DaThanhToan".equals(status)) {
             response.sendRedirect(request.getContextPath() + "/staff/orders?status=DaThanhToan");
-        } else if ("DaHuy".equals(status)) {
-            response.sendRedirect(request.getContextPath() + "/staff/orders?status=DaHuy");
         } else {
             response.sendRedirect(request.getContextPath() + "/staff/orders");
         }

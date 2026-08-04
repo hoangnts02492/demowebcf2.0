@@ -564,54 +564,63 @@
         let activeCategory = 'all';
         let currentCustomerPoints = 0;
 
-        // 1. Tải giỏ hàng từ localStorage và Tự động duy trì ID bàn ăn đã quét
+        // 1. Tải giỏ hàng từ sessionStorage (chỉ lưu trong phiên tab hiện tại, tránh lưu lại giỏ hàng dở dang cho khách sau)
         document.addEventListener("DOMContentLoaded", function() {
             const tableSelect = document.getElementById("tableId");
-            if (tableSelect) {
-                if (tableSelect.value) {
-                    localStorage.setItem("coffee_table_id", tableSelect.value);
-                } else if (localStorage.getItem("coffee_table_id")) {
-                    tableSelect.value = localStorage.getItem("coffee_table_id");
-                }
-            }
+            let currentTableId = tableSelect ? tableSelect.value : "";
 
-            if (localStorage.getItem("coffee_cart")) {
+            // Xóa triệt để các cache giỏ hàng & thông tin cũ lưu trong localStorage
+            try {
+                localStorage.removeItem("coffee_cart");
+                localStorage.removeItem("coffee_cart_table_id");
+                localStorage.removeItem("coffee_table_id");
+                localStorage.removeItem("coffee_cust_name");
+                localStorage.removeItem("coffee_cust_phone");
+            } catch (e) {}
+
+            const isQrScan = window.location.search.includes('table') || window.location.search.includes('qr');
+            const savedSessionTableId = sessionStorage.getItem("coffee_cart_table_id") || "";
+
+            // Nếu truy cập/quét mã QR bàn mới HOẶC vị trí bàn bị thay đổi -> Xóa giỏ hàng dở dang cũ để khách sau luôn có menu trống
+            if (isQrScan || (currentTableId && savedSessionTableId && currentTableId !== savedSessionTableId)) {
+                cart = [];
+                sessionStorage.removeItem("coffee_cart");
+                if (currentTableId) sessionStorage.setItem("coffee_cart_table_id", currentTableId);
+            } else if (sessionStorage.getItem("coffee_cart")) {
                 try {
-                    cart = JSON.parse(localStorage.getItem("coffee_cart"));
+                    cart = JSON.parse(sessionStorage.getItem("coffee_cart"));
                 } catch (e) {
                     cart = [];
                 }
             }
+
+            if (currentTableId) {
+                sessionStorage.setItem("coffee_cart_table_id", currentTableId);
+            }
+
+            // Lắng nghe sự kiện nếu khách chọn đổi số bàn trên giao diện -> Reset giỏ hàng theo bàn mới
+            if (tableSelect) {
+                tableSelect.addEventListener("change", function() {
+                    const newTableId = this.value;
+                    const prevCartTableId = sessionStorage.getItem("coffee_cart_table_id") || "";
+                    if (newTableId && prevCartTableId && newTableId !== prevCartTableId) {
+                        cart = [];
+                        sessionStorage.removeItem("coffee_cart");
+                        sessionStorage.setItem("coffee_cart_table_id", newTableId);
+                        updateCartUI();
+                    }
+                });
+            }
             // Khởi tạo ẩn hiện số bàn theo hình thức phục vụ
             toggleTableSelection();
 
-            // Auto pre-fill customer name and phone if available
+            // Đảm bảo ô Tên và SĐT khách hàng luôn trống ban đầu
             const nameInput = document.getElementById("customerName");
             const phoneInput = document.getElementById("customerPhone");
+            if (nameInput) nameInput.value = "";
+            if (phoneInput) phoneInput.value = "";
 
-            const savedCustName = "${savedCustomerName}" || localStorage.getItem("coffee_cust_name") || "";
-            const savedCustPhone = "${savedCustomerPhone}" || localStorage.getItem("coffee_cust_phone") || "";
-
-            if (nameInput && !nameInput.value && savedCustName) {
-                nameInput.value = savedCustName;
-            }
-            if (phoneInput && !phoneInput.value && savedCustPhone) {
-                phoneInput.value = savedCustPhone;
-                checkCustomerPoints(savedCustPhone);
-            } else {
-                updateCartUI();
-            }
-
-            if (nameInput) {
-                nameInput.addEventListener("input", function() {
-                    if (this.value) localStorage.setItem("coffee_cust_name", this.value.trim());
-                });
-            }
-            if (phoneInput) {
-                phoneInput.addEventListener("input", function() {
-                    if (this.value) localStorage.setItem("coffee_cust_phone", this.value.trim());
-                });
-            }
+            updateCartUI();
 
             // Tự động nhận diện & gợi ý số điện thoại khi nhập Tên khách hàng
             const suggestionsEl = document.getElementById("customerSuggestions");
@@ -951,9 +960,14 @@
             if (totalEl) totalEl.innerText = formatMoney(totalReduce);
         }
 
-        // Lưu giỏ hàng vào localStorage
+        // Lưu giỏ hàng tạm thời vào sessionStorage (chỉ trong phiên làm việc tab hiện tại)
         function saveCart() {
-            localStorage.setItem("coffee_cart", JSON.stringify(cart));
+            const tableSelect = document.getElementById("tableId");
+            const currentTableId = tableSelect ? tableSelect.value : "";
+            if (currentTableId) {
+                sessionStorage.setItem("coffee_cart_table_id", currentTableId);
+            }
+            sessionStorage.setItem("coffee_cart", JSON.stringify(cart));
         }
 
         // Tra cứu điểm tích lũy của khách hàng theo SĐT qua AJAX
@@ -1317,8 +1331,11 @@
             submitBtn.disabled = true;
             submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Đang gửi đặt món...';
 
-            // Xóa giỏ hàng trong localStorage để khách không đặt trùng sau khi submit thành công
+            // Xóa sạch giỏ hàng trong cả sessionStorage và localStorage sau khi submit thành công
+            sessionStorage.removeItem("coffee_cart");
+            sessionStorage.removeItem("coffee_cart_table_id");
             localStorage.removeItem("coffee_cart");
+            localStorage.removeItem("coffee_cart_table_id");
 
             form.submit();
         }

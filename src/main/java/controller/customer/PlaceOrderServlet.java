@@ -237,18 +237,19 @@ public class PlaceOrderServlet extends HttpServlet {
             customer.setDiemTichLuy(remainingPoints + newPoints);
             customerDao.update(customer);
 
-            // Ghi nhớ Tên và SĐT Khách hàng vào Session & Cookie 24h để tự động điền cho lần tiếp tục đặt món
-            session.setAttribute("sessionCustomerName", customer.getHoTen());
-            session.setAttribute("sessionCustomerPhone", customer.getSoDienThoai());
+            // Đảm bảo không ghi nhớ thông tin khách hàng cũ nhằm bảo mật điểm tích lũy cho khách sau
+            session.removeAttribute("sessionCustomerName");
+            session.removeAttribute("sessionCustomerPhone");
 
             try {
-                jakarta.servlet.http.Cookie nameCookie = new jakarta.servlet.http.Cookie("coffee_cust_name", java.net.URLEncoder.encode(customer.getHoTen(), "UTF-8"));
-                nameCookie.setMaxAge(24 * 60 * 60);
+                // Xóa Cookie thông tin khách hàng cũ trên máy khách nếu có
+                jakarta.servlet.http.Cookie nameCookie = new jakarta.servlet.http.Cookie("coffee_cust_name", "");
+                nameCookie.setMaxAge(0);
                 nameCookie.setPath(request.getContextPath().isEmpty() ? "/" : request.getContextPath());
                 response.addCookie(nameCookie);
 
-                jakarta.servlet.http.Cookie phoneCookie = new jakarta.servlet.http.Cookie("coffee_cust_phone", customer.getSoDienThoai());
-                phoneCookie.setMaxAge(24 * 60 * 60);
+                jakarta.servlet.http.Cookie phoneCookie = new jakarta.servlet.http.Cookie("coffee_cust_phone", "");
+                phoneCookie.setMaxAge(0);
                 phoneCookie.setPath(request.getContextPath().isEmpty() ? "/" : request.getContextPath());
                 response.addCookie(phoneCookie);
             } catch (Exception ignored) {}

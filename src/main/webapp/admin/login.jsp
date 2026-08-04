@@ -24,6 +24,14 @@
             Hệ thống quản lý & bán nước chuyên nghiệp
         </div>
 
+        <!-- Hiển thị thông báo thành công / Đăng xuất bàn giao ca -->
+        <c:if test="${not empty param.msg}">
+            <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm" role="alert" style="border-radius: 10px; font-size: 0.9rem;">
+                <i class="bi bi-check-circle-fill me-2"></i> ${param.msg}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </c:if>
+
         <!-- Hiển thị thông báo lỗi nếu đăng nhập thất bại -->
         <c:if test="${not empty requestScope.errorMessage}">
             <div class="alert alert-danger alert-dismissible fade show border-0" role="alert" style="border-radius: 10px; font-size: 0.9rem;">

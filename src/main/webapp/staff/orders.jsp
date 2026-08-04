@@ -587,44 +587,42 @@
         modal.show();
     }
 
-    // Hàm gửi AJAX đổi trạng thái siêu tốc
-    function submitStatusAjax(event, form) {
-        if (event) event.preventDefault();
-        const btn = form.querySelector('button[type="submit"]');
-        let originalHtml = '';
-        if (btn) {
-            originalHtml = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Đang lưu...';
+    // Hàm hiển thị Toast thông báo siêu tốc
+    function showStaffToast(message, isError) {
+        let container = document.getElementById("staffToastContainer");
+        if (!container) {
+            container = document.createElement("div");
+            container.id = "staffToastContainer";
+            container.className = "toast-container position-fixed bottom-0 end-0 p-3";
+            container.style.zIndex = "1090";
+            document.body.appendChild(container);
         }
+        const toastEl = document.createElement("div");
+        toastEl.className = `toast align-items-center text-white bg-${isError ? 'danger' : 'success'} border-0 show shadow-lg rounded-3 mb-2`;
+        toastEl.setAttribute("role", "alert");
+        toastEl.innerHTML = `
+            <div class="d-flex">
+                <div class="toast-body fs-6 py-2.5 px-3 fw-semibold">
+                    <i class="bi bi-${isError ? 'exclamation-circle-fill' : 'check-circle-fill'} me-2"></i>\${message}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" onclick="this.closest('.toast').remove()"></button>
+            </div>
+        `;
+        container.appendChild(toastEl);
+        setTimeout(() => {
+            toastEl.classList.remove("show");
+            setTimeout(() => toastEl.remove(), 300);
+        }, 3500);
+    }
 
-        const formData = new FormData(form);
-        formData.append('isAjax', 'true');
-
-        fetch(form.action, {
-            method: 'POST',
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest'
-            },
-            body: new URLSearchParams(formData)
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data && data.success) {
-                // Tự động làm mới mượt mà ngay lập tức
-                window.location.reload();
-            } else {
-                alert((data ? data.message : null) || 'Lỗi khi cập nhật trạng thái!');
-                if (btn) {
-                    btn.disabled = false;
-                    btn.innerHTML = originalHtml;
-                }
-            }
-        })
-        .catch(err => {
-            form.submit();
-        });
-        return false;
+    // Hàm xử lý gửi form xác nhận đơn hàng mượt mà (Standard Form Submit)
+    function submitStatusAjax(event, form) {
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Đang xử lý...';
+        }
+        return true;
     }
 
     // Modal Xác Nhận Thanh Toán (Quick Payment)

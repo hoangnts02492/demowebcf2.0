@@ -83,7 +83,7 @@ public class OrderDao {
     public List<Order> findActiveOrders(int firstResult, int maxResults) {
         EntityManager em = JpaUtils.getEntityManager();
         try {
-            String jpqlId = "SELECT o.maHoaDon FROM Order o WHERE o.trangThai NOT IN ('DaThanhToan', 'DaHuy') ORDER BY o.ngayTao DESC";
+            String jpqlId = "SELECT o.maHoaDon FROM Order o WHERE o.trangThai NOT IN ('DaThanhToan', 'DaHuy') ORDER BY o.ngayTao ASC, o.maHoaDon ASC";
             TypedQuery<Integer> queryId = em.createQuery(jpqlId, Integer.class);
             if (firstResult > 0) queryId.setFirstResult(firstResult);
             if (maxResults > 0) queryId.setMaxResults(maxResults);
@@ -96,7 +96,7 @@ public class OrderDao {
                               "LEFT JOIN FETCH o.customer " +
                               "LEFT JOIN FETCH o.user " +
                               "WHERE o.maHoaDon IN :ids " +
-                              "ORDER BY o.ngayTao DESC";
+                              "ORDER BY o.ngayTao ASC, o.maHoaDon ASC";
             TypedQuery<Order> queryFull = em.createQuery(jpqlFull, Order.class);
             queryFull.setParameter("ids", ids);
             List<Order> list = queryFull.getResultList();
@@ -117,7 +117,7 @@ public class OrderDao {
     public List<Order> findPendingPaymentOrders(int firstResult, int maxResults) {
         EntityManager em = JpaUtils.getEntityManager();
         try {
-            String jpqlId = "SELECT o.maHoaDon FROM Order o WHERE o.trangThai IN ('ChoThanhToan', 'DaGiao') ORDER BY o.ngayTao DESC";
+            String jpqlId = "SELECT o.maHoaDon FROM Order o WHERE o.trangThai IN ('ChoThanhToan', 'DaGiao') ORDER BY o.ngayTao ASC, o.maHoaDon ASC";
             TypedQuery<Integer> queryId = em.createQuery(jpqlId, Integer.class);
             if (firstResult > 0) queryId.setFirstResult(firstResult);
             if (maxResults > 0) queryId.setMaxResults(maxResults);
@@ -130,7 +130,7 @@ public class OrderDao {
                               "LEFT JOIN FETCH o.customer " +
                               "LEFT JOIN FETCH o.user " +
                               "WHERE o.maHoaDon IN :ids " +
-                              "ORDER BY o.ngayTao DESC";
+                              "ORDER BY o.ngayTao ASC, o.maHoaDon ASC";
             TypedQuery<Order> queryFull = em.createQuery(jpqlFull, Order.class);
             queryFull.setParameter("ids", ids);
             List<Order> list = queryFull.getResultList();
@@ -151,7 +151,7 @@ public class OrderDao {
     public List<Order> findByStatus(String status, int firstResult, int maxResults) {
         EntityManager em = JpaUtils.getEntityManager();
         try {
-            String jpqlId = "SELECT o.maHoaDon FROM Order o WHERE o.trangThai = :status ORDER BY o.ngayTao DESC";
+            String jpqlId = "SELECT o.maHoaDon FROM Order o WHERE o.trangThai = :status ORDER BY o.ngayTao ASC, o.maHoaDon ASC";
             TypedQuery<Integer> queryId = em.createQuery(jpqlId, Integer.class);
             queryId.setParameter("status", status);
             if (firstResult > 0) queryId.setFirstResult(firstResult);
@@ -165,7 +165,7 @@ public class OrderDao {
                               "LEFT JOIN FETCH o.customer " +
                               "LEFT JOIN FETCH o.user " +
                               "WHERE o.maHoaDon IN :ids " +
-                              "ORDER BY o.ngayTao DESC";
+                              "ORDER BY o.ngayTao ASC, o.maHoaDon ASC";
             TypedQuery<Order> queryFull = em.createQuery(jpqlFull, Order.class);
             queryFull.setParameter("ids", ids);
             List<Order> list = queryFull.getResultList();
@@ -323,7 +323,7 @@ public class OrderDao {
     public List<Order> findAll(int firstResult, int maxResults) {
         EntityManager em = JpaUtils.getEntityManager();
         try {
-            String jpqlId = "SELECT o.maHoaDon FROM Order o ORDER BY o.ngayTao DESC";
+            String jpqlId = "SELECT o.maHoaDon FROM Order o ORDER BY o.ngayTao ASC, o.maHoaDon ASC";
             TypedQuery<Integer> queryId = em.createQuery(jpqlId, Integer.class);
             if (firstResult > 0) queryId.setFirstResult(firstResult);
             if (maxResults > 0) queryId.setMaxResults(maxResults);
@@ -336,7 +336,7 @@ public class OrderDao {
                               "LEFT JOIN FETCH o.customer " +
                               "LEFT JOIN FETCH o.user " +
                               "WHERE o.maHoaDon IN :ids " +
-                              "ORDER BY o.ngayTao DESC";
+                              "ORDER BY o.ngayTao ASC, o.maHoaDon ASC";
 
             TypedQuery<Order> queryFull = em.createQuery(jpqlFull, Order.class);
             queryFull.setParameter("ids", ids);

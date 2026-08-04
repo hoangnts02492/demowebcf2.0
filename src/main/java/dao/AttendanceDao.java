@@ -88,20 +88,38 @@ public class AttendanceDao {
     }
 
     /**
-     * Tìm bản ghi chấm công theo Mã Nhân Viên và Ngày.
+     * Tìm bản ghi chấm công theo Mã Nhân Viên và Ngày (So sánh dải ngày trong cùng 1 ngày).
      */
     public Attendance findByUserAndDate(int userId, Date date) {
         EntityManager em = JpaUtils.getEntityManager();
         try {
-            String jpql = "SELECT a FROM Attendance a WHERE a.user.maNguoiDung = :userId AND a.ngayChamCong = :date";
+            Date startOfDay = truncateToDate(date);
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            cal.setTime(startOfDay);
+            cal.add(java.util.Calendar.DAY_OF_MONTH, 1);
+            Date endOfDay = cal.getTime();
+
+            String jpql = "SELECT a FROM Attendance a WHERE a.user.maNguoiDung = :userId AND a.ngayChamCong >= :startOfDay AND a.ngayChamCong < :endOfDay ORDER BY a.maChamCong DESC";
             TypedQuery<Attendance> query = em.createQuery(jpql, Attendance.class);
             query.setParameter("userId", userId);
-            query.setParameter("date", date);
+            query.setParameter("startOfDay", startOfDay);
+            query.setParameter("endOfDay", endOfDay);
             List<Attendance> list = query.getResultList();
             return list.isEmpty() ? null : list.get(0);
         } finally {
             em.close();
         }
+    }
+
+    private Date truncateToDate(Date date) {
+        if (date == null) date = new Date();
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.setTime(date);
+        cal.set(java.util.Calendar.HOUR_OF_DAY, 0);
+        cal.set(java.util.Calendar.MINUTE, 0);
+        cal.set(java.util.Calendar.SECOND, 0);
+        cal.set(java.util.Calendar.MILLISECOND, 0);
+        return cal.getTime();
     }
 
     /**
@@ -170,15 +188,14 @@ public class AttendanceDao {
     }
 
     /**
-     * Tìm bản ghi ca làm việc đang hoạt động (Đã Check-in nhưng Chưa Check-out) của Nhân viên trong ngày.
+     * Tìm bản ghi ca làm việc đang hoạt động (Đã Check-in nhưng Chưa Check-out) của Nhân viên.
      */
     public Attendance findActiveShiftByUser(int userId, Date date) {
         EntityManager em = JpaUtils.getEntityManager();
         try {
-            String jpql = "SELECT a FROM Attendance a WHERE a.user.maNguoiDung = :userId AND a.ngayChamCong = :date AND a.gioVao IS NOT NULL AND a.gioRa IS NULL ORDER BY a.maChamCong DESC";
+            String jpql = "SELECT a FROM Attendance a WHERE a.user.maNguoiDung = :userId AND a.gioVao IS NOT NULL AND a.gioRa IS NULL ORDER BY a.maChamCong DESC";
             TypedQuery<Attendance> query = em.createQuery(jpql, Attendance.class);
             query.setParameter("userId", userId);
-            query.setParameter("date", date);
             List<Attendance> list = query.getResultList();
             return list.isEmpty() ? null : list.get(0);
         } finally {
@@ -371,6 +388,91 @@ public class AttendanceDao {
             return 0;
         } finally {
             em.close();
+        }
+    }
+
+    /**
+     * Tự động điểm danh VÀO CA ngay tại thời điểm nhân viên Đăng nhập tài khoản.
+     * Tự động nhận diện khung giờ hiện tại để xác định ca làm (Sáng, Chiều, Tối),
+     * tính toán trạng thái Có mặt / Đi muộn và tạo/cập nhật bản ghi chấm công.
+     * 
+     * @param user Nhân viên đăng nhập
+     * @param now Thời điểm đăng nhập
+     * @return Chuỗi thông báo kết quả tự động điểm danh (hoặc null nếu đã có ca)
+     */
+    public String autoCheckInOnLogin(User user, Date now) {
+        if (user == null) return null;
+        if (now == null) now = new Date();
+
+        try {
+            // 1. Kiểm tra xem nhân viên đã có ca làm việc đang hoạt động hay chưa
+            Attendance activeShift = findActiveShiftByUser(user.getMaNguoiDung(), now);
+            if (activeShift != null) {
+                return null;
+            }
+
+            // 2. Kiểm tra xem nhân viên đã hoàn thành (Ra ca) ca làm của khung giờ hiện tại hay chưa
+            Attendance todayCompleted = findByUserAndDate(user.getMaNguoiDung(), now);
+            if (todayCompleted != null && todayCompleted.getGioRa() != null) {
+                return null;
+            }
+
+            // 3. Tự động nhận diện khung giờ ca làm việc hiện tại
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            cal.setTime(now);
+            int currentMinutes = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE);
+
+            String shiftName;
+            int startHour, startMinute;
+
+            if (currentMinutes < 13 * 60 + 30) {
+                shiftName = "Ca Sáng (07:00 - 13:00)";
+                startHour = 7;
+                startMinute = 0;
+            } else if (currentMinutes < 19 * 60 + 15) {
+                shiftName = "Ca Chiều (14:00 - 19:00)";
+                startHour = 14;
+                startMinute = 0;
+            } else {
+                shiftName = "Ca Tối (19:30 - 22:30)";
+                startHour = 19;
+                startMinute = 30;
+            }
+
+            // 4. Tính toán trạng thái Đi muộn hay Đúng giờ (Cho phép trễ 15 phút)
+            java.util.Calendar shiftStartCal = java.util.Calendar.getInstance();
+            shiftStartCal.setTime(now);
+            shiftStartCal.set(java.util.Calendar.HOUR_OF_DAY, startHour);
+            shiftStartCal.set(java.util.Calendar.MINUTE, startMinute + 15);
+            shiftStartCal.set(java.util.Calendar.SECOND, 0);
+
+            String trangThai = "CoMat";
+            String ghiChu = "Tự động điểm danh khi đăng nhập (Đúng giờ)";
+
+            if (now.after(shiftStartCal.getTime())) {
+                trangThai = "DiMuon";
+                long lateMinutes = (now.getTime() - (shiftStartCal.getTimeInMillis() - 15 * 60 * 1000)) / (1000 * 60);
+                ghiChu = "Tự động điểm danh khi đăng nhập (Đi muộn " + lateMinutes + " phút)";
+            }
+
+            // 5. Lưu bản ghi vào CSDL
+            if (todayCompleted != null && todayCompleted.getGioVao() == null) {
+                todayCompleted.setGioVao(now);
+                todayCompleted.setTenCa(shiftName);
+                todayCompleted.setTrangThai(trangThai);
+                todayCompleted.setGhiChu(ghiChu);
+                update(todayCompleted);
+            } else {
+                Attendance newAtt = new Attendance(user, truncateToDate(now), shiftName, now, null, 0.0, trangThai, ghiChu);
+                create(newAtt);
+            }
+
+            String timeStr = new SimpleDateFormat("HH:mm").format(now);
+            return "Đã tự động điểm danh vào " + shiftName + " lúc " + timeStr + " (" + 
+                   ("CoMat".equals(trangThai) ? "Có mặt đúng giờ" : ghiChu) + ")";
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
         }
     }
 }

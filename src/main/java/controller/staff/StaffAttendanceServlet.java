@@ -56,6 +56,12 @@ public class StaffAttendanceServlet extends HttpServlet {
         // 0. Tự động kiểm tra và điểm danh kết thúc ca cho các ca quá giờ
         attendanceDao.autoCheckoutExpiredShifts(today);
 
+        // 0b. Tự động điểm danh vào ca nếu chưa vào ca
+        String autoCheckInMsg = attendanceDao.autoCheckInOnLogin(staffUser, today);
+        if (autoCheckInMsg != null && request.getSession().getAttribute("staffSuccessMsg") == null) {
+            request.getSession().setAttribute("staffSuccessMsg", autoCheckInMsg);
+        }
+
         // 1. Tìm bản ghi ca làm việc đang hoạt động (Đã vào ca nhưng chưa ra ca)
         Attendance activeShift = attendanceDao.findActiveShiftByUser(staffUser.getMaNguoiDung(), today);
 
@@ -255,7 +261,16 @@ public class StaffAttendanceServlet extends HttpServlet {
 
                 try {
                     attendanceDao.update(activeAtt);
-                    request.getSession().setAttribute("staffSuccessMsg", "Ra ca thành công! Tổng thời gian làm việc: " + soGio + " giờ.");
+                    
+                    // Đăng xuất an toàn khỏi hệ thống để bàn giao ca
+                    HttpSession session = request.getSession(false);
+                    if (session != null) {
+                        session.invalidate();
+                    }
+
+                    String msg = "Đã kết thúc ca làm thành công! (Tổng thời gian: " + soGio + " giờ). Tài khoản đã được đăng xuất an toàn để bàn giao ca.";
+                    response.sendRedirect(request.getContextPath() + "/admin/login?msg=" + java.net.URLEncoder.encode(msg, "UTF-8"));
+                    return;
                 } catch (Exception ex) {
                     request.getSession().setAttribute("staffErrorMsg", "Lỗi ra ca: " + ex.getMessage());
                 }

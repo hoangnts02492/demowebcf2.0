@@ -209,6 +209,13 @@ public class LoginServlet extends HttpServlet {
                 session.setAttribute("staffRole", "NHANVIEN");
                 session.setMaxInactiveInterval(-1);
 
+                // Tự động điểm danh VÀO CA ngay tại thời điểm nhân viên đăng nhập tài khoản
+                String autoCheckInResult = attendanceDao.autoCheckInOnLogin(user, now);
+                if (autoCheckInResult != null) {
+                    session.setAttribute("orderSuccess", autoCheckInResult);
+                    session.setAttribute("staffSuccessMsg", autoCheckInResult);
+                }
+
                 response.sendRedirect(request.getContextPath() + "/staff/orders");
             }
         } else {

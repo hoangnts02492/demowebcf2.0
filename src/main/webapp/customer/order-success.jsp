@@ -281,6 +281,23 @@
                             </span>
                         </div>
                         
+                        <div class="receipt-row">
+                            <span class="receipt-label">Thanh toán:</span>
+                            <span class="receipt-value">
+                                <c:choose>
+                                    <c:when test="${order.phuongThucThanhToan == 'Online' && order.trangThaiThanhToan == 'DaThanhToanOnline'}">
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1">
+                                            <i class="bi bi-check-circle-fill me-1"></i>Đã thanh toán Online
+                                        </span>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <span class="badge bg-warning-subtle text-dark border border-warning-subtle rounded-pill px-2 py-1">
+                                            <i class="bi bi-cash-coin me-1"></i>Tiền mặt (Thu khi đem nước)
+                                        </span>
+                                    </c:otherwise>
+                                </c:choose>
+                            </span>
+                        </div>
                         <c:if test="${not empty order.ghiChu}">
                             <div class="receipt-row">
                                 <span class="receipt-label">Ghi chú:</span>

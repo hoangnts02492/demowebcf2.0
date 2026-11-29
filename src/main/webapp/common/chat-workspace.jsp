@@ -7,7 +7,7 @@
         border-radius: 16px;
         box-shadow: 0 4px 18px rgba(45, 26, 18, 0.05);
         overflow: hidden;
-        min-height: 620px;
+        min-height: 640px;
     }
 
     .chat-sidebar-pane {
@@ -15,13 +15,13 @@
         background-color: #fcfaf7;
         display: flex;
         flex-direction: column;
-        height: 640px;
+        height: 660px;
     }
 
     .chat-thread-pane {
         display: flex;
         flex-direction: column;
-        height: 640px;
+        height: 660px;
         background-color: #ffffff;
     }
 
@@ -29,18 +29,60 @@
         border: 1px solid rgba(45, 26, 18, 0.12);
         background-color: #ffffff;
         color: #2d1a12;
-        font-size: 0.8rem;
+        font-size: 0.76rem;
         font-weight: 600;
         border-radius: 999px;
-        padding: 5px 12px;
+        padding: 4px 11px;
         cursor: pointer;
         transition: all 0.15s ease;
+        white-space: nowrap;
     }
 
     .chat-filter-pill.active {
         background-color: #00704a;
         border-color: #00704a;
         color: #ffffff;
+    }
+
+    .chat-channel-pill {
+        border: 1px solid rgba(181, 131, 90, 0.25);
+        background-color: #fbf7f1;
+        color: #5d4a3a;
+        font-size: 0.74rem;
+        font-weight: 600;
+        border-radius: 999px;
+        padding: 3px 10px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        white-space: nowrap;
+    }
+
+    .chat-channel-pill.active {
+        background-color: #1e3932;
+        border-color: #1e3932;
+        color: #ffffff;
+    }
+
+    .chat-section-divider {
+        padding: 7px 14px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        border-bottom: 1px solid rgba(45, 26, 18, 0.08);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .chat-section-divider.is-unread {
+        background-color: #fff4e5;
+        color: #9a4a00;
+    }
+
+    .chat-section-divider.is-active-list {
+        background-color: #f3efe8;
+        color: #6e625e;
     }
 
     .chat-session-list {
@@ -54,7 +96,7 @@
         background: transparent;
         border: none;
         border-bottom: 1px solid rgba(45, 26, 18, 0.08);
-        padding: 13px 16px;
+        padding: 12px 15px;
         cursor: pointer;
         transition: background-color 0.15s ease;
     }
@@ -66,11 +108,29 @@
     .chat-session-item.is-active {
         background-color: #e6f4ee;
         border-left: 4px solid #00704a;
-        padding-left: 12px;
+        padding-left: 11px;
     }
 
     .chat-session-item.has-unread {
-        background-color: #fffbf2;
+        background-color: #fffaf0;
+        border-left: 4px solid #d97706;
+        padding-left: 11px;
+    }
+
+    .chat-session-item.is-active.has-unread {
+        border-left-color: #00704a;
+    }
+
+    .chat-incoming-alert {
+        background-color: #fff7ed;
+        border-bottom: 1px solid #fed7aa;
+        color: #9a3412;
+        padding: 8px 16px;
+        font-size: 0.84rem;
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
     }
 
     .chat-messages-box {
@@ -97,6 +157,12 @@
     .staff-msg-row.from-staff {
         align-self: flex-end;
         align-items: flex-end;
+    }
+
+    .staff-msg-row.from-system {
+        align-self: center;
+        align-items: center;
+        max-width: 88%;
     }
 
     .staff-msg-meta {
@@ -128,6 +194,15 @@
         background-color: #00704a;
         color: #ffffff;
         border-bottom-right-radius: 4px;
+    }
+
+    .staff-msg-row.from-system .staff-msg-bubble {
+        background-color: #f6efe2;
+        color: #5c4b3b;
+        border: 1px dashed #d6c3a5;
+        font-size: 0.82rem;
+        text-align: center;
+        padding: 7px 14px;
     }
 
     .staff-dish-pill {
@@ -174,12 +249,12 @@
 
     @media (max-width: 991.98px) {
         .chat-sidebar-pane {
-            height: 320px;
+            height: 360px;
             border-right: none;
             border-bottom: 1px solid rgba(45, 26, 18, 0.10);
         }
         .chat-thread-pane {
-            height: 500px;
+            height: 520px;
         }
     }
 </style>
@@ -190,7 +265,7 @@
             <i class="bi bi-chat-dots-fill me-2" style="color: #00704a;"></i>Chat Hỗ Trợ Khách Hàng
         </h1>
         <p class="mb-0" style="color: #6e625e;">
-            Trao đổi trực tiếp và giải đáp nhanh mong muốn về món ăn, độ ngọt, đá, topping hoặc dị ứng cho khách hàng.
+            Phân biệt rõ khách tại bàn &amp; khách Online, khách cũ &amp; khách mới; tự động tách riêng tin mới ở hàng đợi để không lẫn vào phiên đang tư vấn.
         </p>
     </div>
     <div class="d-flex align-items-center gap-2">
@@ -198,7 +273,7 @@
             <i class="bi bi-broadcast me-1"></i>Đang mở: <strong id="chatOpenSessionCount">0</strong>
         </span>
         <span class="badge rounded-pill px-3 py-2 bg-danger-subtle text-danger border border-danger-subtle">
-            <i class="bi bi-envelope-exclamation me-1"></i>Chưa đọc: <strong id="chatTotalUnreadHeader">${totalChatUnread != null ? totalChatUnread : 0}</strong>
+            <i class="bi bi-envelope-exclamation me-1"></i>Chờ trả lời: <strong id="chatTotalUnreadHeader">${totalChatUnread != null ? totalChatUnread : 0}</strong>
         </span>
     </div>
 </div>
@@ -213,12 +288,24 @@
                     <input type="text"
                            id="staffChatSearchInput"
                            class="form-control bg-light border-start-0"
-                           placeholder="Tìm theo bàn, tên khách, SĐT, nội dung...">
+                           placeholder="Tìm bàn, tên khách, SĐT, nội dung...">
                 </div>
-                <div class="d-flex gap-2 flex-wrap">
+                <div class="d-flex gap-1 flex-wrap mb-2">
                     <button type="button" class="chat-filter-pill active" data-status="DangMo" onclick="setStaffChatFilter('DangMo', this)">Đang mở</button>
                     <button type="button" class="chat-filter-pill" data-status="All" onclick="setStaffChatFilter('All', this)">Tất cả</button>
                     <button type="button" class="chat-filter-pill" data-status="DaDong" onclick="setStaffChatFilter('DaDong', this)">Đã xong</button>
+                </div>
+                <div class="d-flex gap-1 flex-wrap">
+                    <button type="button" class="chat-channel-pill active" data-channel="All" onclick="setStaffChatChannel('All', this)">Mọi kênh</button>
+                    <button type="button" class="chat-channel-pill" data-channel="TaiBan" onclick="setStaffChatChannel('TaiBan', this)">
+                        <i class="bi bi-shop me-1"></i>Tại bàn
+                    </button>
+                    <button type="button" class="chat-channel-pill" data-channel="Online" onclick="setStaffChatChannel('Online', this)">
+                        <i class="bi bi-globe2 me-1"></i>Online
+                    </button>
+                    <button type="button" class="chat-channel-pill" data-channel="Unread" onclick="setStaffChatChannel('Unread', this)">
+                        <i class="bi bi-bell-fill me-1"></i>Chưa đọc
+                    </button>
                 </div>
             </div>
 
@@ -230,8 +317,19 @@
             </div>
         </div>
 
-        <!-- Cột phải: Nội dung cuộc trò chuyện -->
+        <!-- Cột phải: Nội dung cuộc trò chuyện đang chăm sóc -->
         <div class="col-12 col-lg-8 chat-thread-pane">
+            <!-- Thanh thông báo khi có khách khác gửi tin mới (Không trộn vào ô đang chat) -->
+            <div id="otherCustomerNewMsgAlert" class="chat-incoming-alert">
+                <span id="otherCustomerNewMsgText" class="fw-semibold text-truncate"></span>
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <button type="button" id="otherCustomerJumpBtn" class="btn btn-sm btn-warning fw-bold rounded-pill px-3">
+                        Chuyển sang xem
+                    </button>
+                    <button type="button" class="btn-close btn-sm" aria-label="Đóng thông báo" onclick="dismissOtherMsgAlert()"></button>
+                </div>
+            </div>
+
             <!-- Trạng thái chưa chọn hội thoại -->
             <div id="staffChatEmptyPane" class="h-100 d-flex flex-column align-items-center justify-content-center text-center p-4">
                 <div class="rounded-circle d-flex align-items-center justify-content-center mb-3"
@@ -239,8 +337,8 @@
                     <i class="bi bi-chat-square-text fs-2"></i>
                 </div>
                 <h5 class="fw-bold mb-1" style="color: #2d1a12;">Chọn một cuộc trò chuyện để bắt đầu</h5>
-                <p class="text-muted small mb-0" style="max-width: 360px;">
-                    Tin nhắn mới từ khách hàng quét mã QR tại bàn hoặc đặt online sẽ tự động hiển thị tại đây theo thời gian thực.
+                <p class="text-muted small mb-0" style="max-width: 390px;">
+                    Tin nhắn mới từ khách ngồi tại bàn hoặc đặt online luôn được xếp vào nhóm <strong>Tin nhắn mới / Chờ trả lời</strong> ở cột trái để bạn xử lý lần lượt.
                 </p>
             </div>
 
@@ -251,7 +349,8 @@
                     <div class="min-w-0">
                         <div class="d-flex align-items-center gap-2 flex-wrap">
                             <h5 id="activeChatTitle" class="fw-bold mb-0 text-truncate" style="color: #2d1a12;">Khách hàng</h5>
-                            <span id="activeChatTableBadge" class="badge rounded-pill" style="background-color: #e6f4ee; color: #134e38;"></span>
+                            <span id="activeChatTableBadge" class="badge rounded-pill"></span>
+                            <span id="activeChatCustomerTypeBadge" class="badge rounded-pill"></span>
                             <span id="activeChatStatusBadge" class="badge rounded-pill"></span>
                         </div>
                         <small id="activeChatSubInfo" class="text-muted d-block mt-1"></small>
@@ -306,12 +405,14 @@
         const INITIAL_SESSION_ID = parseInt('${initialSessionId != null ? initialSessionId : 0}', 10) || 0;
 
         let currentStatusFilter = 'DangMo';
+        let currentChannelFilter = 'All';
         let currentSearch = '';
         let activeSessionId = 0;
         let activeSessionStatus = 'DangMo';
         let lastMessageId = 0;
         let isSendingReply = false;
         let autoPickedInitial = false;
+        let previousUnreadBySession = {};
 
         function updateGlobalUnreadBadges(totalUnread) {
             const count = parseInt(totalUnread, 10) || 0;
@@ -322,6 +423,114 @@
                 el.textContent = count > 99 ? '99+' : String(count);
                 el.style.display = count > 0 ? 'inline-block' : 'none';
             });
+        }
+
+        function showOtherCustomerAlert(session) {
+            const alertEl = document.getElementById('otherCustomerNewMsgAlert');
+            const textEl = document.getElementById('otherCustomerNewMsgText');
+            const jumpBtn = document.getElementById('otherCustomerJumpBtn');
+            if (!alertEl || !textEl || !jumpBtn || !session) return;
+
+            const typeLabel = session.returningCustomer ? 'Khách cũ' : 'Khách mới';
+            textEl.textContent = 'Tin mới từ ' + (session.displayLabel || ('Khách #' + session.id)) + ' (' + typeLabel + '): "' + (session.lastMessage || '') + '"';
+            jumpBtn.onclick = function () {
+                alertEl.style.display = 'none';
+                selectStaffChatSession(session.id);
+            };
+            alertEl.style.display = 'flex';
+        }
+
+        window.dismissOtherMsgAlert = function () {
+            const alertEl = document.getElementById('otherCustomerNewMsgAlert');
+            if (alertEl) alertEl.style.display = 'none';
+        };
+
+        function createSessionItemButton(s) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'chat-session-item'
+                + (s.id === activeSessionId ? ' is-active' : '')
+                + (s.unreadStaff > 0 ? ' has-unread' : '');
+            btn.addEventListener('click', function () {
+                selectStaffChatSession(s.id);
+            });
+
+            const topRow = document.createElement('div');
+            topRow.className = 'd-flex justify-content-between align-items-center gap-2 mb-1';
+
+            const title = document.createElement('strong');
+            title.className = 'text-truncate';
+            title.style.color = '#2d1a12';
+            title.style.fontSize = '0.92rem';
+            title.textContent = s.displayLabel || ('Khách #' + s.id);
+
+            const timeWrap = document.createElement('div');
+            timeWrap.className = 'd-flex align-items-center gap-1 flex-shrink-0';
+            if (s.unreadStaff > 0) {
+                const unreadBadge = document.createElement('span');
+                unreadBadge.className = 'badge rounded-pill bg-danger';
+                unreadBadge.textContent = '+' + String(s.unreadStaff);
+                timeWrap.appendChild(unreadBadge);
+            }
+            const timeEl = document.createElement('small');
+            timeEl.className = 'text-muted';
+            timeEl.style.fontSize = '0.72rem';
+            timeEl.textContent = s.updatedTime || '';
+            timeWrap.appendChild(timeEl);
+
+            topRow.appendChild(title);
+            topRow.appendChild(timeWrap);
+
+            const preview = document.createElement('div');
+            preview.className = 'text-muted text-truncate small mb-1';
+            preview.textContent = s.lastMessage || 'Chưa có tin nhắn';
+
+            const metaRow = document.createElement('div');
+            metaRow.className = 'd-flex align-items-center justify-content-between gap-1 flex-wrap';
+
+            const leftTags = document.createElement('div');
+            leftTags.className = 'd-flex align-items-center gap-1 flex-wrap';
+
+            const channelTag = document.createElement('span');
+            channelTag.className = 'badge rounded-pill';
+            channelTag.style.fontSize = '0.68rem';
+            if (s.tableName) {
+                channelTag.style.backgroundColor = '#e6f4ee';
+                channelTag.style.color = '#134e38';
+                channelTag.textContent = 'Tại bàn: ' + s.tableName;
+            } else {
+                channelTag.style.backgroundColor = '#f6efe2';
+                channelTag.style.color = '#7c4d24';
+                channelTag.textContent = 'Online';
+            }
+            leftTags.appendChild(channelTag);
+
+            const custTag = document.createElement('span');
+            custTag.className = 'badge rounded-pill';
+            custTag.style.fontSize = '0.68rem';
+            if (s.returningCustomer) {
+                custTag.style.backgroundColor = '#fef3c7';
+                custTag.style.color = '#92400e';
+                custTag.textContent = 'Khách cũ' + (s.previousOrders > 0 ? ' (' + s.previousOrders + ' đơn)' : '');
+            } else {
+                custTag.style.backgroundColor = '#e0f2fe';
+                custTag.style.color = '#075985';
+                custTag.textContent = 'Khách mới';
+            }
+            leftTags.appendChild(custTag);
+
+            const statusTag = document.createElement('small');
+            statusTag.style.fontSize = '0.7rem';
+            statusTag.className = s.status === 'DaDong' ? 'text-muted' : 'text-success fw-semibold';
+            statusTag.textContent = s.status === 'DaDong' ? 'Đã xong' : 'Đang mở';
+
+            metaRow.appendChild(leftTags);
+            metaRow.appendChild(statusTag);
+
+            btn.appendChild(topRow);
+            btn.appendChild(preview);
+            btn.appendChild(metaRow);
+            return btn;
         }
 
         function renderSessionList(sessions) {
@@ -340,75 +549,26 @@
                 return;
             }
 
-            sessions.forEach(s => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'chat-session-item'
-                    + (s.id === activeSessionId ? ' is-active' : '')
-                    + (s.unreadStaff > 0 ? ' has-unread' : '');
-                btn.addEventListener('click', function () {
-                    selectStaffChatSession(s.id);
-                });
+            const unreadSessions = sessions.filter(s => (s.unreadStaff || 0) > 0);
+            const regularSessions = sessions.filter(s => (s.unreadStaff || 0) <= 0);
 
-                const topRow = document.createElement('div');
-                topRow.className = 'd-flex justify-content-between align-items-center gap-2 mb-1';
+            if (unreadSessions.length > 0) {
+                const unreadHeader = document.createElement('div');
+                unreadHeader.className = 'chat-section-divider is-unread';
+                unreadHeader.textContent = 'Tin nhắn mới / Chờ phản hồi (' + unreadSessions.length + ')';
+                container.appendChild(unreadHeader);
+                unreadSessions.forEach(s => container.appendChild(createSessionItemButton(s)));
+            }
 
-                const title = document.createElement('strong');
-                title.className = 'text-truncate';
-                title.style.color = '#2d1a12';
-                title.style.fontSize = '0.94rem';
-                title.textContent = s.displayLabel || ('Khách #' + s.id);
-
-                const timeWrap = document.createElement('div');
-                timeWrap.className = 'd-flex align-items-center gap-1 flex-shrink-0';
-                if (s.unreadStaff > 0) {
-                    const unreadBadge = document.createElement('span');
-                    unreadBadge.className = 'badge rounded-pill bg-danger';
-                    unreadBadge.textContent = String(s.unreadStaff);
-                    timeWrap.appendChild(unreadBadge);
-                }
-                const timeEl = document.createElement('small');
-                timeEl.className = 'text-muted';
-                timeEl.style.fontSize = '0.73rem';
-                timeEl.textContent = s.updatedTime || '';
-                timeWrap.appendChild(timeEl);
-
-                topRow.appendChild(title);
-                topRow.appendChild(timeWrap);
-
-                const preview = document.createElement('div');
-                preview.className = 'text-muted text-truncate small mb-1';
-                preview.textContent = s.lastMessage || 'Chưa có tin nhắn';
-
-                const metaRow = document.createElement('div');
-                metaRow.className = 'd-flex align-items-center justify-content-between gap-2';
-
-                const tag = document.createElement('span');
-                tag.className = 'badge rounded-pill';
-                tag.style.fontSize = '0.7rem';
-                if (s.tableName) {
-                    tag.style.backgroundColor = '#e6f4ee';
-                    tag.style.color = '#134e38';
-                    tag.textContent = s.tableName;
-                } else {
-                    tag.style.backgroundColor = '#f3efe8';
-                    tag.style.color = '#6e625e';
-                    tag.textContent = 'Đặt Online';
-                }
-
-                const statusTag = document.createElement('small');
-                statusTag.style.fontSize = '0.72rem';
-                statusTag.className = s.status === 'DaDong' ? 'text-muted' : 'text-success fw-semibold';
-                statusTag.textContent = s.status === 'DaDong' ? 'Đã xong' : 'Đang mở';
-
-                metaRow.appendChild(tag);
-                metaRow.appendChild(statusTag);
-
-                btn.appendChild(topRow);
-                btn.appendChild(preview);
-                btn.appendChild(metaRow);
-                container.appendChild(btn);
-            });
+            if (regularSessions.length > 0) {
+                const regHeader = document.createElement('div');
+                regHeader.className = 'chat-section-divider is-active-list';
+                regHeader.textContent = unreadSessions.length > 0
+                    ? ('Đang chăm sóc / Đã trả lời (' + regularSessions.length + ')')
+                    : ('Danh sách hội thoại (' + regularSessions.length + ')');
+                container.appendChild(regHeader);
+                regularSessions.forEach(s => container.appendChild(createSessionItemButton(s)));
+            }
         }
 
         function appendThreadMessage(msg) {
@@ -417,9 +577,11 @@
             if (document.getElementById('staff-msg-' + msg.id)) return;
 
             const isStaff = msg.sender === 'NHANVIEN';
+            const isSystem = msg.sender === 'HETHONG';
+
             const row = document.createElement('div');
             row.id = 'staff-msg-' + msg.id;
-            row.className = 'staff-msg-row ' + (isStaff ? 'from-staff' : 'from-customer');
+            row.className = 'staff-msg-row ' + (isStaff ? 'from-staff' : (isSystem ? 'from-system' : 'from-customer'));
 
             const meta = document.createElement('div');
             meta.className = 'staff-msg-meta';
@@ -460,12 +622,36 @@
 
             const titleEl = document.getElementById('activeChatTitle');
             const tableBadge = document.getElementById('activeChatTableBadge');
+            const custTypeBadge = document.getElementById('activeChatCustomerTypeBadge');
             const statusBadge = document.getElementById('activeChatStatusBadge');
             const subInfo = document.getElementById('activeChatSubInfo');
             const toggleBtn = document.getElementById('toggleChatStatusBtn');
 
             if (titleEl) titleEl.textContent = session.displayLabel || ('Khách #' + session.id);
-            if (tableBadge) tableBadge.textContent = session.tableName ? session.tableName : 'Khách Online';
+
+            if (tableBadge) {
+                if (session.tableName) {
+                    tableBadge.style.backgroundColor = '#e6f4ee';
+                    tableBadge.style.color = '#134e38';
+                    tableBadge.textContent = 'Tại bàn: ' + session.tableName;
+                } else {
+                    tableBadge.style.backgroundColor = '#f6efe2';
+                    tableBadge.style.color = '#7c4d24';
+                    tableBadge.textContent = 'Khách Online';
+                }
+            }
+
+            if (custTypeBadge) {
+                if (session.returningCustomer) {
+                    custTypeBadge.style.backgroundColor = '#fef3c7';
+                    custTypeBadge.style.color = '#92400e';
+                    custTypeBadge.textContent = 'Khách cũ • ' + (session.previousOrders || 0) + ' đơn (' + (session.loyaltyPoints || 0) + 'đ)';
+                } else {
+                    custTypeBadge.style.backgroundColor = '#e0f2fe';
+                    custTypeBadge.style.color = '#075985';
+                    custTypeBadge.textContent = 'Khách mới';
+                }
+            }
 
             if (statusBadge) {
                 if (activeSessionStatus === 'DaDong') {
@@ -497,6 +683,7 @@
             const params = new URLSearchParams();
             params.set('action', 'sessions');
             params.set('status', currentStatusFilter);
+            params.set('channel', currentChannelFilter);
             if (currentSearch) params.set('q', currentSearch);
 
             fetch(CHAT_API_BASE + '?' + params.toString())
@@ -508,6 +695,17 @@
                     if (openCountEl) openCountEl.textContent = String(data.openCount || 0);
 
                     const sessions = data.sessions || [];
+
+                    // Kiểm tra nếu có hội thoại KHÁC tăng số tin chưa đọc trong lúc đang chat
+                    sessions.forEach(s => {
+                        const prevUnread = previousUnreadBySession[s.id];
+                        if (activeSessionId > 0 && s.id !== activeSessionId && s.unreadStaff > 0 &&
+                            prevUnread !== undefined && s.unreadStaff > prevUnread) {
+                            showOtherCustomerAlert(s);
+                        }
+                        previousUnreadBySession[s.id] = s.unreadStaff || 0;
+                    });
+
                     if (!autoPickedInitial) {
                         autoPickedInitial = true;
                         if (INITIAL_SESSION_ID > 0) {
@@ -558,6 +756,7 @@
             if (!sessionId || sessionId === activeSessionId) return;
             activeSessionId = sessionId;
             lastMessageId = 0;
+            window.dismissOtherMsgAlert();
             loadActiveMessages(true);
             loadSessions();
             const replyInput = document.getElementById('staffChatReplyInput');
@@ -567,6 +766,13 @@
         window.setStaffChatFilter = function (status, btnEl) {
             currentStatusFilter = status;
             document.querySelectorAll('.chat-filter-pill').forEach(p => p.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            loadSessions();
+        };
+
+        window.setStaffChatChannel = function (channel, btnEl) {
+            currentChannelFilter = channel;
+            document.querySelectorAll('.chat-channel-pill').forEach(p => p.classList.remove('active'));
             if (btnEl) btnEl.classList.add('active');
             loadSessions();
         };

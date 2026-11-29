@@ -33,14 +33,18 @@ public final class ChatJsonUtils {
         if (s == null) {
             return "null";
         }
-        StringBuilder sb = new StringBuilder(256);
+        StringBuilder sb = new StringBuilder(320);
         sb.append("{");
         sb.append("\"id\":").append(s.getMaPhien()).append(",");
         sb.append("\"tableId\":").append(s.getMaBan() != null ? s.getMaBan() : "null").append(",");
         sb.append("\"tableName\":\"").append(JsonUtils.escape(s.getTenBan())).append("\",");
+        sb.append("\"channel\":\"").append(JsonUtils.escape(s.getChannelType())).append("\",");
         sb.append("\"customerName\":\"").append(JsonUtils.escape(s.getTenKhachHang())).append("\",");
         sb.append("\"customerPhone\":\"").append(JsonUtils.escape(s.getSoDienThoai())).append("\",");
         sb.append("\"displayLabel\":\"").append(JsonUtils.escape(s.getDisplayLabel())).append("\",");
+        sb.append("\"returningCustomer\":").append(s.isKhachCu()).append(",");
+        sb.append("\"previousOrders\":").append(s.getSoDonCu()).append(",");
+        sb.append("\"loyaltyPoints\":").append(s.getDiemTichLuy()).append(",");
         sb.append("\"status\":\"").append(JsonUtils.escape(s.getTrangThai())).append("\",");
         sb.append("\"staffName\":\"").append(JsonUtils.escape(s.getTenNhanVienPhuTrach())).append("\",");
         sb.append("\"lastMessage\":\"").append(JsonUtils.escape(s.getTinNhanCuoi())).append("\",");

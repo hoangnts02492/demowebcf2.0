@@ -53,6 +53,8 @@ public class PlaceOrderServlet extends HttpServlet {
         String note = request.getParameter("note");
         String orderType = request.getParameter("orderType"); // "TaiCho" hoặc "MangVe"
         String usePointsStr = request.getParameter("usePoints"); // Số điểm khách muốn sử dụng
+        String paymentMethod = request.getParameter("paymentMethod"); // "TienMat" hoặc "Online"
+        String onlinePaymentToken = request.getParameter("onlinePaymentToken");
 
         // 2. Nhận thông tin giỏ hàng
         String[] drinkIds = request.getParameterValues("drinkIds");
@@ -225,6 +227,46 @@ public class PlaceOrderServlet extends HttpServlet {
             if (usedPoints > 0) {
                 String discountNote = "[Dùng " + usedPoints + " điểm giảm " + String.format("%.1f", discountPercent) + "% (-" + (int)discountAmount + "đ)]";
                 orderNote = orderNote.isEmpty() ? discountNote : orderNote + " " + discountNote;
+            }
+
+            // 7b. Xác thực phương thức thanh toán (Online phải thanh toán trước mới được gửi đơn; Tiền mặt thu khi đem nước)
+            boolean isOnlinePayment = "Online".equalsIgnoreCase(paymentMethod);
+            if (isOnlinePayment) {
+                Object sessTokenObj = session.getAttribute(OnlinePaymentServlet.SESS_PAYMENT_TOKEN);
+                Object sessAmountObj = session.getAttribute(OnlinePaymentServlet.SESS_PAYMENT_AMOUNT);
+                Object sessTxObj = session.getAttribute(OnlinePaymentServlet.SESS_PAYMENT_TX);
+
+                boolean tokenValid = (sessTokenObj instanceof String)
+                        && onlinePaymentToken != null
+                        && !onlinePaymentToken.trim().isEmpty()
+                        && ((String) sessTokenObj).equals(onlinePaymentToken.trim());
+                boolean amountValid = (sessAmountObj instanceof Number)
+                        && Math.abs(((Number) sessAmountObj).doubleValue() - finalTotal) <= 1.0;
+
+                if (!tokenValid || !amountValid) {
+                    session.setAttribute("orderError", "Đơn thanh toán Online chỉ được gửi sau khi bạn hoàn tất thanh toán!");
+                    response.sendRedirect(request.getContextPath() + "/menu");
+                    return;
+                }
+
+                String txCode = sessTxObj != null ? String.valueOf(sessTxObj) : "ONLINE";
+                session.removeAttribute(OnlinePaymentServlet.SESS_PAYMENT_TOKEN);
+                session.removeAttribute(OnlinePaymentServlet.SESS_PAYMENT_AMOUNT);
+                session.removeAttribute(OnlinePaymentServlet.SESS_PAYMENT_TX);
+
+                order.setPhuongThucThanhToan("Online");
+                order.setTrangThaiThanhToan("DaThanhToanOnline");
+                String payNote = "[TT Online - Đã thanh toán | Mã GD: " + txCode + "]";
+                orderNote = orderNote.isEmpty() ? payNote : orderNote + " " + payNote;
+            } else {
+                order.setPhuongThucThanhToan("TienMat");
+                order.setTrangThaiThanhToan("ChuaThanhToan");
+                String payNote = "[TT Tiền mặt - Thu khi đem nước]";
+                orderNote = orderNote.isEmpty() ? payNote : orderNote + " " + payNote;
+            }
+
+            if (orderNote.length() > 255) {
+                orderNote = orderNote.substring(0, 252) + "...";
             }
 
             order.setGhiChu(orderNote);

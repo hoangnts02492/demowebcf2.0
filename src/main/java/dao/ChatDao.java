@@ -25,16 +25,27 @@ public class ChatDao {
     private static final Logger LOGGER = Logger.getLogger(ChatDao.class.getName());
     private static volatile boolean schemaEnsured = false;
 
+    private static final String AUTO_WELCOME_MSG =
+            "Chào bạn! Tin nhắn của bạn đã được chuyển tới nhân viên quầy. Nhân viên sẽ phản hồi bạn trong giây lát nhé!";
+    private static final String AUTO_WAIT_MSG =
+            "Hiện tại quầy đang có nhiều đơn pha chế nên nhân viên phản hồi chậm hơn một chút ạ. " +
+            "Mong bạn thông cảm đợi thêm giây lát, bạn có thể chọn sẵn chỗ ngồi và món trên menu nhé!";
+
     private static final String SESSION_SELECT_PREFIX =
             "SELECT p.MaPhien, p.MaTokenPhien, p.MaBan, b.TenBan, p.TenKhachHang, p.SoDienThoai, " +
             "p.TrangThai, p.MaNhanVienPhuTrach, u.HoTen, p.TinNhanCuoi, p.ChuaDocNhanVien, " +
-            "p.ChuaDocKhach, p.NgayTao, p.CapNhatLuc " +
+            "p.ChuaDocKhach, p.DaGuiNhacDoi, " +
+            "(CASE WHEN k.MaKhachHang IS NOT NULL THEN TRUE ELSE FALSE END) AS KhachCu, " +
+            "COALESCE((SELECT COUNT(*) FROM HoaDon h WHERE h.MaKhachHang = k.MaKhachHang), 0) AS SoDonCu, " +
+            "COALESCE(k.DiemTichLuy, 0) AS DiemTichLuy, " +
+            "p.NgayTao, p.CapNhatLuc " +
             "FROM PhienChat p " +
             "LEFT JOIN Ban b ON p.MaBan = b.MaBan " +
-            "LEFT JOIN NguoiDung u ON p.MaNhanVienPhuTrach = u.MaNguoiDung ";
+            "LEFT JOIN NguoiDung u ON p.MaNhanVienPhuTrach = u.MaNguoiDung " +
+            "LEFT JOIN KhachHang k ON p.SoDienThoai IS NOT NULL AND p.SoDienThoai <> '' AND k.SoDienThoai = p.SoDienThoai ";
 
     /**
-     * Đảm bảo 2 bảng PhienChat và TinNhanChat tồn tại trong PostgreSQL (chạy an toàn 1 lần).
+     * Đảm bảo các bảng chat và các cột bổ sung cho thanh toán/chat tồn tại trong PostgreSQL.
      */
     public static void ensureSchema() {
         if (schemaEnsured) {
@@ -63,6 +74,7 @@ public class ChatDao {
                         "TinNhanCuoi TEXT NULL, " +
                         "ChuaDocNhanVien INT NOT NULL DEFAULT 0 CHECK (ChuaDocNhanVien >= 0), " +
                         "ChuaDocKhach INT NOT NULL DEFAULT 0 CHECK (ChuaDocKhach >= 0), " +
+                        "DaGuiNhacDoi BOOLEAN NOT NULL DEFAULT FALSE, " +
                         "NgayTao TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, " +
                         "CapNhatLuc TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP" +
                         ")"
@@ -82,6 +94,10 @@ public class ChatDao {
                         ")"
                 ).executeUpdate();
 
+                em.createNativeQuery("ALTER TABLE PhienChat ADD COLUMN IF NOT EXISTS DaGuiNhacDoi BOOLEAN NOT NULL DEFAULT FALSE").executeUpdate();
+                em.createNativeQuery("ALTER TABLE HoaDon ADD COLUMN IF NOT EXISTS PhuongThucThanhToan VARCHAR(20) DEFAULT 'TienMat'").executeUpdate();
+                em.createNativeQuery("ALTER TABLE HoaDon ADD COLUMN IF NOT EXISTS TrangThaiThanhToan VARCHAR(30) DEFAULT 'ChuaThanhToan'").executeUpdate();
+
                 em.createNativeQuery("CREATE INDEX IF NOT EXISTS IX_PhienChat_CapNhatLuc ON PhienChat(CapNhatLuc DESC)").executeUpdate();
                 em.createNativeQuery("CREATE INDEX IF NOT EXISTS IX_PhienChat_TrangThai ON PhienChat(TrangThai)").executeUpdate();
                 em.createNativeQuery("CREATE INDEX IF NOT EXISTS IX_TinNhanChat_MaPhien_Id ON TinNhanChat(MaPhien, MaTinNhan ASC)").executeUpdate();
@@ -92,7 +108,7 @@ public class ChatDao {
                 if (tx != null && tx.isActive()) {
                     tx.rollback();
                 }
-                LOGGER.log(Level.WARNING, "Không thể tự khởi tạo schema chat (PhienChat/TinNhanChat).", e);
+                LOGGER.log(Level.WARNING, "Không thể tự khởi tạo schema chat/payment.", e);
             } finally {
                 if (em != null && em.isOpen()) {
                     em.close();
@@ -132,7 +148,7 @@ public class ChatDao {
         }
     }
 
-    public void updateSessionContext(String token, Integer maBan, String tenKhachHang, String soDienThoai) {
+    public void updateSessionContext(String token, Integer maBan, boolean clearTable, String tenKhachHang, String soDienThoai) {
         if (token == null || token.trim().isEmpty()) {
             return;
         }
@@ -141,22 +157,36 @@ public class ChatDao {
         EntityTransaction tx = em.getTransaction();
         try {
             tx.begin();
-            TableInfo tableInfo = resolveTableInfo(em, maBan);
+            TableInfo tableInfo = clearTable ? null : resolveTableInfo(em, maBan);
             Integer validBanId = tableInfo != null ? tableInfo.maBan : null;
             String cleanName = trimToNull(tenKhachHang, 100);
             String cleanPhone = trimToNull(soDienThoai, 15);
 
-            Query updateQ = em.createNativeQuery(
-                    "UPDATE PhienChat SET " +
-                    "MaBan = COALESCE(CAST(?1 AS INTEGER), MaBan), " +
-                    "TenKhachHang = COALESCE(CAST(?2 AS VARCHAR), TenKhachHang), " +
-                    "SoDienThoai = COALESCE(CAST(?3 AS VARCHAR), SoDienThoai) " +
-                    "WHERE MaTokenPhien = ?4"
-            );
-            updateQ.setParameter(1, validBanId);
-            updateQ.setParameter(2, cleanName);
-            updateQ.setParameter(3, cleanPhone);
-            updateQ.setParameter(4, token.trim());
+            Query updateQ;
+            if (clearTable) {
+                updateQ = em.createNativeQuery(
+                        "UPDATE PhienChat SET " +
+                        "MaBan = NULL, " +
+                        "TenKhachHang = COALESCE(CAST(?1 AS VARCHAR), TenKhachHang), " +
+                        "SoDienThoai = COALESCE(CAST(?2 AS VARCHAR), SoDienThoai) " +
+                        "WHERE MaTokenPhien = ?3"
+                );
+                updateQ.setParameter(1, cleanName);
+                updateQ.setParameter(2, cleanPhone);
+                updateQ.setParameter(3, token.trim());
+            } else {
+                updateQ = em.createNativeQuery(
+                        "UPDATE PhienChat SET " +
+                        "MaBan = COALESCE(CAST(?1 AS INTEGER), MaBan), " +
+                        "TenKhachHang = COALESCE(CAST(?2 AS VARCHAR), TenKhachHang), " +
+                        "SoDienThoai = COALESCE(CAST(?3 AS VARCHAR), SoDienThoai) " +
+                        "WHERE MaTokenPhien = ?4"
+                );
+                updateQ.setParameter(1, validBanId);
+                updateQ.setParameter(2, cleanName);
+                updateQ.setParameter(3, cleanPhone);
+                updateQ.setParameter(4, token.trim());
+            }
             updateQ.executeUpdate();
             tx.commit();
         } catch (Exception e) {
@@ -183,7 +213,7 @@ public class ChatDao {
             String preview = buildPreview(cleanDish, noiDung);
 
             Query findQ = em.createNativeQuery(
-                    "SELECT p.MaPhien, p.TenKhachHang, b.TenBan " +
+                    "SELECT p.MaPhien, p.TenKhachHang, b.TenBan, p.TrangThai " +
                     "FROM PhienChat p LEFT JOIN Ban b ON p.MaBan = b.MaBan " +
                     "WHERE p.MaTokenPhien = ?1"
             );
@@ -192,13 +222,15 @@ public class ChatDao {
             List<Object[]> existing = findQ.getResultList();
 
             int maPhien;
+            boolean shouldSendWelcomeAuto = false;
             String effectiveName = cleanName;
             String effectiveTableName = tableInfo != null ? tableInfo.tenBan : null;
 
             if (existing.isEmpty()) {
+                shouldSendWelcomeAuto = true;
                 Query insertSessionQ = em.createNativeQuery(
-                        "INSERT INTO PhienChat (MaTokenPhien, MaBan, TenKhachHang, SoDienThoai, TrangThai, TinNhanCuoi, ChuaDocNhanVien, ChuaDocKhach, NgayTao, CapNhatLuc) " +
-                        "VALUES (?1, CAST(?2 AS INTEGER), CAST(?3 AS VARCHAR), CAST(?4 AS VARCHAR), 'DangMo', ?5, 1, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) " +
+                        "INSERT INTO PhienChat (MaTokenPhien, MaBan, TenKhachHang, SoDienThoai, TrangThai, TinNhanCuoi, ChuaDocNhanVien, ChuaDocKhach, DaGuiNhacDoi, NgayTao, CapNhatLuc) " +
+                        "VALUES (?1, CAST(?2 AS INTEGER), CAST(?3 AS VARCHAR), CAST(?4 AS VARCHAR), 'DangMo', ?5, 1, 0, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) " +
                         "RETURNING MaPhien"
                 );
                 insertSessionQ.setParameter(1, token);
@@ -217,6 +249,10 @@ public class ChatDao {
                 if (effectiveTableName == null && row[2] != null) {
                     effectiveTableName = String.valueOf(row[2]);
                 }
+                String oldStatus = row[3] != null ? String.valueOf(row[3]) : "DangMo";
+                if ("DaDong".equalsIgnoreCase(oldStatus)) {
+                    shouldSendWelcomeAuto = true;
+                }
 
                 Query updateSessionQ = em.createNativeQuery(
                         "UPDATE PhienChat SET " +
@@ -226,6 +262,7 @@ public class ChatDao {
                         "TrangThai = 'DangMo', " +
                         "TinNhanCuoi = ?4, " +
                         "ChuaDocNhanVien = ChuaDocNhanVien + 1, " +
+                        "DaGuiNhacDoi = FALSE, " +
                         "CapNhatLuc = CURRENT_TIMESTAMP " +
                         "WHERE MaPhien = ?5"
                 );
@@ -243,7 +280,7 @@ public class ChatDao {
             } else if (effectiveTableName != null) {
                 senderLabel = "Khách " + effectiveTableName;
             } else {
-                senderLabel = "Khách hàng";
+                senderLabel = "Khách Online";
             }
             senderLabel = trimToNull(senderLabel, 100);
             if (senderLabel == null) senderLabel = "Khách hàng";
@@ -258,6 +295,14 @@ public class ChatDao {
             insertMsgQ.setParameter(3, cleanDish);
             insertMsgQ.setParameter(4, noiDung);
             Object[] msgRow = (Object[]) insertMsgQ.getSingleResult();
+
+            // Tin nhắn tự động tiếp nhận khi khách bắt đầu nhắn (hoặc mở lại cuộc trò chuyện)
+            if (shouldSendWelcomeAuto) {
+                em.createNativeQuery(
+                        "INSERT INTO TinNhanChat (MaPhien, NguoiGui, MaNguoiDung, TenNguoiGui, TenMonLienQuan, NoiDung, DaDoc, ThoiGianGui) " +
+                        "VALUES (?1, 'HETHONG', NULL, 'Trợ lý Quán (Tự động)', NULL, ?2, TRUE, CURRENT_TIMESTAMP)"
+                ).setParameter(1, maPhien).setParameter(2, AUTO_WELCOME_MSG).executeUpdate();
+            }
 
             tx.commit();
 
@@ -275,6 +320,68 @@ public class ChatDao {
             if (tx.isActive()) tx.rollback();
             LOGGER.log(Level.SEVERE, "Lỗi lưu tin nhắn từ khách hàng.", e);
             throw new RuntimeException("Không thể gửi tin nhắn.", e);
+        } finally {
+            em.close();
+        }
+    }
+
+    /**
+     * Tự động gửi tin nhắn trấn an nếu khách đã đợi > 15 giây mà nhân viên chưa phản hồi.
+     */
+    public void checkAndSendWaitAutoReply(int maPhien) {
+        ensureSchema();
+        EntityManager em = JpaUtils.getEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+
+            Query checkSessionQ = em.createNativeQuery(
+                    "SELECT DaGuiNhacDoi, ChuaDocNhanVien, TrangThai FROM PhienChat WHERE MaPhien = ?1"
+            );
+            checkSessionQ.setParameter(1, maPhien);
+            @SuppressWarnings("unchecked")
+            List<Object[]> sessionRows = checkSessionQ.getResultList();
+            if (sessionRows.isEmpty()) {
+                tx.commit();
+                return;
+            }
+            Object[] sRow = sessionRows.get(0);
+            boolean alreadySent = sRow[0] instanceof Boolean && (Boolean) sRow[0];
+            int unreadStaff = sRow[1] != null ? ((Number) sRow[1]).intValue() : 0;
+            String status = sRow[2] != null ? String.valueOf(sRow[2]) : "DangMo";
+            if (alreadySent || unreadStaff <= 0 || "DaDong".equalsIgnoreCase(status)) {
+                tx.commit();
+                return;
+            }
+
+            // Kiểm tra tin nhắn KHACH gần nhất có quá 15 giây chưa và sau đó đã có NHANVIEN trả lời chưa
+            Query waitCheckQ = em.createNativeQuery(
+                    "SELECT COUNT(*) FROM TinNhanChat m " +
+                    "WHERE m.MaPhien = ?1 AND m.NguoiGui = 'KHACH' " +
+                    "AND m.ThoiGianGui <= (CURRENT_TIMESTAMP - INTERVAL '15 seconds') " +
+                    "AND NOT EXISTS (" +
+                    "  SELECT 1 FROM TinNhanChat r WHERE r.MaPhien = ?1 AND r.NguoiGui = 'NHANVIEN' AND r.MaTinNhan > m.MaTinNhan" +
+                    ")"
+            );
+            waitCheckQ.setParameter(1, maPhien);
+            Object countObj = waitCheckQ.getSingleResult();
+            long waitingCount = countObj != null ? ((Number) countObj).longValue() : 0L;
+
+            if (waitingCount > 0L) {
+                em.createNativeQuery(
+                        "INSERT INTO TinNhanChat (MaPhien, NguoiGui, MaNguoiDung, TenNguoiGui, TenMonLienQuan, NoiDung, DaDoc, ThoiGianGui) " +
+                        "VALUES (?1, 'HETHONG', NULL, 'Trợ lý Quán (Tự động)', NULL, ?2, FALSE, CURRENT_TIMESTAMP)"
+                ).setParameter(1, maPhien).setParameter(2, AUTO_WAIT_MSG).executeUpdate();
+
+                em.createNativeQuery(
+                        "UPDATE PhienChat SET DaGuiNhacDoi = TRUE, ChuaDocKhach = ChuaDocKhach + 1 WHERE MaPhien = ?1"
+                ).setParameter(1, maPhien).executeUpdate();
+            }
+
+            tx.commit();
+        } catch (Exception e) {
+            if (tx.isActive()) tx.rollback();
+            LOGGER.log(Level.WARNING, "Lỗi kiểm tra tin nhắn tự động khi khách đợi.", e);
         } finally {
             em.close();
         }
@@ -319,6 +426,7 @@ public class ChatDao {
                     "TinNhanCuoi = ?2, " +
                     "ChuaDocKhach = ChuaDocKhach + 1, " +
                     "ChuaDocNhanVien = 0, " +
+                    "DaGuiNhacDoi = FALSE, " +
                     "TrangThai = 'DangMo', " +
                     "CapNhatLuc = CURRENT_TIMESTAMP " +
                     "WHERE MaPhien = ?3"
@@ -396,7 +504,7 @@ public class ChatDao {
         EntityTransaction tx = em.getTransaction();
         try {
             tx.begin();
-            em.createNativeQuery("UPDATE TinNhanChat SET DaDoc = TRUE WHERE MaPhien = ?1 AND NguoiGui = 'NHANVIEN' AND DaDoc = FALSE")
+            em.createNativeQuery("UPDATE TinNhanChat SET DaDoc = TRUE WHERE MaPhien = ?1 AND NguoiGui IN ('NHANVIEN', 'HETHONG') AND DaDoc = FALSE")
                     .setParameter(1, maPhien).executeUpdate();
             em.createNativeQuery("UPDATE PhienChat SET ChuaDocKhach = 0 WHERE MaPhien = ?1 AND ChuaDocKhach > 0")
                     .setParameter(1, maPhien).executeUpdate();
@@ -431,7 +539,7 @@ public class ChatDao {
         }
     }
 
-    public List<ChatSession> listSessionsForStaff(String statusFilter, String keyword, int limit) {
+    public List<ChatSession> listSessionsForStaff(String statusFilter, String channelFilter, String keyword, int limit) {
         ensureSchema();
         EntityManager em = JpaUtils.getEntityManager();
         try {
@@ -441,6 +549,14 @@ public class ChatDao {
             boolean filterStatus = "DangMo".equalsIgnoreCase(statusFilter) || "DaDong".equalsIgnoreCase(statusFilter);
             String normalizedStatus = "DaDong".equalsIgnoreCase(statusFilter) ? "DaDong" : "DangMo";
             boolean hasKeyword = keyword != null && !keyword.trim().isEmpty();
+
+            if ("TaiBan".equalsIgnoreCase(channelFilter)) {
+                sql.append("AND p.MaBan IS NOT NULL ");
+            } else if ("Online".equalsIgnoreCase(channelFilter)) {
+                sql.append("AND p.MaBan IS NULL ");
+            } else if ("Unread".equalsIgnoreCase(channelFilter)) {
+                sql.append("AND p.ChuaDocNhanVien > 0 ");
+            }
 
             int paramIdx = 1;
             if (filterStatus) {
@@ -595,8 +711,12 @@ public class ChatDao {
         s.setTinNhanCuoi(row[9] != null ? String.valueOf(row[9]) : "");
         s.setChuaDocNhanVien(row[10] != null ? ((Number) row[10]).intValue() : 0);
         s.setChuaDocKhach(row[11] != null ? ((Number) row[11]).intValue() : 0);
-        s.setNgayTao(toDate(row[12]));
-        s.setCapNhatLuc(toDate(row[13]));
+        s.setDaGuiNhacDoi(row[12] instanceof Boolean && (Boolean) row[12]);
+        s.setKhachCu(row[13] instanceof Boolean && (Boolean) row[13]);
+        s.setSoDonCu(row[14] != null ? ((Number) row[14]).intValue() : 0);
+        s.setDiemTichLuy(row[15] != null ? ((Number) row[15]).intValue() : 0);
+        s.setNgayTao(toDate(row[16]));
+        s.setCapNhatLuc(toDate(row[17]));
         return s;
     }
 

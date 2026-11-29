@@ -21,6 +21,10 @@ public class ChatSession implements Serializable {
     private String tinNhanCuoi;
     private int chuaDocNhanVien;
     private int chuaDocKhach;
+    private boolean daGuiNhacDoi;
+    private boolean khachCu;
+    private int soDonCu;
+    private int diemTichLuy;
     private Date ngayTao;
     private Date capNhatLuc;
 
@@ -120,6 +124,38 @@ public class ChatSession implements Serializable {
         this.chuaDocKhach = chuaDocKhach;
     }
 
+    public boolean isDaGuiNhacDoi() {
+        return daGuiNhacDoi;
+    }
+
+    public void setDaGuiNhacDoi(boolean daGuiNhacDoi) {
+        this.daGuiNhacDoi = daGuiNhacDoi;
+    }
+
+    public boolean isKhachCu() {
+        return khachCu;
+    }
+
+    public void setKhachCu(boolean khachCu) {
+        this.khachCu = khachCu;
+    }
+
+    public int getSoDonCu() {
+        return soDonCu;
+    }
+
+    public void setSoDonCu(int soDonCu) {
+        this.soDonCu = soDonCu;
+    }
+
+    public int getDiemTichLuy() {
+        return diemTichLuy;
+    }
+
+    public void setDiemTichLuy(int diemTichLuy) {
+        this.diemTichLuy = diemTichLuy;
+    }
+
     public Date getNgayTao() {
         return ngayTao;
     }
@@ -136,8 +172,12 @@ public class ChatSession implements Serializable {
         this.capNhatLuc = capNhatLuc;
     }
 
+    public String getChannelType() {
+        return (maBan != null && maBan > 0) ? "TaiBan" : "Online";
+    }
+
     /**
-     * Nhãn hiển thị gọn cho nhân viên (VD: "Nguyễn Thị Mai • Bàn 5" hoặc "Khách Online").
+     * Nhãn hiển thị gọn cho nhân viên (VD: "Nguyễn Thị Mai (Bàn 5)" hoặc "Khách Online").
      */
     public String getDisplayLabel() {
         boolean hasName = tenKhachHang != null && !tenKhachHang.trim().isEmpty();

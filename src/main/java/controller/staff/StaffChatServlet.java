@@ -44,8 +44,9 @@ public class StaffChatServlet extends HttpServlet {
             response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
 
             String status = request.getParameter("status");
+            String channel = request.getParameter("channel");
             String keyword = request.getParameter("q");
-            List<ChatSession> sessions = chatDao.listSessionsForStaff(status, keyword, 60);
+            List<ChatSession> sessions = chatDao.listSessionsForStaff(status, channel, keyword, 60);
             int totalUnread = chatDao.countTotalUnreadForStaff();
             int openCount = chatDao.countOpenSessions();
 

@@ -290,6 +290,75 @@
             color: #ffffff;
             transform: scale(1.04);
         }
+        .btn-ask-drink:hover {
+            background: var(--primary-color);
+            color: #ffffff;
+            transform: scale(1.04);
+        }
+        /* Sơ đồ chọn chỗ ngồi trực quan */
+        .seat-map-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .seat-card {
+            border: 1.5px solid var(--border-color);
+            background-color: #ffffff;
+            border-radius: 12px;
+            padding: 9px 10px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .seat-card:hover:not(:disabled) {
+            border-color: var(--primary-color);
+            background-color: #f4f9f6;
+        }
+        .seat-card.is-selected {
+            border-color: var(--primary-color);
+            background-color: var(--primary-color);
+            color: #ffffff !important;
+            box-shadow: 0 4px 12px rgba(24, 53, 41, 0.22);
+        }
+        .seat-card.is-selected .seat-status-label {
+            color: #f6efe2 !important;
+        }
+        .seat-card.is-occupied {
+            border-color: rgba(194, 155, 98, 0.6);
+            background-color: #fffbf4;
+        }
+        .seat-card:disabled {
+            opacity: 0.52;
+            background-color: #f1ede6;
+            cursor: not-allowed;
+        }
+        .seat-status-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+        /* Thẻ chọn phương thức thanh toán */
+        .payment-option-card {
+            border: 1.5px solid var(--border-color);
+            background-color: #ffffff;
+            border-radius: 12px;
+            padding: 11px 13px;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .payment-option-card:hover {
+            border-color: rgba(24, 53, 41, 0.45);
+        }
+        .payment-option-card.is-selected {
+            border-color: var(--primary-color);
+            background-color: #edf5f0;
+            box-shadow: 0 3px 10px rgba(24, 53, 41, 0.10);
+        }
     </style>
 </head>
 <body>
@@ -581,12 +650,17 @@
                             </select>
                         </div>
 
-                        <!-- Khối chọn số bàn hiện tại (Chỉ hiển thị khi chọn Tại quán) -->
+                        <!-- Khối chọn chỗ ngồi / số bàn trực quan (Chỉ hiển thị khi chọn Tại quán) -->
                         <div class="mb-3" id="tableSelectionContainer">
-                            <label for="tableId" class="form-label text-muted small fw-bold">
-                                <i class="bi bi-grid-3x3-gap-fill me-1" style="color: var(--accent-color);"></i>Số bàn hiện tại đang sử dụng <span class="text-danger">*</span>
-                            </label>
-                            
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label text-muted small fw-bold mb-0">
+                                    <i class="bi bi-grid-3x3-gap-fill me-1" style="color: var(--accent-color);"></i>Chọn chỗ ngồi / Số bàn <span class="text-danger">*</span>
+                                </label>
+                                <span id="selectedSeatSummary" class="badge rounded-pill" style="background-color: var(--qr-green-bg); color: var(--primary-color); border: 1px solid var(--qr-green-border);">
+                                    Chưa chọn bàn
+                                </span>
+                            </div>
+
                             <c:set var="targetIdStr" value="${scannedTable.maBan}" />
                             <c:if test="${empty targetIdStr}"><c:set var="targetIdStr" value="${sessionScope.sessionTableId}" /></c:if>
                             <c:if test="${empty targetIdStr}"><c:set var="targetIdStr" value="${param.tableId}" /></c:if>
@@ -596,31 +670,58 @@
                             <c:set var="targetTenBan" value="${scannedTable.tenBan}" />
                             <c:if test="${empty targetTenBan}"><c:set var="targetTenBan" value="${sessionScope.sessionTableName}" /></c:if>
 
-                            <c:choose>
-                                <c:when test="${not empty targetTenBan && not empty targetIdStr}">
-                                    <div class="qr-table-box p-3 mb-0 small d-flex align-items-center gap-2">
+                            <input type="hidden" id="tableId" name="tableId" value="${targetIdStr}" data-table-name="${targetTenBan}">
+
+                            <c:if test="${not empty targetTenBan && not empty targetIdStr}">
+                                <div id="qrDetectedTableBox" class="qr-table-box p-3 mb-2 small d-flex align-items-center justify-content-between gap-2">
+                                    <div class="d-flex align-items-center gap-2 min-w-0">
                                         <i class="bi bi-qr-code-scan fs-4 flex-shrink-0" style="color: var(--primary-color);"></i>
-                                        <div>
-                                            <strong>Đang phục vụ: ${targetTenBan} (Tự nhận qua QR)</strong>
-                                            <small class="d-block text-muted" style="font-size: 0.74rem;">Tự động chuyển Mang đi nếu link không có mã bàn</small>
+                                        <div class="min-w-0">
+                                            <strong class="d-block text-truncate">Đang ngồi: <span id="qrCurrentTableText">${targetTenBan}</span> (Quét QR)</strong>
+                                            <small class="d-block text-muted" style="font-size: 0.74rem;">Bạn có thể đổi sang bàn khác nếu chuyển chỗ</small>
                                         </div>
                                     </div>
-                                    <input type="hidden" id="tableId" name="tableId" value="${targetIdStr}">
-                                </c:when>
-                                <c:otherwise>
-                                    <select class="form-select glass-input w-100 fw-bold" id="tableId" name="tableId" required>
-                                        <option value="" disabled selected>-- Chọn số bàn quý khách đang ngồi --</option>
-                                        <c:forEach var="t" items="${tables}">
-                                            <option value="${t.maBan}">
-                                                ${t.tenBan}
-                                            </option>
-                                        </c:forEach>
-                                    </select>
-                                    <small class="text-muted d-block mt-1" style="font-size: 0.78rem;">
-                                        <i class="bi bi-info-circle me-1"></i>Vui lòng chọn đúng số bàn quý khách đang ngồi để nhân viên phục vụ tận nơi.
-                                    </small>
-                                </c:otherwise>
-                            </c:choose>
+                                    <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2 py-1 flex-shrink-0 fw-semibold" style="font-size: 0.74rem;" onclick="toggleSeatPickerPanel()">
+                                        Đổi chỗ
+                                    </button>
+                                </div>
+                            </c:if>
+
+                            <div id="seatPickerPanel" style="${(not empty targetTenBan && not empty targetIdStr) ? 'display:none;' : ''}">
+                                <div class="d-flex flex-wrap gap-2 mb-2 small text-muted" style="font-size: 0.74rem;">
+                                    <span><i class="bi bi-circle-fill text-success me-1"></i>Trống</span>
+                                    <span><i class="bi bi-circle-fill text-warning me-1"></i>Đang có khách</span>
+                                    <span><i class="bi bi-circle-fill text-secondary me-1"></i>Đặt trước / Bảo trì</span>
+                                </div>
+                                <div class="seat-map-grid" id="seatMapGrid">
+                                    <c:forEach var="t" items="${tables}">
+                                        <c:set var="isBlockedSeat" value="${t.trangThai == 'BaoTri' || t.trangThai == 'DatTruoc'}" />
+                                        <c:set var="isSelectedSeat" value="${not empty targetIdStr && (('' += targetIdStr) eq ('' += t.maBan))}" />
+                                        <button type="button"
+                                                class="seat-card ${isSelectedSeat ? 'is-selected' : ''} ${t.trangThai == 'CoKhach' ? 'is-occupied' : ''}"
+                                                data-table-id="${t.maBan}"
+                                                data-table-name="<c:out value='${t.tenBan}' escapeXml='true'/>"
+                                                onclick="selectSeatCard(this)"
+                                                ${isBlockedSeat && !isSelectedSeat ? 'disabled' : ''}>
+                                            <span class="fw-bold d-flex align-items-center justify-content-between w-100" style="font-size: 0.88rem;">
+                                                <span><i class="bi bi-cup-hot me-1"></i>${t.tenBan}</span>
+                                                <c:if test="${isSelectedSeat}"><i class="bi bi-check-circle-fill"></i></c:if>
+                                            </span>
+                                            <span class="seat-status-label ${t.trangThai == 'Trong' ? 'text-success' : (t.trangThai == 'CoKhach' ? 'text-warning-emphasis' : 'text-muted')}">
+                                                <c:choose>
+                                                    <c:when test="${t.trangThai == 'Trong'}">Bàn trống</c:when>
+                                                    <c:when test="${t.trangThai == 'CoKhach'}">Đang có khách</c:when>
+                                                    <c:when test="${t.trangThai == 'DatTruoc'}">Đã đặt trước</c:when>
+                                                    <c:otherwise>Đang bảo trì</c:otherwise>
+                                                </c:choose>
+                                            </span>
+                                        </button>
+                                    </c:forEach>
+                                </div>
+                                <small class="text-muted d-block mt-2" style="font-size: 0.76rem;">
+                                    <i class="bi bi-info-circle me-1"></i>Chọn đúng chỗ ngồi để nhân viên mang nước ra tận bàn.
+                                </small>
+                            </div>
                         </div>
 
                         <!-- Ghi chú món nước -->
@@ -629,12 +730,47 @@
                             <textarea class="form-control glass-input w-100" id="note" name="note" rows="2" placeholder="Ví dụ: Ít đá, ít ngọt..."></textarea>
                         </div>
 
+                        <!-- Lựa chọn phương thức thanh toán -->
+                        <div class="mb-3" id="paymentMethodSection">
+                            <label class="form-label text-muted small fw-bold mb-2">
+                                <i class="bi bi-wallet2 me-1" style="color: var(--accent-color);"></i>Phương thức thanh toán <span class="text-danger">*</span>
+                            </label>
+                            <input type="hidden" id="paymentMethodInput" name="paymentMethod" value="TienMat">
+                            <input type="hidden" id="onlinePaymentTokenInput" name="onlinePaymentToken" value="">
+
+                            <div class="d-grid gap-2">
+                                <label class="payment-option-card is-selected" id="payCardCash" onclick="selectPaymentMethod('TienMat')">
+                                    <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="paymentMethodRadio" value="TienMat" checked>
+                                    <div>
+                                        <div class="fw-bold small" style="color: var(--card-text);">
+                                            <i class="bi bi-cash-coin me-1 text-success"></i>Thanh toán tiền mặt
+                                        </div>
+                                        <small class="text-muted d-block" style="font-size: 0.76rem;">
+                                            Gửi đơn ngay — nhân viên sẽ ra thu tiền mặt khi đem nước tới cho bạn.
+                                        </small>
+                                    </div>
+                                </label>
+
+                                <label class="payment-option-card" id="payCardOnline" onclick="selectPaymentMethod('Online')">
+                                    <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="paymentMethodRadio" value="Online">
+                                    <div>
+                                        <div class="fw-bold small" style="color: var(--card-text);">
+                                            <i class="bi bi-qr-code me-1 text-primary"></i>Thanh toán Online (QR / Chuyển khoản)
+                                        </div>
+                                        <small class="text-muted d-block" style="font-size: 0.76rem;">
+                                            Thanh toán trước qua QR ngân hàng rồi đơn hàng mới được gửi vào bếp.
+                                        </small>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
                         <!-- Nơi chứa các input ẩn chứa giỏ hàng gửi lên server -->
                         <div id="hiddenCartInputs"></div>
 
                         <!-- Nút Đặt món -->
                         <button type="button" id="submitOrderBtn" onclick="submitOrder()" class="btn btn-coffee w-100 py-3 fs-6 mt-2">
-                            <i class="bi bi-check2-circle me-2"></i> Đặt món ngay
+                            <i class="bi bi-check2-circle me-2"></i> Đặt món (Thu tiền khi đem nước)
                         </button>
                     </form>
                 </div>
@@ -941,6 +1077,7 @@
             if (phoneInput) {
                 phoneInput.value = phone || "";
                 checkCustomerPoints(phone || "");
+                document.dispatchEvent(new CustomEvent("coffeeSeatChanged"));
             }
             if (nameSuggestionsEl) {
                 nameSuggestionsEl.style.display = "none";
@@ -952,30 +1089,106 @@
             }
         }
 
-        // Bật/Tắt ô chọn Số bàn hiện tại tùy theo Hình thức phục vụ (Tại quán hay Mang về)
+        function updateSelectedSeatUI() {
+            const tableInput = document.getElementById("tableId");
+            const summaryEl = document.getElementById("selectedSeatSummary");
+            const qrTextEl = document.getElementById("qrCurrentTableText");
+            const val = tableInput ? tableInput.value : "";
+            const name = tableInput ? (tableInput.getAttribute("data-table-name") || "") : "";
+
+            if (summaryEl) {
+                if (val && name) {
+                    summaryEl.textContent = "Đã chọn: " + name;
+                } else if (val) {
+                    summaryEl.textContent = "Đã chọn bàn #" + val;
+                } else {
+                    summaryEl.textContent = "Chưa chọn bàn";
+                }
+            }
+            if (qrTextEl && name) {
+                qrTextEl.textContent = name;
+            }
+            document.querySelectorAll("#seatMapGrid .seat-card").forEach(card => {
+                const isSelected = val && card.getAttribute("data-table-id") === String(val);
+                card.classList.toggle("is-selected", Boolean(isSelected));
+            });
+        }
+
+        function selectSeatCard(btn) {
+            if (!btn || btn.disabled) return;
+            const newTableId = btn.getAttribute("data-table-id") || "";
+            const newTableName = btn.getAttribute("data-table-name") || "";
+            const tableInput = document.getElementById("tableId");
+            if (!tableInput) return;
+
+            const prevTableId = sessionStorage.getItem("coffee_cart_table_id") || "";
+            if (newTableId && prevTableId && newTableId !== prevTableId && cart.length > 0) {
+                // Nếu khách chỉ đang đổi chỗ ngồi trước khi đặt, giữ giỏ hàng và cập nhật bàn mới
+                sessionStorage.setItem("coffee_cart_table_id", newTableId);
+            } else if (newTableId) {
+                sessionStorage.setItem("coffee_cart_table_id", newTableId);
+            }
+
+            tableInput.value = newTableId;
+            tableInput.setAttribute("data-table-name", newTableName);
+            updateSelectedSeatUI();
+            document.dispatchEvent(new CustomEvent("coffeeSeatChanged", { detail: { tableId: newTableId, tableName: newTableName } }));
+        }
+
+        function toggleSeatPickerPanel() {
+            const panel = document.getElementById("seatPickerPanel");
+            if (!panel) return;
+            panel.style.display = (panel.style.display === "none") ? "block" : "none";
+        }
+
+        // Bật/Tắt chọn chỗ ngồi tùy theo Hình thức phục vụ (Tại quán hay Mang về)
         function toggleTableSelection() {
             const orderTypeSelect = document.getElementById("orderType");
             const tableContainer = document.getElementById("tableSelectionContainer");
-            const tableSelect = document.getElementById("tableId");
+            const tableInput = document.getElementById("tableId");
             const autoDetectedTableId = "${targetIdStr}";
+            const autoDetectedTableName = "${targetTenBan}";
 
             if (orderTypeSelect && tableContainer) {
                 if (orderTypeSelect.value === "TaiCho") {
                     tableContainer.style.display = "block";
-                    if (tableSelect) {
-                        if (tableSelect.tagName === "SELECT") tableSelect.required = true;
-                        if (!tableSelect.value && autoDetectedTableId) {
-                            tableSelect.value = autoDetectedTableId;
-                        }
+                    if (tableInput && !tableInput.value && autoDetectedTableId) {
+                        tableInput.value = autoDetectedTableId;
+                        if (autoDetectedTableName) tableInput.setAttribute("data-table-name", autoDetectedTableName);
                     }
+                    updateSelectedSeatUI();
                 } else {
                     tableContainer.style.display = "none";
-                    if (tableSelect) {
-                        if (tableSelect.tagName === "SELECT") {
-                            tableSelect.required = false;
-                            tableSelect.value = "";
-                        }
-                    }
+                }
+            }
+            document.dispatchEvent(new CustomEvent("coffeeSeatChanged"));
+        }
+
+        function selectPaymentMethod(method) {
+            const normalized = (method === "Online") ? "Online" : "TienMat";
+            const methodInput = document.getElementById("paymentMethodInput");
+            const tokenInput = document.getElementById("onlinePaymentTokenInput");
+            const cashCard = document.getElementById("payCardCash");
+            const onlineCard = document.getElementById("payCardOnline");
+            const submitBtn = document.getElementById("submitOrderBtn");
+
+            if (methodInput) methodInput.value = normalized;
+            if (normalized === "TienMat" && tokenInput) tokenInput.value = "";
+            if (cashCard) {
+                cashCard.classList.toggle("is-selected", normalized === "TienMat");
+                const r = cashCard.querySelector("input[type='radio']");
+                if (r) r.checked = (normalized === "TienMat");
+            }
+            if (onlineCard) {
+                onlineCard.classList.toggle("is-selected", normalized === "Online");
+                const r = onlineCard.querySelector("input[type='radio']");
+                if (r) r.checked = (normalized === "Online");
+            }
+            if (submitBtn) {
+                if (normalized === "Online") {
+                    submitBtn.innerHTML = '<i class="bi bi-qr-code-scan me-2"></i> Thanh toán Online &amp; Gửi đơn';
+                } else {
+                    submitBtn.innerHTML = '<i class="bi bi-check2-circle me-2"></i> Đặt món (Thu tiền khi đem nước)';
                 }
             }
         }
@@ -1640,7 +1853,8 @@
             if (orderTypeElem && orderTypeElem.value === "TaiCho") {
                 if (!tableElem || !tableElem.value || tableElem.value.trim() === "" || tableElem.value === "null") {
                     alert("Vui lòng chọn số bàn quý khách đang ngồi!");
-                    if (tableElem) tableElem.focus();
+                    const tableBox = document.getElementById("tableSelectionContainer");
+                    if (tableBox) tableBox.scrollIntoView({ behavior: "smooth", block: "center" });
                     return false;
                 }
             }
@@ -1651,23 +1865,26 @@
             return isValid;
         }
 
-        // Gửi biểu mẫu đặt món lên Server
-        function submitOrder() {
-            if (cart.length === 0) {
-                alert("Giỏ hàng của bạn đang trống!");
-                return;
+        function calculateFinalOrderTotal() {
+            let totalPrice = 0;
+            cart.forEach(item => { totalPrice += item.price * item.quantity; });
+            const usePointsInput = document.getElementById("usePointsInput");
+            let effectivePts = 0;
+            if (usePointsInput && currentCustomerPoints >= 50) {
+                let rawPts = parseInt(usePointsInput.value) || 0;
+                if (rawPts >= 50) {
+                    rawPts = Math.min(rawPts, currentCustomerPoints, 200);
+                    effectivePts = Math.floor(rawPts / 50) * 50;
+                }
             }
+            const discountPercent = (effectivePts / 50.0) * 7.0;
+            const discountAmount = Math.round(totalPrice * (discountPercent / 100.0));
+            return Math.max(0, totalPrice - discountAmount);
+        }
 
-            if (!validateCheckoutForm()) {
-                alert("Vui lòng nhập đầy đủ và chính xác thông tin đặt hàng!");
-                return;
-            }
-
-            const form = document.getElementById("orderCheckoutForm");
+        function prepareHiddenCartInputs() {
             const hiddenContainer = document.getElementById("hiddenCartInputs");
-            hiddenContainer.innerHTML = ''; // Xóa sạch dữ liệu cũ
-
-            // Chèn các input ẩn
+            hiddenContainer.innerHTML = '';
             cart.forEach(item => {
                 const idInput = document.createElement("input");
                 idInput.type = "hidden";
@@ -1682,19 +1899,135 @@
                 hiddenContainer.appendChild(idInput);
                 hiddenContainer.appendChild(qtyInput);
             });
+        }
 
-            // Vô hiệu hóa nút để tránh click trùng lặp (Double click prevention)
+        function finalizeAndSubmitOrderForm() {
+            const form = document.getElementById("orderCheckoutForm");
+            prepareHiddenCartInputs();
+
             const submitBtn = document.getElementById("submitOrderBtn");
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Đang gửi đặt món...';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Đang gửi đặt món...';
+            }
 
-            // Xóa sạch giỏ hàng trong cả sessionStorage và localStorage sau khi submit thành công
             sessionStorage.removeItem("coffee_cart");
             sessionStorage.removeItem("coffee_cart_table_id");
             localStorage.removeItem("coffee_cart");
             localStorage.removeItem("coffee_cart_table_id");
 
             form.submit();
+        }
+
+        let currentOnlineTxCode = "";
+
+        function openOnlinePaymentModal() {
+            const finalTotal = calculateFinalOrderTotal();
+            currentOnlineTxCode = "COW" + String(Date.now()).slice(-6);
+
+            const amountEl = document.getElementById("onlineModalAmount");
+            const txEl = document.getElementById("onlineModalTxCode");
+            const qrImg = document.getElementById("onlineModalQrImg");
+            const qrFallback = document.getElementById("onlineModalQrFallback");
+            const errBox = document.getElementById("onlinePaymentErrorBox");
+
+            if (amountEl) amountEl.textContent = formatMoney(finalTotal);
+            if (txEl) txEl.textContent = currentOnlineTxCode;
+            if (errBox) { errBox.style.display = "none"; errBox.textContent = ""; }
+            if (qrFallback) qrFallback.style.display = "none";
+            if (qrImg) {
+                qrImg.style.display = "block";
+                qrImg.src = "https://img.vietqr.io/image/MB-0381234567-compact2.png?amount=" + Math.round(finalTotal)
+                    + "&addInfo=" + encodeURIComponent(currentOnlineTxCode)
+                    + "&accountName=" + encodeURIComponent("THE COW COFFEE");
+            }
+
+            const modalEl = document.getElementById("onlinePaymentModal");
+            if (modalEl) {
+                const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                modal.show();
+            }
+        }
+
+        function confirmOnlinePaymentAndSubmit() {
+            const confirmBtn = document.getElementById("btnConfirmOnlinePay");
+            const errBox = document.getElementById("onlinePaymentErrorBox");
+            const finalTotal = calculateFinalOrderTotal();
+
+            if (confirmBtn) {
+                confirmBtn.disabled = true;
+                confirmBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang xác nhận...';
+            }
+            if (errBox) { errBox.style.display = "none"; errBox.textContent = ""; }
+
+            const body = new URLSearchParams();
+            body.set("amount", String(finalTotal));
+            body.set("transactionCode", currentOnlineTxCode);
+
+            fetch("${pageContext.request.contextPath}/verify-online-payment", {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+                body: body.toString()
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data && data.success && data.paymentToken) {
+                        const tokenInput = document.getElementById("onlinePaymentTokenInput");
+                        if (tokenInput) tokenInput.value = data.paymentToken;
+                        const modalEl = document.getElementById("onlinePaymentModal");
+                        if (modalEl) {
+                            const inst = bootstrap.Modal.getInstance(modalEl);
+                            if (inst) inst.hide();
+                        }
+                        finalizeAndSubmitOrderForm();
+                    } else {
+                        if (errBox) {
+                            errBox.textContent = (data && data.error) ? data.error : "Chưa thể xác thực thanh toán Online.";
+                            errBox.style.display = "block";
+                        }
+                    }
+                })
+                .catch(() => {
+                    if (errBox) {
+                        errBox.textContent = "Lỗi kết nối mạng khi xác thực thanh toán.";
+                        errBox.style.display = "block";
+                    }
+                })
+                .finally(() => {
+                    if (confirmBtn) {
+                        confirmBtn.disabled = false;
+                        confirmBtn.innerHTML = '<i class="bi bi-check2-circle me-1"></i> Tôi đã thanh toán &amp; Gửi đơn';
+                    }
+                });
+        }
+
+        function copyOnlinePayField(elId) {
+            const el = document.getElementById(elId);
+            if (!el || !navigator.clipboard) return;
+            navigator.clipboard.writeText(el.textContent.trim()).catch(() => {});
+        }
+
+        // Gửi biểu mẫu đặt món lên Server (Kiểm tra phương thức thanh toán)
+        function submitOrder() {
+            if (cart.length === 0) {
+                alert("Giỏ hàng của bạn đang trống!");
+                return;
+            }
+
+            if (!validateCheckoutForm()) {
+                alert("Vui lòng nhập đầy đủ thông tin và chọn chỗ ngồi!");
+                return;
+            }
+
+            const paymentMethodInput = document.getElementById("paymentMethodInput");
+            const paymentMethod = paymentMethodInput ? paymentMethodInput.value : "TienMat";
+
+            if (paymentMethod === "Online") {
+                openOnlinePaymentModal();
+                return;
+            }
+
+            finalizeAndSubmitOrderForm();
         }
     </script>
 
@@ -1887,6 +2220,79 @@
             </div>
         </div>
     </div>
+    <!-- Modal Thanh Toán Online (Bắt buộc hoàn tất trước khi gửi đơn) -->
+    <div class="modal fade" id="onlinePaymentModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content shadow-lg" style="border-radius: 18px; overflow: hidden; border: 1px solid var(--border-color);">
+                <div class="modal-header border-0 py-3" style="background-color: var(--primary-color);">
+                    <h5 class="modal-title fw-bold text-white d-flex align-items-center">
+                        <i class="bi bi-qr-code-scan fs-4 me-2" style="color: var(--accent-color);"></i>
+                        Thanh Toán Online Trước Khi Gửi Đơn
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body p-4 bg-white">
+                    <div class="alert alert-warning border-0 py-2 px-3 small mb-3 rounded-3" style="background-color: var(--warm-sand); color: var(--card-text);">
+                        <i class="bi bi-shield-lock-fill me-1" style="color: var(--accent-color);"></i>
+                        Với hình thức <strong>Thanh toán Online</strong>, đơn hàng chỉ được chuyển vào bếp sau khi bạn hoàn tất thanh toán bên dưới.
+                    </div>
+
+                    <div class="text-center mb-3">
+                        <div class="d-inline-block p-2 rounded-4 border bg-white shadow-sm mb-2">
+                            <img id="onlineModalQrImg"
+                                 src=""
+                                 alt="QR Thanh toán"
+                                 style="width: 190px; height: 190px; object-fit: contain;"
+                                 onerror="this.style.display='none'; document.getElementById('onlineModalQrFallback').style.display='flex';">
+                            <div id="onlineModalQrFallback"
+                                 class="align-items-center justify-content-center flex-column text-muted"
+                                 style="display: none; width: 190px; height: 190px; background: #f8f6f2; border-radius: 12px;">
+                                <i class="bi bi-qr-code fs-1 mb-1" style="color: var(--primary-color);"></i>
+                                <small class="px-2">Chuyển khoản theo thông tin bên dưới</small>
+                            </div>
+                        </div>
+                        <div class="small text-muted">Quét mã VietQR bằng ứng dụng Ngân hàng / Ví điện tử</div>
+                    </div>
+
+                    <div class="p-3 rounded-3 sand-summary-box mb-3 small">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted">Số tiền cần thanh toán:</span>
+                            <strong class="fs-5 cow-price" id="onlineModalAmount">0đ</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted">Ngân hàng / Chủ TK:</span>
+                            <strong style="color: var(--card-text);">MB Bank • THE COW COFFEE</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted">Số tài khoản:</span>
+                            <span class="d-flex align-items-center gap-2">
+                                <strong id="onlineModalBankAcc">0381234567</strong>
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill" onclick="copyOnlinePayField('onlineModalBankAcc')">Copy</button>
+                            </span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Nội dung CK:</span>
+                            <span class="d-flex align-items-center gap-2">
+                                <strong class="text-danger" id="onlineModalTxCode">COW000000</strong>
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill" onclick="copyOnlinePayField('onlineModalTxCode')">Copy</button>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div id="onlinePaymentErrorBox" class="alert alert-danger py-2 px-3 small mb-0" style="display: none;"></div>
+                </div>
+                <div class="modal-footer border-0 p-3 d-flex gap-2 justify-content-between" style="background-color: var(--bg-color);">
+                    <button type="button" class="btn btn-outline-secondary fw-semibold px-3 py-2 rounded-pill bg-white" data-bs-dismiss="modal" onclick="selectPaymentMethod('TienMat')">
+                        Đổi sang tiền mặt
+                    </button>
+                    <button type="button" id="btnConfirmOnlinePay" class="btn btn-coffee px-4 py-2 rounded-pill shadow-sm" onclick="confirmOnlinePaymentAndSubmit()">
+                        <i class="bi bi-check2-circle me-1"></i> Tôi đã thanh toán &amp; Gửi đơn
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <jsp:include page="common/customer-chat-widget.jsp" />
 </body>
 </html>

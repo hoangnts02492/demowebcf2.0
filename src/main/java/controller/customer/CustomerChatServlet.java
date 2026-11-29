@@ -48,10 +48,11 @@ public class CustomerChatServlet extends HttpServlet {
 
         if ("sync-context".equalsIgnoreCase(action)) {
             if (token != null) {
-                Integer tableId = resolveTableId(request, httpSession);
+                boolean clearTable = "true".equalsIgnoreCase(request.getParameter("clearTable"));
+                Integer tableId = clearTable ? null : resolveTableId(request, httpSession);
                 String custName = sanitizeText(request.getParameter("customerName"), 100);
                 String custPhone = sanitizePhone(request.getParameter("customerPhone"));
-                chatDao.updateSessionContext(token, tableId, custName, custPhone);
+                chatDao.updateSessionContext(token, tableId, clearTable, custName, custPhone);
             }
             response.getWriter().write("{\"success\":true}");
             return;
@@ -69,6 +70,10 @@ public class CustomerChatServlet extends HttpServlet {
             return;
         }
 
+        // Tự động gửi tin nhắn trấn an nếu khách đã đợi > 15s chưa có nhân viên phản hồi
+        chatDao.checkAndSendWaitAutoReply(chatSession.getMaPhien());
+        chatSession = chatDao.findSessionById(chatSession.getMaPhien());
+
         int afterId = parseIntSafe(request.getParameter("afterId"), 0);
         boolean markRead = "true".equalsIgnoreCase(request.getParameter("markRead"));
         if (markRead && chatSession.getChuaDocKhach() > 0) {
@@ -84,6 +89,7 @@ public class CustomerChatServlet extends HttpServlet {
         json.append("\"token\":\"").append(JsonUtils.escape(token)).append("\",");
         json.append("\"sessionId\":").append(chatSession.getMaPhien()).append(",");
         json.append("\"status\":\"").append(JsonUtils.escape(chatSession.getTrangThai())).append("\",");
+        json.append("\"channel\":\"").append(JsonUtils.escape(chatSession.getChannelType())).append("\",");
         json.append("\"tableId\":").append(chatSession.getMaBan() != null ? chatSession.getMaBan() : "null").append(",");
         json.append("\"tableName\":\"").append(JsonUtils.escape(chatSession.getTenBan())).append("\",");
         json.append("\"customerName\":\"").append(JsonUtils.escape(chatSession.getTenKhachHang())).append("\",");
@@ -136,7 +142,8 @@ public class CustomerChatServlet extends HttpServlet {
         }
 
         String token = resolveToken(httpSession, request.getParameter("token"), true);
-        Integer tableId = resolveTableId(request, httpSession);
+        boolean clearTable = "true".equalsIgnoreCase(request.getParameter("clearTable"));
+        Integer tableId = clearTable ? null : resolveTableId(request, httpSession);
         String customerName = sanitizeText(request.getParameter("customerName"), 100);
         String customerPhone = sanitizePhone(request.getParameter("customerPhone"));
         String dishName = sanitizeText(request.getParameter("dishName"), 120);

@@ -81,6 +81,8 @@ CREATE TABLE HoaDon (
     TongTien DECIMAL(18,2) NOT NULL DEFAULT 0 CHECK (TongTien >= 0),
     TrangThai VARCHAR(50) DEFAULT 'ChoThanhToan',
     LoaiHoaDon VARCHAR(20) DEFAULT 'TaiCho',
+    PhuongThucThanhToan VARCHAR(20) DEFAULT 'TienMat',
+    TrangThaiThanhToan VARCHAR(30) DEFAULT 'ChuaThanhToan',
     GhiChu VARCHAR(255)
 );
 
@@ -127,6 +129,7 @@ CREATE TABLE PhienChat (
     TinNhanCuoi TEXT NULL,
     ChuaDocNhanVien INT NOT NULL DEFAULT 0 CHECK (ChuaDocNhanVien >= 0),
     ChuaDocKhach INT NOT NULL DEFAULT 0 CHECK (ChuaDocKhach >= 0),
+    DaGuiNhacDoi BOOLEAN NOT NULL DEFAULT FALSE,
     NgayTao TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CapNhatLuc TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

@@ -177,6 +177,12 @@
         align-items: flex-start;
     }
 
+    .cow-msg-row.is-system {
+        align-self: flex-start;
+        align-items: flex-start;
+        max-width: 90%;
+    }
+
     .cow-msg-sender {
         font-size: 0.72rem;
         color: #6c625a;
@@ -206,6 +212,14 @@
         color: #1f1916;
         border: 1px solid #e6dfd5;
         border-bottom-left-radius: 4px;
+    }
+
+    .cow-msg-row.is-system .cow-msg-bubble {
+        background-color: #f6efe2;
+        color: #4a3f37;
+        border: 1px dashed #d6c3a5;
+        border-bottom-left-radius: 4px;
+        font-size: 0.84rem;
     }
 
     .cow-msg-dish-tag {
@@ -380,7 +394,7 @@
         </div>
     </div>
 
-    <!-- Thanh hiển thị vị trí bàn / tên khách -->
+    <!-- Thanh hiển thị vị trí bàn / online / tên khách -->
     <div class="cow-chat-meta-bar">
         <span id="cowChatContextBadge" class="fw-semibold text-truncate">
             <i class="bi bi-geo-alt-fill me-1" style="color: #b5835a;"></i>Đang kết nối nhân viên...
@@ -498,22 +512,31 @@
             const tableEl = document.getElementById('tableId');
             const nameEl = document.getElementById('customerName');
             const phoneEl = document.getElementById('customerPhone');
-
-            let tableId = SESSION_TABLE_FALLBACK || '';
-            let tableLabel = SESSION_TABLE_NAME_FALLBACK || '';
-            if (tableEl && tableEl.value && tableEl.value !== 'null') {
-                tableId = tableEl.value;
-                if (tableEl.tagName === 'SELECT' && tableEl.selectedIndex >= 0) {
-                    const opt = tableEl.options[tableEl.selectedIndex];
-                    if (opt && opt.value) {
-                        tableLabel = opt.text.trim();
-                    }
-                }
-            }
             const orderTypeEl = document.getElementById('orderType');
+
+            let tableId = '';
+            let tableLabel = '';
+            let clearTable = false;
+
             if (orderTypeEl && orderTypeEl.value === 'MangVe') {
                 tableId = '';
-                tableLabel = 'Mang về';
+                tableLabel = 'Khách Online / Mang về';
+                clearTable = true;
+            } else {
+                if (tableEl && tableEl.value && tableEl.value !== 'null') {
+                    tableId = tableEl.value;
+                    tableLabel = tableEl.getAttribute('data-table-name') || '';
+                    if (!tableLabel && tableEl.tagName === 'SELECT' && tableEl.selectedIndex >= 0) {
+                        const opt = tableEl.options[tableEl.selectedIndex];
+                        if (opt && opt.value) tableLabel = opt.text.trim();
+                    }
+                    if (!tableLabel && tableId === SESSION_TABLE_FALLBACK) {
+                        tableLabel = SESSION_TABLE_NAME_FALLBACK;
+                    }
+                } else if (SESSION_TABLE_FALLBACK) {
+                    tableId = SESSION_TABLE_FALLBACK;
+                    tableLabel = SESSION_TABLE_NAME_FALLBACK;
+                }
             }
 
             const formName = nameEl ? nameEl.value.trim() : '';
@@ -523,6 +546,7 @@
             return {
                 tableId: tableId,
                 tableLabel: tableLabel,
+                clearTable: clearTable,
                 customerName: custName,
                 customerPhone: custPhone
             };
@@ -533,20 +557,41 @@
             if (!badgeEl) return;
             const ctx = readContext();
             const parts = [];
-            if (ctx.tableLabel) {
-                parts.push(ctx.tableLabel);
+            if (ctx.clearTable) {
+                parts.push('Đặt Online / Mang về');
+            } else if (ctx.tableLabel) {
+                parts.push('Tại quán • ' + ctx.tableLabel);
             } else {
-                parts.push('Khách Online');
+                parts.push('Chưa chọn bàn (Online)');
             }
             if (ctx.customerName) {
                 parts.push(ctx.customerName);
             }
             badgeEl.textContent = '';
             const icon = document.createElement('i');
-            icon.className = 'bi bi-geo-alt-fill me-1';
-            icon.style.color = '#b5835a';
+            icon.className = ctx.tableId ? 'bi bi-shop me-1' : 'bi bi-globe2 me-1';
+            icon.style.color = ctx.tableId ? '#183529' : '#b5835a';
             badgeEl.appendChild(icon);
             badgeEl.appendChild(document.createTextNode(parts.join(' • ')));
+        }
+
+        function syncContextToServer() {
+            updateContextBadge();
+            const token = getChatToken();
+            if (!token || !hasExistingThread) return;
+
+            const ctx = readContext();
+            const params = new URLSearchParams();
+            params.set('action', 'sync-context');
+            params.set('token', token);
+            if (ctx.clearTable) {
+                params.set('clearTable', 'true');
+            } else if (ctx.tableId) {
+                params.set('tableId', ctx.tableId);
+            }
+            if (ctx.customerName) params.set('customerName', ctx.customerName);
+            if (ctx.customerPhone) params.set('customerPhone', ctx.customerPhone);
+            fetch(CHAT_API_URL + '?' + params.toString()).catch(() => {});
         }
 
         function updateUnreadBadge(count) {
@@ -585,13 +630,21 @@
             if (document.getElementById('cow-msg-' + msg.id)) return;
 
             const isCustomer = msg.sender === 'KHACH';
+            const isSystem = msg.sender === 'HETHONG';
+
             const row = document.createElement('div');
             row.id = 'cow-msg-' + msg.id;
-            row.className = 'cow-msg-row ' + (isCustomer ? 'is-customer' : 'is-staff');
+            row.className = 'cow-msg-row ' + (isCustomer ? 'is-customer' : (isSystem ? 'is-system' : 'is-staff'));
 
             const senderEl = document.createElement('div');
             senderEl.className = 'cow-msg-sender';
-            senderEl.textContent = isCustomer ? 'Bạn' : ((msg.senderName || 'Nhân viên') + ' • Nhân viên');
+            if (isCustomer) {
+                senderEl.textContent = 'Bạn';
+            } else if (isSystem) {
+                senderEl.textContent = 'Trợ lý Quán • Tin tự động';
+            } else {
+                senderEl.textContent = (msg.senderName || 'Nhân viên') + ' • Nhân viên';
+            }
             row.appendChild(senderEl);
 
             const bubble = document.createElement('div');
@@ -738,20 +791,10 @@
                 quickCustomerName = inp.value.trim();
             }
             if (row) row.style.display = 'none';
-            updateContextBadge();
-
-            const token = getChatToken();
-            if (token && hasExistingThread) {
-                const ctx = readContext();
-                const params = new URLSearchParams();
-                params.set('action', 'sync-context');
-                params.set('token', token);
-                if (ctx.tableId) params.set('tableId', ctx.tableId);
-                if (ctx.customerName) params.set('customerName', ctx.customerName);
-                if (ctx.customerPhone) params.set('customerPhone', ctx.customerPhone);
-                fetch(CHAT_API_URL + '?' + params.toString()).catch(() => {});
-            }
+            syncContextToServer();
         };
+
+        window.syncCustomerChatContext = syncContextToServer;
 
         window.submitCustomerChatMessage = function (event) {
             if (event) event.preventDefault();
@@ -775,7 +818,11 @@
             body.set('action', 'send');
             body.set('message', message);
             if (getChatToken()) body.set('token', getChatToken());
-            if (ctx.tableId) body.set('tableId', ctx.tableId);
+            if (ctx.clearTable) {
+                body.set('clearTable', 'true');
+            } else if (ctx.tableId) {
+                body.set('tableId', ctx.tableId);
+            }
             if (ctx.customerName) body.set('customerName', ctx.customerName);
             if (ctx.customerPhone) body.set('customerPhone', ctx.customerPhone);
             if (selectedDishName) body.set('dishName', selectedDishName);
@@ -798,6 +845,8 @@
                         input.style.height = 'auto';
                         window.clearSelectedChatDish();
                         updateContextBadge();
+                        // Nạp ngay tin nhắn tự động tiếp nhận (nếu có)
+                        setTimeout(pollCustomerChat, 200);
                     } else {
                         alert((data && data.error) ? data.error : 'Không thể gửi tin nhắn lúc này.');
                     }
@@ -834,15 +883,15 @@
 
             updateContextBadge();
 
-            // Tự động đồng bộ khi khách thay đổi bàn hoặc nhập tên/SĐT trong form đặt hàng
             ['tableId', 'orderType', 'customerName', 'customerPhone'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) {
-                    el.addEventListener('change', updateContextBadge);
+                    el.addEventListener('change', syncContextToServer);
                 }
             });
 
-            // Enter gửi tin nhắn, Shift+Enter xuống dòng
+            document.addEventListener('coffeeSeatChanged', syncContextToServer);
+
             const msgInput = document.getElementById('cowChatMessageInput');
             if (msgInput) {
                 msgInput.addEventListener('keydown', function (e) {

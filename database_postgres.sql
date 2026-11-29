@@ -2,6 +2,8 @@
 -- Dự án: QRCoffeePoly
 
 -- 0. Xóa các bảng cũ nếu tồn tại
+DROP TABLE IF EXISTS TinNhanChat CASCADE;
+DROP TABLE IF EXISTS PhienChat CASCADE;
 DROP TABLE IF EXISTS LuotTruyCapOnline CASCADE;
 DROP TABLE IF EXISTS ChiTietHoaDon CASCADE;
 DROP TABLE IF EXISTS HoaDon CASCADE;
@@ -113,6 +115,36 @@ CREATE TABLE LuotTruyCapOnline (
 );
 
 -- ===================================================
+-- 11. Bảng Phiên Chat Khách hàng - Nhân viên (PhienChat)
+CREATE TABLE PhienChat (
+    MaPhien SERIAL PRIMARY KEY,
+    MaTokenPhien VARCHAR(64) UNIQUE NOT NULL,
+    MaBan INT NULL REFERENCES Ban(MaBan) ON DELETE SET NULL,
+    TenKhachHang VARCHAR(100) NULL,
+    SoDienThoai VARCHAR(15) NULL,
+    TrangThai VARCHAR(20) NOT NULL DEFAULT 'DangMo',
+    MaNhanVienPhuTrach INT NULL REFERENCES NguoiDung(MaNguoiDung) ON DELETE SET NULL,
+    TinNhanCuoi TEXT NULL,
+    ChuaDocNhanVien INT NOT NULL DEFAULT 0 CHECK (ChuaDocNhanVien >= 0),
+    ChuaDocKhach INT NOT NULL DEFAULT 0 CHECK (ChuaDocKhach >= 0),
+    NgayTao TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CapNhatLuc TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 12. Bảng Tin nhắn Chat (TinNhanChat)
+CREATE TABLE TinNhanChat (
+    MaTinNhan SERIAL PRIMARY KEY,
+    MaPhien INT NOT NULL REFERENCES PhienChat(MaPhien) ON DELETE CASCADE,
+    NguoiGui VARCHAR(20) NOT NULL, -- 'KHACH' hoặc 'NHANVIEN'
+    MaNguoiDung INT NULL REFERENCES NguoiDung(MaNguoiDung) ON DELETE SET NULL,
+    TenNguoiGui VARCHAR(100) NOT NULL,
+    TenMonLienQuan VARCHAR(120) NULL,
+    NoiDung TEXT NOT NULL,
+    DaDoc BOOLEAN NOT NULL DEFAULT FALSE,
+    ThoiGianGui TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ===================================================
 -- CHÈN DỮ LIỆU MẪU (SEED DATA)
 -- ===================================================
 
@@ -189,3 +221,6 @@ CREATE UNIQUE INDEX UX_KhachHang_Email ON KhachHang(Email) WHERE Email IS NOT NU
 CREATE INDEX IX_ChamCong_NgayChamCong ON ChamCong(NgayChamCong);
 CREATE INDEX IX_ChamCong_NguoiDung ON ChamCong(MaNguoiDung);
 CREATE INDEX idx_khachhang_tongdiemtichluy ON KhachHang(TongDiemTichLuy DESC);
+CREATE INDEX IX_PhienChat_CapNhatLuc ON PhienChat(CapNhatLuc DESC);
+CREATE INDEX IX_PhienChat_TrangThai ON PhienChat(TrangThai);
+CREATE INDEX IX_TinNhanChat_MaPhien_Id ON TinNhanChat(MaPhien, MaTinNhan ASC);

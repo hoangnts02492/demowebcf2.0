@@ -266,6 +266,30 @@
         .cow-price {
             color: var(--primary-color);
         }
+        .btn-ask-drink {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 3;
+            background: rgba(24, 53, 41, 0.88);
+            color: #ffffff;
+            border: 1px solid rgba(194, 155, 98, 0.7);
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            backdrop-filter: blur(4px);
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.15s ease;
+        }
+        .btn-ask-drink:hover {
+            background: var(--primary-color);
+            color: #ffffff;
+            transform: scale(1.04);
+        }
     </style>
 </head>
 <body>
@@ -363,6 +387,14 @@
                              data-category="${drink.category.maDanhMuc}">
                             <div class="glass-card d-flex flex-column">
                                 <div class="drink-img-wrapper">
+                                    <button type="button"
+                                            class="btn-ask-drink"
+                                            data-name="<c:out value='${drink.tenSanPham}' escapeXml='true'/>"
+                                            title="Hỏi nhân viên về món này"
+                                            onclick="openChatWithDrink(this.getAttribute('data-name'))">
+                                        <i class="bi bi-chat-dots-fill"></i>
+                                        <span>Hỏi món</span>
+                                    </button>
                                     <c:choose>
                                         <c:when test="${not empty drink.hinhAnh}">
                                             <c:set var="imgUrl" value="${drink.hinhAnh}" />
@@ -1855,5 +1887,6 @@
             </div>
         </div>
     </div>
+    <jsp:include page="common/customer-chat-widget.jsp" />
 </body>
 </html>

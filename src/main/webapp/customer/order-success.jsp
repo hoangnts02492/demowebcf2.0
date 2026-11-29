@@ -364,5 +364,6 @@
         }
         document.addEventListener("DOMContentLoaded", clearLocalCart);
     </script>
+    <jsp:include page="common/customer-chat-widget.jsp" />
 </body>
 </html>

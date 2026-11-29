@@ -86,7 +86,7 @@ public class User implements Serializable {
     }
 
     public String getMatKhau() {
-        return matKhau != null ? matKhau.trim() : null;
+        return matKhau;
     }
 
     public void setMatKhau(String matKhau) {

@@ -35,6 +35,9 @@ public class RoleDao {
      * @return Role
      */
     public Role findById(String id) {
+        if (id == null || id.trim().isEmpty()) {
+            return null;
+        }
         EntityManager em = JpaUtils.getEntityManager();
         try {
             return em.find(Role.class, id);

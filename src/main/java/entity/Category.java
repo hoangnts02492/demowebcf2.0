@@ -26,7 +26,7 @@ public class Category implements Serializable {
     private String moTa;
 
     // Quan hệ 1-N: Một danh mục có nhiều sản phẩm
-    @OneToMany(mappedBy = "category", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "category", cascade = {CascadeType.PERSIST, CascadeType.MERGE}, fetch = FetchType.LAZY)
     private List<Drink> drinks;
 
     public Category() {

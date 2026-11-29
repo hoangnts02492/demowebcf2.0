@@ -16,6 +16,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Servlet xử lý yêu cầu đặt món (đặt hàng) từ phía khách hàng (Không cần đăng nhập).
@@ -23,6 +25,7 @@ import java.util.List;
 @WebServlet("/place-order")
 public class PlaceOrderServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
+    private static final Logger LOGGER = Logger.getLogger(PlaceOrderServlet.class.getName());
 
     private CustomerDao customerDao;
     private DrinkDao drinkDao;
@@ -56,45 +59,45 @@ public class PlaceOrderServlet extends HttpServlet {
         String[] quantities = request.getParameterValues("quantities");
 
         // Kiểm tra hợp lệ dữ liệu cơ bản
-        if (customerName == null || customerName.trim().isEmpty() ||
-            customerPhone == null || customerPhone.trim().isEmpty() ||
-            drinkIds == null || drinkIds.length == 0) {
-            
+        if (customerName == null || customerPhone == null ||
+            drinkIds == null || drinkIds.length == 0 ||
+            quantities == null || drinkIds.length != quantities.length) {
+
             session.setAttribute("orderError", "Thông tin đặt món hoặc giỏ hàng không hợp lệ!");
             response.sendRedirect(request.getContextPath() + "/menu");
             return;
         }
 
-        if (!customerPhone.trim().matches("^(03|05|07|08|09)\\d{8}$")) {
+        customerName = customerName.replaceAll("<[^>]*>", "").trim();
+        customerPhone = customerPhone.trim();
+
+        if (customerName.isEmpty() || customerPhone.isEmpty()) {
+            session.setAttribute("orderError", "Thông tin đặt món hoặc giỏ hàng không hợp lệ!");
+            response.sendRedirect(request.getContextPath() + "/menu");
+            return;
+        }
+
+        if (!customerPhone.matches("^(03|05|07|08|09)\\d{8}$")) {
             session.setAttribute("orderError", "Số điện thoại không hợp lệ! Vui lòng nhập 10 chữ số bắt đầu bằng các đầu số 03, 05, 07, 08 hoặc 09 (Ví dụ: 0912345678, 0381234567).");
             response.sendRedirect(request.getContextPath() + "/menu");
             return;
         }
 
         try {
-            // 3. Xử lý thông tin Khách hàng (bảo mật thông tin & kiểm tra tồn tại)
-            customerName = customerName.trim();
-            customerPhone = customerPhone.trim();
-            
-            // Tìm kiếm khách hàng theo số điện thoại
+            // 3. Xử lý thông tin Khách hàng (giữ nguyên tên gốc theo SĐT đã có trong DB, không ghi đè)
             Customer customer = customerDao.findByPhone(customerPhone);
             if (customer == null) {
-                // Tạo mới nếu chưa tồn tại
+                // Tạo mới nếu SĐT chưa tồn tại trong hệ thống
                 customer = new Customer();
                 customer.setHoTen(customerName);
                 customer.setSoDienThoai(customerPhone);
-                // Tránh lỗi UNIQUE constraint của SQL Server khi có nhiều khách hàng vãng lai không điền email
+                // Tránh lỗi UNIQUE constraint của DB khi có nhiều khách hàng vãng lai không điền email
                 customer.setEmail(customerPhone + "@guest.coffeepoly.com");
                 customer.setDiemTichLuy(0);
+                customer.setTongDiemTichLuy(0);
                 customer.setTrangThai("HoatDong");
                 customer.setNgayDangKy(new Date());
                 customerDao.create(customer);
-            } else {
-                // Nếu khách hàng cũ đổi tên, cập nhật lại tên mới cho họ
-                if (!customer.getHoTen().equalsIgnoreCase(customerName)) {
-                    customer.setHoTen(customerName);
-                    customerDao.update(customer);
-                }
             }
 
             // 4. Xác định số điểm sử dụng & Giảm giá (Mới: Tối thiểu 50 điểm, 50 điểm = 7% giảm giá, tối đa 200 điểm/lần, mốc bội số 50)
@@ -175,10 +178,10 @@ public class PlaceOrderServlet extends HttpServlet {
             double totalAmount = 0;
 
             for (int i = 0; i < drinkIds.length; i++) {
-                int drinkId = Integer.parseInt(drinkIds[i]);
-                int qty = Integer.parseInt(quantities[i]);
+                Integer drinkId = parseIntSafe(drinkIds[i]);
+                Integer qty = parseIntSafe(quantities[i]);
 
-                if (qty <= 0) continue;
+                if (drinkId == null || qty == null || qty <= 0) continue;
 
                 Drink drink = drinkDao.findById(drinkId);
                 if (drink != null && "DangBan".equals(drink.getTrangThai())) {
@@ -232,9 +235,11 @@ public class PlaceOrderServlet extends HttpServlet {
             orderDao.create(order);
             
             // Cập nhật điểm tích lũy: Trừ điểm sử dụng + Cộng điểm từ hóa đơn mới (10,000đ = 1 điểm)
-            int remainingPoints = customer.getDiemTichLuy() - usedPoints;
+            // Cột TongDiemTichLuy chỉ cộng điểm mới kiếm được, KHÔNG trừ khi dùng điểm
+            int remainingPoints = Math.max(0, customer.getDiemTichLuy() - usedPoints);
             int newPoints = (int) (finalTotal / 10000);
             customer.setDiemTichLuy(remainingPoints + newPoints);
+            customer.setTongDiemTichLuy(customer.getTongDiemTichLuy() + newPoints);
             customerDao.update(customer);
 
             // Đảm bảo không ghi nhớ thông tin khách hàng cũ nhằm bảo mật điểm tích lũy cho khách sau
@@ -252,16 +257,27 @@ public class PlaceOrderServlet extends HttpServlet {
                 phoneCookie.setMaxAge(0);
                 phoneCookie.setPath(request.getContextPath().isEmpty() ? "/" : request.getContextPath());
                 response.addCookie(phoneCookie);
-            } catch (Exception ignored) {}
+            } catch (Exception cookieEx) {
+                LOGGER.log(Level.FINE, "Không thể xóa cookie khách hàng cũ", cookieEx);
+            }
 
             // Xóa thông tin giỏ hàng ở Client (sẽ do JS xử lý sau khi chuyển sang thành công)
             // Chuyển hướng sang trang đặt món thành công (trong thư mục customer)
             response.sendRedirect(request.getContextPath() + "/customer/order-success.jsp?orderId=" + order.getMaHoaDon());
 
         } catch (Exception ex) {
-            ex.printStackTrace();
-            session.setAttribute("orderError", "Có lỗi xảy ra trong quá trình đặt món: " + ex.getMessage());
+            LOGGER.log(Level.SEVERE, "Lỗi xử lý đặt món /place-order", ex);
+            session.setAttribute("orderError", "Có lỗi xảy ra trong quá trình đặt món. Vui lòng thử lại sau.");
             response.sendRedirect(request.getContextPath() + "/menu");
+        }
+    }
+
+    private static Integer parseIntSafe(String raw) {
+        if (raw == null || raw.trim().isEmpty()) return null;
+        try {
+            return Integer.parseInt(raw.trim());
+        } catch (NumberFormatException e) {
+            return null;
         }
     }
 }

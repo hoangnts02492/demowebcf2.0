@@ -7,11 +7,15 @@ import jakarta.persistence.TypedQuery;
 import utils.JpaUtils;
 
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Lớp DAO thực hiện các thao tác CRUD trên bảng SanPham (Đồ uống).
  */
 public class DrinkDao {
+
+    private static final Logger LOGGER = Logger.getLogger(DrinkDao.class.getName());
 
     /**
      * Lấy toàn bộ danh sách đồ uống.
@@ -67,6 +71,9 @@ public class DrinkDao {
      * @return Drink đối tượng sau khi lưu (có kèm ID tự sinh)
      */
     public Drink create(Drink drink) {
+        if (drink == null) {
+            throw new IllegalArgumentException("Đối tượng đồ uống không được null.");
+        }
         EntityManager em = JpaUtils.getEntityManager();
         EntityTransaction tx = em.getTransaction();
         try {
@@ -78,7 +85,8 @@ public class DrinkDao {
             if (tx != null && tx.isActive()) {
                 tx.rollback();
             }
-            throw new RuntimeException("Lỗi khi thêm đồ uống: " + e.getMessage(), e);
+            LOGGER.log(Level.SEVERE, "Lỗi khi thêm đồ uống.", e);
+            throw new RuntimeException("Lỗi khi thêm đồ uống.", e);
         } finally {
             em.close();
         }
@@ -91,6 +99,9 @@ public class DrinkDao {
      * @return Drink đối tượng sau khi cập nhật
      */
     public Drink update(Drink drink) {
+        if (drink == null) {
+            throw new IllegalArgumentException("Đối tượng đồ uống không được null.");
+        }
         EntityManager em = JpaUtils.getEntityManager();
         EntityTransaction tx = em.getTransaction();
         try {
@@ -102,7 +113,8 @@ public class DrinkDao {
             if (tx != null && tx.isActive()) {
                 tx.rollback();
             }
-            throw new RuntimeException("Lỗi khi cập nhật đồ uống: " + e.getMessage(), e);
+            LOGGER.log(Level.SEVERE, "Lỗi khi cập nhật đồ uống.", e);
+            throw new RuntimeException("Lỗi khi cập nhật đồ uống.", e);
         } finally {
             em.close();
         }
@@ -127,7 +139,8 @@ public class DrinkDao {
             if (tx != null && tx.isActive()) {
                 tx.rollback();
             }
-            throw new RuntimeException("Lỗi khi xóa đồ uống: " + e.getMessage(), e);
+            LOGGER.log(Level.SEVERE, "Lỗi khi xóa đồ uống id=" + id, e);
+            throw new RuntimeException("Lỗi khi xóa đồ uống.", e);
         } finally {
             em.close();
         }

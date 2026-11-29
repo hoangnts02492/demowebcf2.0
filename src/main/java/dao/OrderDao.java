@@ -5,14 +5,27 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.TypedQuery;
 import utils.JpaUtils;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Lớp DAO thực hiện các thao tác trên bảng HoaDon (Order).
  * Tối ưu hóa truy vấn CSDL, loại bỏ hoàn toàn vấn đề N+1 Query.
  */
 public class OrderDao {
+
+    private static final Logger LOGGER = Logger.getLogger(OrderDao.class.getName());
+    private static final int MAX_LIMIT = 500;
+
+    private int normalizeLimit(int maxResults) {
+        if (maxResults <= 0 || maxResults > MAX_LIMIT) {
+            return MAX_LIMIT;
+        }
+        return maxResults;
+    }
 
     /**
      * Nạp trước (batch fetch) chi tiết đơn hàng và thông tin món uống cho danh sách đơn hàng.
@@ -33,6 +46,9 @@ public class OrderDao {
      * Lưu đơn hàng mới vào cơ sở dữ liệu.
      */
     public Order create(Order order) {
+        if (order == null) {
+            throw new IllegalArgumentException("Đối tượng đơn hàng không được null.");
+        }
         EntityManager em = JpaUtils.getEntityManager();
         EntityTransaction tx = em.getTransaction();
         try {
@@ -44,7 +60,8 @@ public class OrderDao {
             if (tx != null && tx.isActive()) {
                 tx.rollback();
             }
-            throw new RuntimeException("Lỗi khi tạo đơn hàng: " + e.getMessage(), e);
+            LOGGER.log(Level.SEVERE, "Lỗi khi tạo đơn hàng.", e);
+            throw new RuntimeException("Lỗi khi tạo đơn hàng.", e);
         } finally {
             em.close();
         }
@@ -76,8 +93,6 @@ public class OrderDao {
     }
 
     /**
-     * Lấy các đơn hàng đang hoạt động (chưa hoàn thành / chưa hủy).
-    /**
      * Lấy các đơn hàng đang hoạt động (chưa hoàn thành / chưa hủy) có hỗ trợ phân trang chuẩn SQL.
      */
     public List<Order> findActiveOrders(int firstResult, int maxResults) {
@@ -86,10 +101,10 @@ public class OrderDao {
             String jpqlId = "SELECT o.maHoaDon FROM Order o WHERE o.trangThai NOT IN ('DaThanhToan', 'DaHuy') ORDER BY o.ngayTao ASC, o.maHoaDon ASC";
             TypedQuery<Integer> queryId = em.createQuery(jpqlId, Integer.class);
             if (firstResult > 0) queryId.setFirstResult(firstResult);
-            if (maxResults > 0) queryId.setMaxResults(maxResults);
+            queryId.setMaxResults(normalizeLimit(maxResults));
 
             List<Integer> ids = queryId.getResultList();
-            if (ids.isEmpty()) return new java.util.ArrayList<>();
+            if (ids.isEmpty()) return new ArrayList<>();
 
             String jpqlFull = "SELECT DISTINCT o FROM Order o " +
                               "LEFT JOIN FETCH o.table " +
@@ -120,10 +135,10 @@ public class OrderDao {
             String jpqlId = "SELECT o.maHoaDon FROM Order o WHERE o.trangThai IN ('ChoThanhToan', 'DaGiao') ORDER BY o.ngayTao ASC, o.maHoaDon ASC";
             TypedQuery<Integer> queryId = em.createQuery(jpqlId, Integer.class);
             if (firstResult > 0) queryId.setFirstResult(firstResult);
-            if (maxResults > 0) queryId.setMaxResults(maxResults);
+            queryId.setMaxResults(normalizeLimit(maxResults));
 
             List<Integer> ids = queryId.getResultList();
-            if (ids.isEmpty()) return new java.util.ArrayList<>();
+            if (ids.isEmpty()) return new ArrayList<>();
 
             String jpqlFull = "SELECT DISTINCT o FROM Order o " +
                               "LEFT JOIN FETCH o.table " +
@@ -155,10 +170,10 @@ public class OrderDao {
             TypedQuery<Integer> queryId = em.createQuery(jpqlId, Integer.class);
             queryId.setParameter("status", status);
             if (firstResult > 0) queryId.setFirstResult(firstResult);
-            if (maxResults > 0) queryId.setMaxResults(maxResults);
+            queryId.setMaxResults(normalizeLimit(maxResults));
 
             List<Integer> ids = queryId.getResultList();
-            if (ids.isEmpty()) return new java.util.ArrayList<>();
+            if (ids.isEmpty()) return new ArrayList<>();
 
             String jpqlFull = "SELECT DISTINCT o FROM Order o " +
                               "LEFT JOIN FETCH o.table " +
@@ -196,7 +211,7 @@ public class OrderDao {
             if (status != null && !status.trim().isEmpty() && !"All".equalsIgnoreCase(status)) {
                 sbId.append("AND o.trangThai = :status ");
             }
-            sbId.append("ORDER BY o.ngayTao DESC");
+            sbId.append("ORDER BY o.ngayTao DESC, o.maHoaDon DESC");
 
             TypedQuery<Integer> queryId = em.createQuery(sbId.toString(), Integer.class);
             if (startDate != null) queryId.setParameter("startDate", startDate);
@@ -205,17 +220,17 @@ public class OrderDao {
                 queryId.setParameter("status", status);
             }
             if (firstResult > 0) queryId.setFirstResult(firstResult);
-            if (maxResults > 0) queryId.setMaxResults(maxResults);
+            queryId.setMaxResults(normalizeLimit(maxResults));
 
             List<Integer> ids = queryId.getResultList();
-            if (ids.isEmpty()) return new java.util.ArrayList<>();
+            if (ids.isEmpty()) return new ArrayList<>();
 
             String jpqlFull = "SELECT DISTINCT o FROM Order o " +
                               "LEFT JOIN FETCH o.table " +
                               "LEFT JOIN FETCH o.customer " +
                               "LEFT JOIN FETCH o.user " +
                               "WHERE o.maHoaDon IN :ids " +
-                              "ORDER BY o.ngayTao DESC";
+                              "ORDER BY o.ngayTao DESC, o.maHoaDon DESC";
 
             TypedQuery<Order> queryFull = em.createQuery(jpqlFull, Order.class);
             queryFull.setParameter("ids", ids);
@@ -326,10 +341,10 @@ public class OrderDao {
             String jpqlId = "SELECT o.maHoaDon FROM Order o ORDER BY o.ngayTao ASC, o.maHoaDon ASC";
             TypedQuery<Integer> queryId = em.createQuery(jpqlId, Integer.class);
             if (firstResult > 0) queryId.setFirstResult(firstResult);
-            if (maxResults > 0) queryId.setMaxResults(maxResults);
+            queryId.setMaxResults(normalizeLimit(maxResults));
 
             List<Integer> ids = queryId.getResultList();
-            if (ids.isEmpty()) return new java.util.ArrayList<>();
+            if (ids.isEmpty()) return new ArrayList<>();
 
             String jpqlFull = "SELECT DISTINCT o FROM Order o " +
                               "LEFT JOIN FETCH o.table " +
@@ -360,6 +375,9 @@ public class OrderDao {
      * Cập nhật thông tin đơn hàng vào cơ sở dữ liệu.
      */
     public Order update(Order order) {
+        if (order == null) {
+            throw new IllegalArgumentException("Đối tượng đơn hàng không được null.");
+        }
         EntityManager em = JpaUtils.getEntityManager();
         EntityTransaction tx = em.getTransaction();
         try {
@@ -371,7 +389,8 @@ public class OrderDao {
             if (tx != null && tx.isActive()) {
                 tx.rollback();
             }
-            throw new RuntimeException("Lỗi khi cập nhật đơn hàng: " + e.getMessage(), e);
+            LOGGER.log(Level.SEVERE, "Lỗi khi cập nhật đơn hàng.", e);
+            throw new RuntimeException("Lỗi khi cập nhật đơn hàng.", e);
         } finally {
             em.close();
         }
@@ -394,7 +413,8 @@ public class OrderDao {
             if (tx != null && tx.isActive()) {
                 tx.rollback();
             }
-            throw new RuntimeException("Lỗi khi xóa đơn hàng: " + e.getMessage(), e);
+            LOGGER.log(Level.SEVERE, "Lỗi khi xóa đơn hàng id=" + id, e);
+            throw new RuntimeException("Lỗi khi xóa đơn hàng.", e);
         } finally {
             em.close();
         }
@@ -420,10 +440,10 @@ public class OrderDao {
             StringBuilder sb = new StringBuilder();
             sb.append("SELECT ");
             sb.append("COUNT(o), ");
-            sb.append("COALESCE(SUM(CASE WHEN o.trangThai = 'DaThanhToan' THEN o.tongTien ELSE 0 END), 0.0), ");
-            sb.append("COALESCE(SUM(CASE WHEN o.trangThai = 'DaThanhToan' THEN 1 ELSE 0 END), 0L), ");
-            sb.append("COALESCE(SUM(CASE WHEN o.trangThai = 'DaHuy' THEN 1 ELSE 0 END), 0L), ");
-            sb.append("COALESCE(SUM(CASE WHEN o.trangThai NOT IN ('DaThanhToan', 'DaHuy') THEN 1 ELSE 0 END), 0L) ");
+            sb.append("COALESCE(SUM(CASE WHEN o.trangThai = 'DaThanhToan' THEN o.tongTien ELSE 0.0 END), 0.0), ");
+            sb.append("COALESCE(SUM(CASE WHEN o.trangThai = 'DaThanhToan' THEN 1L ELSE 0L END), 0L), ");
+            sb.append("COALESCE(SUM(CASE WHEN o.trangThai = 'DaHuy' THEN 1L ELSE 0L END), 0L), ");
+            sb.append("COALESCE(SUM(CASE WHEN o.trangThai NOT IN ('DaThanhToan', 'DaHuy') THEN 1L ELSE 0L END), 0L) ");
             sb.append("FROM Order o WHERE 1=1 ");
 
             if (startDate != null) sb.append("AND o.ngayTao >= :startDate ");

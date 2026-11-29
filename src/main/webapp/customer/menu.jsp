@@ -13,118 +13,110 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Thực Đơn - QRCoffeePoly</title>
+    <title>Thực Đơn - The Cow Coffee</title>
+    <link rel="icon" type="image/png" href="${pageContext.request.contextPath}/images/the-cow-coffee-logo.png">
     <!-- Google Fonts: Outfit & Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     
     <style>
-        /* Định nghĩa biến màu sắc: Giao diện sáng ấm áp (Light Warm Cream Theme) */
+        /* Design Tokens: The Cow Coffee (Warm Cream + Forest Green + Bronze) */
         :root {
-            --primary-color: #00704a;       /* Xanh lá đậm ấm áp */
-            --primary-hover: #1e3932;      /* Xanh lá rừng sâu */
-            --accent-color: #b5835a;       /* Nâu đồng cà phê */
-            --bg-color: #f8f6f2;           /* Nền kem sáng ấm */
-            --card-bg: #ffffff;            /* Nền thẻ trắng tinh */
-            --card-text: #2d1a12;          /* Chữ nâu Espresso đậm - Cực kỳ dễ đọc */
-            --text-muted: #6e625e;         /* Chữ phụ màu nâu hạt dẻ */
-            --border-color: rgba(45, 26, 18, 0.12);
-            --overlay-color: linear-gradient(180deg, rgba(248, 246, 242, 0.85) 0%, rgba(248, 246, 242, 0.96) 100%);
-            --shadow-color: rgba(45, 26, 18, 0.06);
-            --header-bg: rgba(248, 246, 242, 0.9);
-            --panel-bg: #ffffff;
-            --input-bg: rgba(45, 26, 18, 0.04);
-            --pill-bg: rgba(45, 26, 18, 0.04);
-            --pill-text: #6e625e;
-            --badge-bg: #00704a;
-            --badge-text: #ffffff;
+            --primary-color: #183529;
+            --primary-hover: #1e3932;
+            --accent-color: #c29b62;
+            --accent-bronze: #b5835a;
+            --bg-color: #f4efe6;
+            --card-bg: #ffffff;
+            --card-text: #1f1916;
+            --text-muted: #6c625a;
+            --border-color: #e6dfd5;
+            --pill-border: #dcd5cb;
+            --warm-sand: #f6efe2;
+            --warm-sand-border: #e7d8bf;
+            --qr-green-bg: #edf5f0;
+            --qr-green-border: #c3dccb;
+            --shadow-color: rgba(31, 25, 22, 0.06);
+            --input-bg: #f5f2ec;
+            --pill-bg: #ffffff;
+            --pill-text: #1f1916;
         }
 
         body {
-            font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif;
+            font-family: 'Plus Jakarta Sans', 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
             background-color: var(--bg-color);
-            background-image: url('https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=1600');
-            background-repeat: no-repeat;
-            background-position: center center;
-            background-attachment: fixed;
-            background-size: cover;
             color: var(--card-text);
             min-height: 100vh;
             overflow-x: hidden;
         }
 
-        /* Video Background */
-        .video-background {
-            position: fixed;
-            right: 0;
-            bottom: 0;
-            min-width: 100%;
-            min-height: 100%;
-            width: auto;
-            height: auto;
-            z-index: -100;
-            object-fit: cover;
-            opacity: 0.18; /* Độ mờ video nhẹ nhàng */
-            filter: saturate(0.8) contrast(1.05);
-        }
-
-        /* Background overlay */
-        .bg-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: var(--overlay-color);
-            z-index: -99;
-        }
-
-        /* Glassmorphism Classes */
-        .glass-header {
-            background: var(--header-bg);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border-bottom: 1px solid var(--border-color);
-            z-index: 1000;
+        /* Header The Cow Coffee */
+        .cow-header {
+            background-color: var(--primary-color);
+            border-bottom: 1px solid rgba(194, 155, 98, 0.25);
+            z-index: 1020;
             position: sticky;
             top: 0;
+        }
+
+        .brand-logo-img {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex-shrink: 0;
+            border: 2px solid rgba(194, 155, 98, 0.55);
+            background-color: #c29b62;
+        }
+
+        .header-open-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            border: 1px solid rgba(194, 155, 98, 0.55);
+            background-color: rgba(255, 255, 255, 0.06);
+            color: #f8f6f2;
+            font-size: 0.9rem;
+            font-weight: 600;
+            white-space: nowrap;
         }
 
         .glass-card {
             background: var(--card-bg);
             border: 1px solid var(--border-color);
-            border-radius: 20px;
-            box-shadow: 0 6px 18px var(--shadow-color);
-            transition: transform 0.3s cubic-bezier(0.165, 0.84, 0.44, 1), 
-                        border-color 0.3s ease, 
-                        box-shadow 0.3s ease;
+            border-radius: 16px;
+            box-shadow: 0 4px 16px var(--shadow-color);
+            transition: transform 0.25s cubic-bezier(0.165, 0.84, 0.44, 1),
+                        border-color 0.25s ease,
+                        box-shadow 0.25s ease;
             overflow: hidden;
             height: 100%;
         }
 
         .glass-card:hover {
-            transform: translateY(-6px);
-            border-color: var(--primary-color);
-            box-shadow: 0 12px 24px rgba(45, 26, 18, 0.12);
+            transform: translateY(-3px);
+            border-color: rgba(24, 53, 41, 0.35);
+            box-shadow: 0 10px 24px rgba(31, 25, 22, 0.10);
         }
 
         .glass-panel {
-            background: var(--panel-bg);
+            background: var(--card-bg);
             border: 1px solid var(--border-color);
-            border-radius: 24px;
-            box-shadow: 0 8px 24px var(--shadow-color);
+            border-radius: 16px;
+            box-shadow: 0 4px 18px var(--shadow-color);
         }
 
-        /* Thẻ tính toán giỏ hàng bên phải sticky */
         .sticky-cart-panel {
             position: sticky;
-            top: 100px;
-            max-height: calc(100vh - 140px);
+            top: 96px;
+            max-height: calc(100vh - 120px);
             overflow-y: auto;
         }
 
@@ -132,56 +124,89 @@
         .drink-img-wrapper {
             position: relative;
             overflow: hidden;
-            height: 200px;
+            height: 190px;
+            background-color: var(--input-bg);
         }
 
         .drink-img {
             width: 100%;
             height: 100%;
             object-fit: cover;
-            transition: transform 0.5s ease;
+            transition: transform 0.45s ease;
         }
 
         .glass-card:hover .drink-img {
-            transform: scale(1.06);
+            transform: scale(1.04);
+        }
+
+        .text-truncate-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
         }
 
         /* Buttons & Badges */
         .btn-coffee {
-            background: var(--primary-color);
-            border: none;
-            color: #fff !important;
+            background-color: var(--primary-color);
+            border: 1px solid var(--primary-color);
+            color: #ffffff !important;
             font-weight: 600;
-            border-radius: 50px;
-            padding: 10px 22px;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 12px rgba(0, 112, 74, 0.15);
+            border-radius: 999px;
+            padding: 8px 18px;
+            transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
         }
 
         .btn-coffee:hover {
-            background: var(--primary-hover);
-            transform: translateY(-2px);
-            box-shadow: 0 6px 18px rgba(0, 112, 74, 0.25);
+            background-color: var(--primary-hover);
+            border-color: var(--primary-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(24, 53, 41, 0.22);
+        }
+
+        .btn-coffee:disabled {
+            opacity: 0.65;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-bronze {
+            background-color: var(--accent-color);
+            border: 1px solid var(--accent-color);
+            color: #ffffff !important;
+            font-weight: 700;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .btn-bronze:hover {
+            background-color: var(--accent-bronze);
+            border-color: var(--accent-bronze);
+            color: #ffffff !important;
         }
 
         .category-pill {
             background: var(--pill-bg);
-            border: 1px solid var(--border-color);
+            border: 1px solid var(--pill-border);
             color: var(--pill-text);
-            border-radius: 50px;
-            padding: 8px 18px;
+            border-radius: 999px;
+            padding: 7px 18px;
             font-weight: 600;
-            transition: all 0.3s ease;
+            transition: all 0.2s ease;
             cursor: pointer;
             white-space: nowrap;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
         }
 
-        .category-pill:hover, .category-pill.active {
+        .category-pill:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .category-pill.active {
             background: var(--primary-color);
             color: #ffffff;
             border-color: var(--primary-color);
-            box-shadow: 0 4px 12px rgba(0, 112, 74, 0.2);
+            box-shadow: 0 4px 10px rgba(24, 53, 41, 0.18);
         }
 
         /* Form Inputs style */
@@ -189,74 +214,81 @@
             background: var(--input-bg);
             border: 1px solid var(--border-color);
             color: var(--card-text);
-            border-radius: 12px;
-            padding: 12px 16px;
-            transition: all 0.3s ease;
+            border-radius: 10px;
+            padding: 10px 14px;
+            transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
         }
 
         .glass-input:focus {
             background: #ffffff;
             border-color: var(--primary-color);
             color: var(--card-text);
-            box-shadow: 0 0 8px rgba(0, 112, 74, 0.1);
+            box-shadow: 0 0 0 0.2rem rgba(24, 53, 41, 0.12);
             outline: none;
         }
 
-        /* Dropdown Select Option styling */
+        .glass-input[readonly] {
+            background-color: #ece7de !important;
+            color: var(--card-text);
+            border-color: rgba(24, 53, 41, 0.25);
+            cursor: not-allowed;
+        }
+
         select.glass-input option {
             background-color: #ffffff;
             color: var(--card-text);
         }
 
         .glass-input::placeholder {
-            color: #9e928e;
+            color: #938981;
         }
 
         .brand-title {
             color: var(--card-text);
-            font-weight: 800;
-            letter-spacing: -0.5px;
+            font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+            font-weight: 700;
+            letter-spacing: -0.02em;
         }
 
-        .brand-logo-circle {
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            background: var(--primary-color);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 20px;
-            box-shadow: 0 4px 8px rgba(0, 112, 74, 0.2);
+        .sand-summary-box {
+            background-color: var(--warm-sand);
+            border: 1px solid var(--warm-sand-border);
+            border-radius: 12px;
+        }
+
+        .qr-table-box {
+            background-color: var(--qr-green-bg);
+            border: 1px solid var(--qr-green-border);
+            border-radius: 12px;
+            color: var(--primary-color);
+        }
+
+        .cow-price {
+            color: var(--primary-color);
         }
     </style>
 </head>
 <body>
 
-    <!-- Video Nền Loop -->
-    <video class="video-background" autoplay muted loop playsinline id="bgVideo">
-        <source src="https://assets.mixkit.co/videos/preview/mixkit-pouring-hot-coffee-into-a-cup-42283-large.mp4" type="video/mp4">
-    </video>
-    <div class="bg-overlay"></div>
-
-    <!-- Thanh tiêu đề Glassmorphism (Loại bỏ ô chọn bàn) -->
-    <header class="glass-header py-3 mb-4 shadow-sm">
-        <div class="container d-flex justify-content-between align-items-center">
-            <div class="d-flex align-items-center gap-3">
-                <div class="brand-logo-circle">
-                    <i class="bi bi-cup-hot"></i>
-                </div>
-                <div>
-                    <h1 class="h4 m-0 brand-title">QRCoffeePoly</h1>
-                    <small class="text-success fw-bold">Coffee and Chill</small>
+    <!-- Thanh tiêu đề The Cow Coffee -->
+    <header class="cow-header py-3 mb-4 shadow-sm">
+        <div class="container d-flex justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <img src="${pageContext.request.contextPath}/images/the-cow-coffee-logo.png"
+                     alt="The Cow Coffee"
+                     width="44"
+                     height="44"
+                     class="brand-logo-img">
+                <div class="min-w-0" style="line-height: 1.2;">
+                    <h1 class="h4 m-0 fw-bold text-white" style="font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;">The Cow Coffee</h1>
+                    <small class="fw-semibold d-block" style="color: var(--accent-color); font-size: 0.84rem;">Coffee and Chill</small>
                 </div>
             </div>
             
             <div>
-                <!-- Chỉ hiển thị trạng thái cửa hàng -->
-                <span class="badge bg-success text-white px-3 py-2 fs-6 rounded-pill">
-                    <i class="bi bi-clock-fill me-1"></i> Open: 7:00 - 22:00
+                <span class="header-open-pill">
+                    <i class="bi bi-clock-fill" style="color: var(--accent-color);"></i>
+                    <span>Open: 7:00 - 22:00</span>
                 </span>
             </div>
         </div>
@@ -281,18 +313,18 @@
                     <div class="row g-3 align-items-center">
                         <!-- Tìm kiếm -->
                         <div class="col-12 col-md-7">
-                            <div class="input-group">
+                            <div class="input-group rounded-3" style="background-color: var(--input-bg); border: 1px solid var(--border-color);">
                                 <span class="input-group-text bg-transparent border-0 text-muted" id="search-addon">
                                     <i class="bi bi-search"></i>
                                 </span>
-                                <input type="text" class="form-control glass-input border-0 ps-0" 
+                                <input type="text" class="form-control bg-transparent border-0 ps-0 shadow-none"
                                        id="searchInput" placeholder="Tìm kiếm đồ uống yêu thích của bạn..." aria-describedby="search-addon"
-                                       onkeyup="filterDrinks()">
+                                       oninput="filterDrinks()">
                             </div>
                         </div>
                         <!-- Sắp xếp theo giá -->
                         <div class="col-12 col-md-5">
-                            <select class="form-select glass-input border-0" id="sortSelect" onchange="filterDrinks()">
+                            <select class="form-select glass-input" id="sortSelect" onchange="filterDrinks()" aria-label="Sắp xếp đồ uống">
                                 <option value="">Sắp xếp mặc định</option>
                                 <option value="asc">Giá: Thấp đến Cao</option>
                                 <option value="desc">Giá: Cao đến Thấp</option>
@@ -301,12 +333,12 @@
                     </div>
 
                     <!-- Thanh trượt Danh mục -->
-                    <div class="d-flex gap-2 overflow-x-auto mt-3 py-2 scroll-x-hidden">
-                        <div class="category-pill active" data-category="all" onclick="selectCategory('all', this)">Tất cả</div>
+                    <div class="d-flex gap-2 overflow-x-auto mt-3 pt-2 pb-1">
+                        <button type="button" class="category-pill active" data-category="all" onclick="selectCategory('all', this)">Tất cả</button>
                         <c:forEach var="cat" items="${categories}">
-                            <div class="category-pill" data-category="${cat.maDanhMuc}" onclick="selectCategory('${cat.maDanhMuc}', this)">
+                            <button type="button" class="category-pill" data-category="${cat.maDanhMuc}" onclick="selectCategory('${cat.maDanhMuc}', this)">
                                 ${cat.tenDanhMuc}
-                            </div>
+                            </button>
                         </c:forEach>
                     </div>
                 </div>
@@ -314,18 +346,20 @@
                 <!-- Tiêu đề thực đơn -->
                 <div class="row mb-3">
                     <div class="col-12 d-flex justify-content-between align-items-center">
-                        <h3 class="fw-bold m-0 brand-title"><i class="bi bi-cup-straw text-success me-2"></i>Thực Đơn Đồ Uống</h3>
-                        <span class="text-muted fw-semibold" id="drinksCountText">Đang hiển thị: ${drinks.size()} món</span>
+                        <h3 class="fw-bold m-0 brand-title h4">
+                            <i class="bi bi-cup-straw me-2" style="color: var(--primary-color);"></i>Thực Đơn Đồ Uống
+                        </h3>
+                        <span class="text-muted fw-semibold small" id="drinksCountText">Đang hiển thị: ${drinks.size()} món</span>
                     </div>
                 </div>
 
                 <!-- Lưới món ăn (Grid) -->
                 <div class="row g-3" id="drinksGrid">
                     <c:forEach var="drink" items="${drinks}">
-                        <div class="col-12 col-sm-6 col-md-6 col-lg-4 drink-card-item" 
-                             data-id="${drink.maSanPham}" 
-                             data-name="${drink.tenSanPham}" 
-                             data-price="${drink.giaCoBan}" 
+                        <div class="col-12 col-sm-6 col-md-6 col-lg-4 drink-card-item"
+                             data-id="${drink.maSanPham}"
+                             data-name="${drink.tenSanPham}"
+                             data-price="${drink.giaCoBan}"
                              data-category="${drink.category.maDanhMuc}">
                             <div class="glass-card d-flex flex-column">
                                 <div class="drink-img-wrapper">
@@ -342,25 +376,22 @@
                                             <img src="${imgUrl}" class="drink-img" alt="${drink.tenSanPham}">
                                         </c:otherwise>
                                     </c:choose>
-                                    <span class="badge bg-dark bg-opacity-75 text-warning px-2.5 py-1.5 fs-7 position-absolute top-3 end-3 rounded-pill border border-warning border-opacity-25">
-                                        ${drink.category.tenDanhMuc}
-                                    </span>
                                 </div>
                                 <div class="p-3 flex-grow-1 d-flex flex-column justify-content-between">
                                     <div>
-                                        <h5 class="fw-bold mb-1 text-truncate-2" style="color: var(--card-text);">${drink.tenSanPham}</h5>
+                                        <h5 class="fw-bold mb-1 text-truncate-2" style="color: var(--card-text); font-size: 1.05rem;">${drink.tenSanPham}</h5>
                                         <p class="text-muted small text-truncate-2 mb-3" style="min-height: 38px;">${drink.moTa}</p>
                                     </div>
-                                    <div class="d-flex justify-content-between align-items-center mt-auto">
-                                        <span class="fs-5 fw-bold text-success">
+                                    <div class="d-flex justify-content-between align-items-center mt-auto gap-2">
+                                        <span class="fs-5 fw-bold cow-price">
                                             <fmt:formatNumber value="${drink.giaCoBan}" type="currency" currencySymbol="đ" maxFractionDigits="0"/>
                                         </span>
-                                        <button type="button" 
-                                                data-id="${drink.maSanPham}" 
-                                                data-name="<c:out value='${drink.tenSanPham}' escapeXml='true'/>" 
-                                                data-price="${drink.giaCoBan}" 
-                                                data-img="<c:out value='${imgUrl}' escapeXml='true'/>" 
-                                                onclick="addToCartFromBtn(this, event)" 
+                                        <button type="button"
+                                                data-id="${drink.maSanPham}"
+                                                data-name="<c:out value='${drink.tenSanPham}' escapeXml='true'/>"
+                                                data-price="${drink.giaCoBan}"
+                                                data-img="<c:out value='${imgUrl}' escapeXml='true'/>"
+                                                onclick="addToCartFromBtn(this, event)"
                                                 class="btn btn-coffee btn-sm px-3 rounded-pill">
                                             <i class="bi bi-plus-lg me-1" style="pointer-events: none;"></i><span style="pointer-events: none;">Thêm món</span>
                                         </button>
@@ -369,16 +400,30 @@
                             </div>
                         </div>
                     </c:forEach>
-                    
+
+                    <!-- Trạng thái rỗng khi lọc/tìm kiếm không ra món -->
+                    <c:if test="${not empty drinks}">
+                        <div class="col-12" id="emptySearchState" style="display: none;">
+                            <div class="glass-panel p-4 text-center">
+                                <i class="bi bi-search fs-2 d-block mb-2" style="color: var(--accent-color);"></i>
+                                <h6 class="fw-bold mb-1" style="color: var(--card-text);">Không tìm thấy đồ uống phù hợp</h6>
+                                <p class="text-muted small mb-3">Thử nhập từ khóa khác (có dấu hoặc không dấu) hoặc chọn lại danh mục.</p>
+                                <button type="button" class="btn btn-coffee btn-sm px-4 rounded-pill" onclick="resetDrinkFilters()">
+                                    Xem tất cả món
+                                </button>
+                            </div>
+                        </div>
+                    </c:if>
+
                     <!-- THÔNG BÁO LỖI KHÔNG CÓ DỮ LIỆU -->
                     <c:if test="${empty drinks}">
                         <div class="col-12 py-5 text-center">
                             <div class="glass-panel p-5 mx-auto" style="max-width: 600px;">
-                                <i class="bi bi-cup-hot text-success fs-1 mb-3"></i>
-                                <h4 class="fw-bold mb-3">Chào mừng bạn đến với CoffeePoly!</h4>
+                                <i class="bi bi-cup-hot fs-1 mb-3" style="color: var(--primary-color);"></i>
+                                <h4 class="fw-bold mb-3">Chào mừng bạn đến với The Cow Coffee!</h4>
                                 <p class="text-muted mb-4">
                                     Hiện tại hệ thống thực đơn chưa được nạp dữ liệu đồ uống hoặc đang nâng cấp.
-                                    Quản trị viên vui lòng chạy lại toàn bộ script SQL để chèn dữ liệu mẫu, hoặc thêm các đồ uống ở trạng thái "Đang bán" trong trang quản trị.
+                                    Quản trị viên vui lòng kiểm tra lại dữ liệu hoặc thêm đồ uống ở trạng thái "Đang bán" trong trang quản trị.
                                 </p>
                                 <a href="${pageContext.request.contextPath}/admin/login" class="btn btn-coffee px-4 rounded-pill">
                                     <i class="bi bi-shield-lock-fill me-2"></i> Truy cập Trang Quản Trị
@@ -392,9 +437,9 @@
             <!-- CỘT PHẢI: Bảng chứa và tính toán giá tiền (Checkout Panel) -->
             <div class="col-12 col-lg-4">
                 <div class="glass-panel p-4 sticky-cart-panel shadow-sm">
-                    <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-light border-opacity-10">
+                    <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom" style="border-color: var(--border-color) !important;">
                         <h5 class="fw-bold mb-0 brand-title">
-                            <i class="bi bi-cart-check-fill text-success me-2"></i>Giỏ hàng của bạn
+                            <i class="bi bi-cart-check-fill me-2" style="color: var(--primary-color);"></i>Giỏ hàng của bạn
                         </h5>
                         <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" id="clearCartBtn" title="Xóa tất cả món" style="display:none;" onclick="confirmClearCart()">
                             <i class="bi bi-trash3 me-1"></i><small class="fw-semibold">Xóa hết</small>
@@ -404,68 +449,79 @@
                     <!-- Danh sách món đặt nước uống -->
                     <div id="cartItemsList" class="mb-3" style="max-height: 250px; overflow-y: auto;">
                         <div class="text-center text-muted py-4" id="emptyCartMessage">
-                            <i class="bi bi-basket fs-2 d-block mb-2"></i>
+                            <i class="bi bi-basket fs-2 d-block mb-2" style="color: var(--accent-color);"></i>
                             Chưa chọn món nước nào.
                         </div>
                     </div>
 
                     <!-- Tổng cộng chi phí tính toán -->
-                    <div class="glass-panel p-3 mb-4" style="background: rgba(45, 26, 18, 0.02); border-color: rgba(45, 26, 18, 0.06);">
+                    <div class="sand-summary-box p-3 mb-4">
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <span class="text-muted small">Tạm tính:</span>
-                            <span class="fw-bold text-dark" id="drawerSubTotal">0đ</span>
+                            <span class="fw-bold" style="color: var(--card-text);" id="drawerSubTotal">0đ</span>
                         </div>
                         <div class="d-flex justify-content-between align-items-center mb-2" id="discountRow" style="display: none !important;">
                             <span class="text-danger small" id="discountLabel"><i class="bi bi-percent me-1"></i>Giảm giá (0%):</span>
                             <span class="fw-bold text-danger" id="drawerDiscount">-0đ</span>
                         </div>
-                        <hr class="my-2 border-secondary border-opacity-10">
+                        <hr class="my-2" style="border-color: var(--warm-sand-border); opacity: 1;">
                         <div class="d-flex justify-content-between align-items-center">
-                            <span class="text-muted fw-bold">Tổng thanh toán:</span>
-                            <span class="fs-4 fw-bold text-success" id="drawerTotalSum">0đ</span>
+                            <span class="fw-bold" style="color: var(--card-text);">Tổng thanh toán:</span>
+                            <span class="fs-4 fw-bold cow-price" id="drawerTotalSum">0đ</span>
                         </div>
                     </div>
 
                     <!-- Form thông tin khách hàng & Đặt hàng -->
                     <form action="${pageContext.request.contextPath}/place-order" method="POST" id="orderCheckoutForm" onsubmit="return validateCheckoutForm()">
-                        <h6 class="fw-bold mb-3 brand-title"><i class="bi bi-person-badge-fill text-success me-2"></i>Thông tin đặt hàng</h6>
+                        <h6 class="fw-bold mb-3 brand-title"><i class="bi bi-person-badge-fill me-2" style="color: var(--primary-color);"></i>Thông tin đặt hàng</h6>
                         
-                        <!-- Tên khách hàng (Có tự động gợi ý & nhận diện SĐT) -->
+                        <!-- Tên khách hàng (Có tự động gợi ý & đồng bộ khóa theo SĐT DB) -->
                         <div class="mb-3 position-relative">
                             <label for="customerName" class="form-label text-muted small fw-bold">
                                 Tên khách hàng <span class="text-danger">*</span>
                             </label>
-                            <input type="text" class="form-control glass-input w-100" id="customerName" name="customerName" 
+                            <input type="text" class="form-control glass-input w-100" id="customerName" name="customerName"
                                    placeholder="Nhập tên của bạn (Tự nhận diện SĐT)" required autocomplete="off">
-                            <div id="customerSuggestions" class="dropdown-menu shadow-lg w-100 p-0 overflow-hidden mt-1 bg-white" 
-                                 style="display:none; position:absolute; z-index:1050; border-radius: 12px; border: 1px solid rgba(0,112,74,0.2);">
+                            <div id="customerSuggestions" class="dropdown-menu shadow-lg w-100 p-0 mt-1 bg-white"
+                                 style="display:none; position:absolute; top:100%; left:0; z-index:1060; max-height:220px; overflow-y:auto; border-radius: 12px; border: 1px solid var(--border-color);">
+                            </div>
+                            <div id="customerNameLockNote" class="mt-1 align-items-center justify-content-between gap-2 small" style="display:none;">
+                                <span class="text-muted"><i class="bi bi-lock-fill me-1" style="color: var(--primary-color);"></i>Tên được đồng bộ cố định theo SĐT đã lưu trong hệ thống</span>
+                                <button type="button" id="unlockPhoneBtn" class="btn btn-link btn-sm p-0 fw-bold text-decoration-none flex-shrink-0" style="color: var(--primary-color);" onclick="resetLockedCustomerPhone()">
+                                    Đổi SĐT
+                                </button>
                             </div>
                             <div class="invalid-feedback text-danger" id="nameError" style="display:none;">Tên từ 2-50 kí tự tiếng Việt có dấu.</div>
                         </div>
 
-                        <!-- Số điện thoại -->
-                        <div class="mb-3">
+                        <!-- Số điện thoại (Có gợi ý từ DB độc lập với autofill trình duyệt) -->
+                        <div class="mb-3 position-relative">
                             <label for="customerPhone" class="form-label text-muted small fw-bold">
                                 Số điện thoại <span class="text-danger">*</span>
                             </label>
                             <div class="input-group">
-                                <input type="tel" class="form-control glass-input" id="customerPhone" name="customerPhone" 
-                                       placeholder="Ví dụ: 0912345678" required oninput="checkCustomerPoints(this.value)" onchange="checkCustomerPoints(this.value)">
-                                <button type="button" class="btn btn-outline-success fw-semibold px-3" onclick="checkCustomerPoints(document.getElementById('customerPhone').value)">
+                                <input type="tel" class="form-control glass-input" id="customerPhone" name="customerPhone"
+                                       placeholder="Ví dụ: 0912345678" required autocomplete="off"
+                                       oninput="checkCustomerPoints(this.value)" onchange="checkCustomerPoints(this.value)">
+                                <button type="button" class="btn fw-semibold px-3" style="border: 1px solid var(--border-color); background: #ffffff; color: var(--card-text);" onclick="checkCustomerPoints(document.getElementById('customerPhone').value)">
                                     <i class="bi bi-search me-1"></i> Tra điểm
                                 </button>
                             </div>
+                            <div id="phoneSuggestions" class="dropdown-menu shadow-lg w-100 p-0 mt-1 bg-white"
+                                 style="display:none; position:absolute; top:100%; left:0; z-index:1060; max-height:220px; overflow-y:auto; border-radius: 12px; border: 1px solid var(--border-color);">
+                            </div>
                             <div class="invalid-feedback text-danger" id="phoneError" style="display:none;">Số điện thoại không hợp lệ (10 số).</div>
-                            <small class="text-success fw-bold d-block mt-1" id="customerStatusInfo" style="display:none;"></small>
+                            <small class="fw-bold d-block mt-1" id="customerStatusInfo" style="display:none; color: var(--primary-color);"></small>
                         </div>
 
-                        <!-- Ô nhập điểm tích lũy để giảm giá (LUÔN HIỂN THỊ RÕ RÀNG) -->
-                        <div class="mb-3 p-3 rounded-3 border bg-white shadow-sm" style="border-color: rgba(0, 112, 74, 0.2) !important;">
-                            <div class="d-flex align-items-center justify-content-between mb-2">
-                                <label for="usePointsInput" class="form-label text-success fw-bold m-0 small">
-                                    <i class="bi bi-gift-fill me-1"></i>Sử dụng điểm tích lũy giảm giá
+                        <!-- Ô nhập điểm tích lũy để giảm giá -->
+                        <div class="mb-3 p-3 sand-summary-box">
+                            <div class="d-flex align-items-center justify-content-between mb-2 gap-2">
+                                <label for="usePointsInput" class="form-label fw-bold m-0 small" style="color: var(--card-text);">
+                                    <i class="bi bi-gift-fill me-1" style="color: var(--accent-color);"></i>Sử dụng điểm tích lũy giảm giá
                                 </label>
-                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill small" id="userPointsBadge">
+                                <span class="badge px-2 py-1 rounded-pill small fw-semibold" id="userPointsBadge"
+                                      style="background-color: #ffffff; color: var(--text-muted); border: 1px solid var(--warm-sand-border);">
                                     0 điểm khả dụng
                                 </span>
                             </div>
@@ -473,9 +529,9 @@
                                 <i class="bi bi-info-circle me-1"></i>Tỷ lệ đổi: <strong>50 điểm = 7% giảm giá</strong> (Cần tối thiểu 50 điểm, mốc tối đa 200 điểm/lần)
                             </small>
                             <div class="input-group input-group-sm">
-                                <input type="number" class="form-control glass-input" id="usePointsInput" name="usePoints" 
+                                <input type="number" class="form-control glass-input bg-white" id="usePointsInput" name="usePoints"
                                        placeholder="Nhập điểm đổi (50, 100, 150, 200)" min="0" max="200" step="50" value="0" oninput="updateCartUI()" onchange="updateCartUI()">
-                                <button type="button" class="btn btn-success fw-bold px-3" onclick="setMaxPoints()">
+                                <button type="button" class="btn btn-bronze px-3" onclick="setMaxPoints()">
                                     Đổi tối đa
                                 </button>
                             </div>
@@ -488,15 +544,15 @@
                         <div class="mb-3">
                             <label for="orderType" class="form-label text-muted small fw-bold">Hình thức phục vụ <span class="text-danger">*</span></label>
                             <select class="form-select glass-input w-100 fw-bold" id="orderType" name="orderType" onchange="toggleTableSelection()">
-                                <option value="TaiCho" selected>☕ Tại quán (Chọn số bàn)</option>
-                                <option value="MangVe">🛍️ Mang về / Mang đi</option>
+                                <option value="TaiCho" selected>Tại quán (Chọn số bàn)</option>
+                                <option value="MangVe">Mang về / Mang đi</option>
                             </select>
                         </div>
 
                         <!-- Khối chọn số bàn hiện tại (Chỉ hiển thị khi chọn Tại quán) -->
                         <div class="mb-3" id="tableSelectionContainer">
                             <label for="tableId" class="form-label text-muted small fw-bold">
-                                <i class="bi bi-grid-3x3-gap-fill text-warning me-1"></i>Số bàn hiện tại đang sử dụng <span class="text-danger">*</span>
+                                <i class="bi bi-grid-3x3-gap-fill me-1" style="color: var(--accent-color);"></i>Số bàn hiện tại đang sử dụng <span class="text-danger">*</span>
                             </label>
                             
                             <c:set var="targetIdStr" value="${scannedTable.maBan}" />
@@ -510,11 +566,11 @@
 
                             <c:choose>
                                 <c:when test="${not empty targetTenBan && not empty targetIdStr}">
-                                    <div class="alert alert-success border-0 bg-success bg-opacity-10 text-success p-2.5 rounded-3 mb-0 small d-flex align-items-center shadow-sm">
-                                        <i class="bi bi-qr-code-scan fs-4 me-2 text-success"></i>
+                                    <div class="qr-table-box p-3 mb-0 small d-flex align-items-center gap-2">
+                                        <i class="bi bi-qr-code-scan fs-4 flex-shrink-0" style="color: var(--primary-color);"></i>
                                         <div>
-                                            <strong>Đã tự động nhận diện: ${targetTenBan}</strong>
-                                            <small class="d-block text-muted" style="font-size: 0.74rem;">Xác định tự động từ mã QR vị trí bàn của quý khách</small>
+                                            <strong>Đang phục vụ: ${targetTenBan} (Tự nhận qua QR)</strong>
+                                            <small class="d-block text-muted" style="font-size: 0.74rem;">Tự động chuyển Mang đi nếu link không có mã bàn</small>
                                         </div>
                                     </div>
                                     <input type="hidden" id="tableId" name="tableId" value="${targetIdStr}">
@@ -524,7 +580,7 @@
                                         <option value="" disabled selected>-- Chọn số bàn quý khách đang ngồi --</option>
                                         <c:forEach var="t" items="${tables}">
                                             <option value="${t.maBan}">
-                                                📍 ${t.tenBan}
+                                                ${t.tenBan}
                                             </option>
                                         </c:forEach>
                                     </select>
@@ -545,8 +601,8 @@
                         <div id="hiddenCartInputs"></div>
 
                         <!-- Nút Đặt món -->
-                        <button type="button" id="submitOrderBtn" onclick="submitOrder()" class="btn btn-coffee w-100 py-3 fs-5 mt-2">
-                            <i class="bi bi-check2-circle me-2"></i> Gửi Yêu Cầu Đặt Món
+                        <button type="button" id="submitOrderBtn" onclick="submitOrder()" class="btn btn-coffee w-100 py-3 fs-6 mt-2">
+                            <i class="bi bi-check2-circle me-2"></i> Đặt món ngay
                         </button>
                     </form>
                 </div>
@@ -563,6 +619,29 @@
         let cart = [];
         let activeCategory = 'all';
         let currentCustomerPoints = 0;
+
+        // Chuẩn hóa tiếng Việt không dấu (bao gồm đ/Đ -> d) để tìm kiếm & so khớp linh hoạt
+        function normalizeVi(str) {
+            if (!str) return "";
+            return String(str)
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/[đĐ]/g, "d")
+                .toLowerCase()
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        // Escape HTML chống XSS khi render chuỗi vào markup
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return "";
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
 
         // 1. Tải giỏ hàng từ sessionStorage (chỉ lưu trong phiên tab hiện tại, tránh lưu lại giỏ hàng dở dang cho khách sau)
         document.addEventListener("DOMContentLoaded", function() {
@@ -617,86 +696,228 @@
             // Đảm bảo ô Tên và SĐT khách hàng luôn trống ban đầu
             const nameInput = document.getElementById("customerName");
             const phoneInput = document.getElementById("customerPhone");
-            if (nameInput) nameInput.value = "";
+            if (nameInput) {
+                nameInput.value = "";
+                nameInput.readOnly = false;
+            }
             if (phoneInput) phoneInput.value = "";
 
             updateCartUI();
 
-            // Tự động nhận diện & gợi ý số điện thoại khi nhập Tên khách hàng
-            const suggestionsEl = document.getElementById("customerSuggestions");
-            let searchTimeout = null;
+            // Gợi ý khách hàng 2 chiều từ DB (Tên <-> SĐT) dùng DOM an toàn chống XSS
+            const nameSuggestionsEl = document.getElementById("customerSuggestions");
+            const phoneSuggestionsEl = document.getElementById("phoneSuggestions");
+            let nameSearchTimeout = null;
+            let phoneSearchTimeout = null;
 
-            if (nameInput && suggestionsEl) {
-                nameInput.addEventListener("input", function() {
+            function hideAllCustomerSuggestions() {
+                if (nameSuggestionsEl) {
+                    nameSuggestionsEl.style.display = "none";
+                    nameSuggestionsEl.textContent = "";
+                }
+                if (phoneSuggestionsEl) {
+                    phoneSuggestionsEl.style.display = "none";
+                    phoneSuggestionsEl.textContent = "";
+                }
+            }
+
+            function renderCustomerSuggestionList(container, customers, prioritizePhone) {
+                if (!container) return;
+                container.textContent = "";
+                customers.forEach(function (cust) {
+                    const item = document.createElement("button");
+                    item.type = "button";
+                    item.className = "dropdown-item py-2 px-3 border-bottom text-start d-flex align-items-center justify-content-between gap-2";
+
+                    const infoWrap = document.createElement("div");
+                    infoWrap.className = "min-w-0";
+
+                    const primaryLine = document.createElement("strong");
+                    primaryLine.className = "text-dark d-block text-truncate";
+                    const primaryIcon = document.createElement("i");
+                    primaryIcon.className = prioritizePhone ? "bi bi-telephone-fill text-success me-1" : "bi bi-person-circle text-success me-1";
+                    primaryLine.appendChild(primaryIcon);
+                    primaryLine.appendChild(document.createTextNode(prioritizePhone ? (cust.phone || "") : (cust.name || "")));
+
+                    const secondaryLine = document.createElement("small");
+                    secondaryLine.className = "text-muted d-block text-truncate";
+                    const secondaryIcon = document.createElement("i");
+                    secondaryIcon.className = prioritizePhone ? "bi bi-person me-1" : "bi bi-telephone me-1";
+                    secondaryLine.appendChild(secondaryIcon);
+                    secondaryLine.appendChild(document.createTextNode(prioritizePhone ? (cust.name || "") : (cust.phone || "")));
+
+                    infoWrap.appendChild(primaryLine);
+                    infoWrap.appendChild(secondaryLine);
+
+                    const pointsBadge = document.createElement("span");
+                    pointsBadge.className = "badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill small flex-shrink-0";
+                    pointsBadge.textContent = (cust.points || 0) + " điểm";
+
+                    item.appendChild(infoWrap);
+                    item.appendChild(pointsBadge);
+                    item.addEventListener("click", function () {
+                        selectSuggestedCustomer(cust.name || "", cust.phone || "");
+                    });
+
+                    container.appendChild(item);
+                });
+            }
+
+            function renderEmptySuggestionStatus(container, message) {
+                if (!container) return;
+                container.textContent = "";
+                const statusRow = document.createElement("div");
+                statusRow.className = "py-2 px-3 text-muted small d-flex align-items-center gap-2";
+                statusRow.style.cursor = "default";
+                statusRow.style.userSelect = "none";
+                const infoIcon = document.createElement("i");
+                infoIcon.className = "bi bi-info-circle flex-shrink-0";
+                infoIcon.style.color = "var(--accent-color)";
+                const msgSpan = document.createElement("span");
+                msgSpan.textContent = message;
+                statusRow.appendChild(infoIcon);
+                statusRow.appendChild(msgSpan);
+                container.appendChild(statusRow);
+            }
+
+            if (nameInput && nameSuggestionsEl) {
+                nameInput.addEventListener("input", function () {
+                    if (this.readOnly) {
+                        nameSuggestionsEl.style.display = "none";
+                        nameSuggestionsEl.textContent = "";
+                        return;
+                    }
                     const query = this.value.trim();
-                    if (searchTimeout) clearTimeout(searchTimeout);
+                    if (nameSearchTimeout) clearTimeout(nameSearchTimeout);
 
-                    if (query.length < 2) {
-                        suggestionsEl.style.display = "none";
-                        suggestionsEl.innerHTML = "";
+                    if (query.length < 1) {
+                        nameSuggestionsEl.style.display = "none";
+                        nameSuggestionsEl.textContent = "";
                         return;
                     }
 
-                    searchTimeout = setTimeout(() => {
+                    nameSearchTimeout = setTimeout(function () {
                         fetch('${pageContext.request.contextPath}/check-points?query=' + encodeURIComponent(query))
-                            .then(res => res.json())
-                            .then(data => {
-                                suggestionsEl.innerHTML = "";
+                            .then(function (res) { return res.json(); })
+                            .then(function (data) {
+                                nameSuggestionsEl.textContent = "";
                                 if (data && data.exists && data.customers && data.customers.length > 0) {
-                                    data.customers.forEach(cust => {
-                                        const item = document.createElement("button");
-                                        item.type = "button";
-                                        item.className = "dropdown-item py-2 px-3 border-bottom text-start d-flex align-items-center justify-content-between";
-                                        item.innerHTML = '<div>' +
-                                            '<strong class="text-dark d-block"><i class="bi bi-person-circle text-success me-1"></i>' + cust.name + '</strong>' +
-                                            '<small class="text-muted"><i class="bi bi-telephone me-1"></i>' + cust.phone + '</small>' +
-                                            '</div>' +
-                                            '<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill small">' +
-                                            cust.points + ' điểm' +
-                                            '</span>';
-                                        item.onclick = function() {
-                                            selectSuggestedCustomer(cust.name, cust.phone);
-                                        };
-                                        suggestionsEl.appendChild(item);
-                                    });
+                                    renderCustomerSuggestionList(nameSuggestionsEl, data.customers, false);
 
-                                    // Nếu chỉ tìm thấy 1 người và tên khớp chính xác, tự động điền SĐT luôn
-                                    if (data.customers.length === 1 && data.customers[0].name.toLowerCase() === query.toLowerCase()) {
-                                        selectSuggestedCustomer(data.customers[0].name, data.customers[0].phone);
+                                    // Chỉ tự điền SĐT khi gõ >= 2 ký tự, khớp chính xác 1 tên VÀ ô SĐT hiện đang trống
+                                    const currentPhoneVal = phoneInput ? phoneInput.value.trim() : "";
+                                    const matchedCust = data.customers[0];
+                                    const matchedName = matchedCust.name ? matchedCust.name.trim() : "";
+                                    const isExactMatch = matchedName.toLowerCase() === query.toLowerCase() ||
+                                        normalizeVi(matchedName) === normalizeVi(query);
+                                    if (data.customers.length === 1 &&
+                                        query.length >= 2 &&
+                                        isExactMatch &&
+                                        currentPhoneVal === "") {
+                                        selectSuggestedCustomer(matchedCust.name, matchedCust.phone);
                                     } else {
-                                        suggestionsEl.style.display = "block";
+                                        nameSuggestionsEl.style.display = "block";
                                     }
+                                } else if (query.length >= 2) {
+                                    renderEmptySuggestionStatus(
+                                        nameSuggestionsEl,
+                                        "Chưa có trong hệ thống — sẽ lưu thành khách hàng mới khi đặt đơn"
+                                    );
+                                    nameSuggestionsEl.style.display = "block";
                                 } else {
-                                    suggestionsEl.style.display = "none";
+                                    nameSuggestionsEl.style.display = "none";
                                 }
                             })
-                            .catch(err => {
-                                suggestionsEl.style.display = "none";
+                            .catch(function () {
+                                nameSuggestionsEl.style.display = "none";
                             });
-                    }, 200);
-                });
-
-                // Đóng danh sách gợi ý khi nhấp ra ngoài
-                document.addEventListener("click", function(e) {
-                    if (!nameInput.contains(e.target) && !suggestionsEl.contains(e.target)) {
-                        suggestionsEl.style.display = "none";
-                    }
+                    }, 180);
                 });
             }
+
+            if (phoneInput && phoneSuggestionsEl) {
+                phoneInput.addEventListener("input", function () {
+                    const query = this.value.trim();
+                    const digitsOnly = query.replace(/\D/g, "");
+                    if (phoneSearchTimeout) clearTimeout(phoneSearchTimeout);
+
+                    if (digitsOnly.length < 2) {
+                        phoneSuggestionsEl.style.display = "none";
+                        phoneSuggestionsEl.textContent = "";
+                        return;
+                    }
+
+                    phoneSearchTimeout = setTimeout(function () {
+                        fetch('${pageContext.request.contextPath}/check-points?query=' + encodeURIComponent(query))
+                            .then(function (res) { return res.json(); })
+                            .then(function (data) {
+                                phoneSuggestionsEl.textContent = "";
+                                if (data && data.exists && data.customers && data.customers.length > 0) {
+                                    // Nếu đã gõ đủ 10 số khớp chính xác duy nhất 1 khách thì không che phần thông báo bên dưới
+                                    if (digitsOnly.length === 10 &&
+                                        data.customers.length === 1 &&
+                                        data.customers[0].phone === query) {
+                                        phoneSuggestionsEl.style.display = "none";
+                                        return;
+                                    }
+                                    renderCustomerSuggestionList(phoneSuggestionsEl, data.customers, true);
+                                    phoneSuggestionsEl.style.display = "block";
+                                } else if (digitsOnly.length >= 3 && digitsOnly.length < 10) {
+                                    renderEmptySuggestionStatus(
+                                        phoneSuggestionsEl,
+                                        "Chưa có SĐT này trong hệ thống"
+                                    );
+                                    phoneSuggestionsEl.style.display = "block";
+                                } else {
+                                    phoneSuggestionsEl.style.display = "none";
+                                }
+                            })
+                            .catch(function () {
+                                phoneSuggestionsEl.style.display = "none";
+                            });
+                    }, 180);
+                });
+            }
+
+            // Đóng cả 2 danh sách gợi ý khi bấm ra ngoài hoặc nhấn phím Escape
+            document.addEventListener("click", function (e) {
+                if (nameSuggestionsEl && nameInput &&
+                    !nameInput.contains(e.target) && !nameSuggestionsEl.contains(e.target)) {
+                    nameSuggestionsEl.style.display = "none";
+                }
+                if (phoneSuggestionsEl && phoneInput &&
+                    !phoneInput.contains(e.target) && !phoneSuggestionsEl.contains(e.target)) {
+                    phoneSuggestionsEl.style.display = "none";
+                }
+            });
+
+            document.addEventListener("keydown", function (e) {
+                if (e.key === "Escape") {
+                    hideAllCustomerSuggestions();
+                }
+            });
         });
 
-        // Hàm điền tự động Tên, SĐT và Tra điểm tích lũy khi chọn khách hàng
+        // Hàm điền tự động Tên, SĐT và Tra điểm tích lũy khi chọn khách hàng từ gợi ý
         function selectSuggestedCustomer(name, phone) {
             const nameInput = document.getElementById("customerName");
             const phoneInput = document.getElementById("customerPhone");
-            const suggestionsEl = document.getElementById("customerSuggestions");
+            const nameSuggestionsEl = document.getElementById("customerSuggestions");
+            const phoneSuggestionsEl = document.getElementById("phoneSuggestions");
 
-            if (nameInput) nameInput.value = name;
+            if (nameInput) nameInput.value = name || "";
             if (phoneInput) {
-                phoneInput.value = phone;
-                checkCustomerPoints(phone);
+                phoneInput.value = phone || "";
+                checkCustomerPoints(phone || "");
             }
-            if (suggestionsEl) suggestionsEl.style.display = "none";
+            if (nameSuggestionsEl) {
+                nameSuggestionsEl.style.display = "none";
+                nameSuggestionsEl.textContent = "";
+            }
+            if (phoneSuggestionsEl) {
+                phoneSuggestionsEl.style.display = "none";
+                phoneSuggestionsEl.textContent = "";
+            }
         }
 
         // Bật/Tắt ô chọn Số bàn hiện tại tùy theo Hình thức phục vụ (Tại quán hay Mang về)
@@ -875,11 +1096,13 @@
 
             let html = '';
             cart.forEach((item) => {
+                const safeName = escapeHtml(item.name);
+                const safeImg = escapeHtml(item.img);
                 html += '<div class="d-flex align-items-center justify-content-between p-3 mb-2 bg-white rounded-3 border shadow-sm">';
                 html += '  <div class="d-flex align-items-center gap-3" style="max-width: 55%;">';
-                html += '    <img src="' + item.img + '" alt="' + item.name + '" class="rounded-3" style="width: 48px; height: 48px; object-fit: cover;">';
-                html += '    <div>';
-                html += '      <h6 class="fw-bold mb-0 text-dark text-truncate" style="font-size: 0.95rem;">' + item.name + '</h6>';
+                html += '    <img src="' + safeImg + '" alt="' + safeName + '" class="rounded-3" style="width: 48px; height: 48px; object-fit: cover;">';
+                html += '    <div class="min-w-0">';
+                html += '      <h6 class="fw-bold mb-0 text-dark text-truncate" style="font-size: 0.95rem;">' + safeName + '</h6>';
                 html += '      <small class="text-muted">Đang chọn: <strong class="text-dark">' + item.quantity + '</strong> món (' + formatMoney(item.price) + '/món)</small>';
                 html += '    </div>';
                 html += '  </div>';
@@ -970,55 +1193,134 @@
             sessionStorage.setItem("coffee_cart", JSON.stringify(cart));
         }
 
-        // Tra cứu điểm tích lũy của khách hàng theo SĐT qua AJAX
+        let latestPointsRequestId = 0;
+
+        function setCustomerNameLock(locked, lockedName) {
+            const nameInput = document.getElementById("customerName");
+            const lockNote = document.getElementById("customerNameLockNote");
+            const nameSuggestionsEl = document.getElementById("customerSuggestions");
+            const nameErrorEl = document.getElementById("nameError");
+
+            if (nameInput) {
+                if (locked) {
+                    nameInput.value = lockedName || "";
+                    nameInput.readOnly = true;
+                    if (nameErrorEl) nameErrorEl.style.display = "none";
+                    if (nameSuggestionsEl) {
+                        nameSuggestionsEl.style.display = "none";
+                        nameSuggestionsEl.textContent = "";
+                    }
+                } else {
+                    nameInput.readOnly = false;
+                }
+            }
+            if (lockNote) {
+                lockNote.style.display = locked ? "flex" : "none";
+            }
+        }
+
+        function resetLockedCustomerPhone() {
+            const phoneInput = document.getElementById("customerPhone");
+            const nameInput = document.getElementById("customerName");
+            const statusInfo = document.getElementById("customerStatusInfo");
+            const badge = document.getElementById("userPointsBadge");
+            const nameSuggestionsEl = document.getElementById("customerSuggestions");
+            const phoneSuggestionsEl = document.getElementById("phoneSuggestions");
+
+            if (phoneInput) phoneInput.value = "";
+            setCustomerNameLock(false);
+            if (nameSuggestionsEl) {
+                nameSuggestionsEl.style.display = "none";
+                nameSuggestionsEl.textContent = "";
+            }
+            if (phoneSuggestionsEl) {
+                phoneSuggestionsEl.style.display = "none";
+                phoneSuggestionsEl.textContent = "";
+            }
+            if (statusInfo) {
+                statusInfo.style.display = "none";
+                statusInfo.textContent = "";
+            }
+            if (badge) badge.textContent = "0 điểm khả dụng";
+            currentCustomerPoints = 0;
+            updateCartUI();
+            if (phoneInput) {
+                phoneInput.focus();
+            } else if (nameInput) {
+                nameInput.focus();
+            }
+        }
+
+        // Tra cứu điểm tích lũy của khách hàng theo SĐT qua AJAX & đồng bộ khóa Tên theo SĐT
         function checkCustomerPoints(phone) {
-            if (!phone) return;
-            phone = phone.trim();
+            phone = (phone || "").trim();
             const phonePattern = /^(0[3|5|7|8|9])+([0-9]{8})$/;
             const statusInfo = document.getElementById("customerStatusInfo");
             const badge = document.getElementById("userPointsBadge");
 
             if (!phonePattern.test(phone)) {
-                if (statusInfo) statusInfo.style.display = "none";
-                if (badge) badge.innerText = "0 điểm khả dụng";
+                latestPointsRequestId++;
+                setCustomerNameLock(false);
+                if (statusInfo) {
+                    statusInfo.style.display = "none";
+                    statusInfo.textContent = "";
+                }
+                if (badge) badge.textContent = "0 điểm khả dụng";
                 currentCustomerPoints = 0;
                 updateCartUI();
                 return;
             }
 
+            const requestId = ++latestPointsRequestId;
             fetch('${pageContext.request.contextPath}/check-points?phone=' + encodeURIComponent(phone))
-                .then(res => res.json())
-                .then(data => {
+                .then(function (res) { return res.json(); })
+                .then(function (data) {
+                    if (requestId !== latestPointsRequestId) return;
+                    const phoneInput = document.getElementById("customerPhone");
+                    if (phoneInput && phoneInput.value.trim() !== phone) return;
+
                     if (data && data.exists) {
                         currentCustomerPoints = data.points || 0;
-                        if (badge) badge.innerText = currentCustomerPoints + " điểm khả dụng";
-                        
+                        if (badge) badge.textContent = currentCustomerPoints + " điểm khả dụng";
+
+                        // Luôn đồng bộ lại Tên theo SĐT đã lưu trong DB và khóa readOnly
+                        setCustomerNameLock(true, data.name || "");
+
                         if (statusInfo) {
                             statusInfo.style.display = "block";
+                            statusInfo.textContent = "";
+                            const checkIcon = document.createElement("i");
+                            checkIcon.className = "bi bi-person-check-fill me-1";
+                            statusInfo.appendChild(checkIcon);
+                            statusInfo.appendChild(document.createTextNode("Thành viên: "));
+                            const strongName = document.createElement("strong");
+                            strongName.textContent = data.name || "";
+                            statusInfo.appendChild(strongName);
+
                             if (currentCustomerPoints >= 50) {
                                 const maxUsable = Math.min(200, Math.floor(currentCustomerPoints / 50) * 50);
                                 const maxDisc = ((maxUsable / 50.0) * 7.0).toFixed(0);
-                                statusInfo.innerHTML = '<i class="bi bi-person-check-fill me-1"></i>Thành viên: <strong>' + data.name + '</strong> (' + currentCustomerPoints + ' điểm - Giảm tối đa ' + maxDisc + '%)';
+                                statusInfo.appendChild(document.createTextNode(" (" + currentCustomerPoints + " điểm - Giảm tối đa " + maxDisc + "%)"));
                             } else {
-                                statusInfo.innerHTML = '<i class="bi bi-person-check-fill me-1"></i>Thành viên: <strong>' + data.name + '</strong> (' + currentCustomerPoints + ' điểm - Cần từ 50 điểm để đổi giảm giá)';
+                                statusInfo.appendChild(document.createTextNode(" (" + currentCustomerPoints + " điểm - Cần từ 50 điểm để đổi giảm giá)"));
                             }
                         }
-                        
-                        const nameInput = document.getElementById("customerName");
-                        if (nameInput && !nameInput.value.trim()) {
-                            nameInput.value = data.name;
-                        }
                     } else {
+                        setCustomerNameLock(false);
                         currentCustomerPoints = 0;
-                        if (badge) badge.innerText = "0 điểm (Khách mới)";
+                        if (badge) badge.textContent = "0 điểm (Khách mới)";
                         if (statusInfo) {
                             statusInfo.style.display = "block";
-                            statusInfo.innerHTML = '<i class="bi bi-person-plus-fill me-1"></i>Khách hàng mới (Chưa có điểm tích lũy)';
+                            statusInfo.textContent = "";
+                            const plusIcon = document.createElement("i");
+                            plusIcon.className = "bi bi-person-plus-fill me-1";
+                            statusInfo.appendChild(plusIcon);
+                            statusInfo.appendChild(document.createTextNode("Khách hàng mới (Chưa có điểm tích lũy)"));
                         }
                     }
                     updateCartUI();
                 })
-                .catch(err => {
+                .catch(function (err) {
                     console.error("Lỗi tra cứu điểm:", err);
                 });
         }
@@ -1111,21 +1413,23 @@
             if (clearCartBtn) clearCartBtn.style.display = "inline-block";
             if (submitOrderBtn) submitOrderBtn.disabled = false;
 
-            // Render danh sách món bằng nối chuỗi
+            // Render danh sách món an toàn XSS
             let itemsHtml = '';
             cart.forEach(item => {
                 totalQty += item.quantity;
                 totalPrice += item.price * item.quantity;
+                const safeName = escapeHtml(item.name);
+                const safeImg = escapeHtml(item.img);
 
-                itemsHtml += '<div class="d-flex align-items-center justify-content-between mb-3 pb-3 border-bottom border-light border-opacity-10">';
-                itemsHtml += '  <div class="d-flex align-items-center" style="max-width: 54%;">';
-                itemsHtml += '    <img src="' + item.img + '" alt="' + item.name + '" class="rounded" style="width: 40px; height: 40px; object-fit: cover;">';
-                itemsHtml += '    <div class="ms-2">';
-                itemsHtml += '      <h6 class="fw-bold mb-0 text-truncate text-wrap" style="font-size: 0.9rem; color: var(--card-text);">' + item.name + '</h6>';
-                itemsHtml += '      <small class="text-success fw-bold">' + formatMoney(item.price) + '</small>';
+                itemsHtml += '<div class="d-flex align-items-center justify-content-between mb-3 pb-3 border-bottom" style="border-color: var(--border-color) !important;">';
+                itemsHtml += '  <div class="d-flex align-items-center min-w-0" style="max-width: 56%;">';
+                itemsHtml += '    <img src="' + safeImg + '" alt="' + safeName + '" class="rounded flex-shrink-0" style="width: 42px; height: 42px; object-fit: cover;">';
+                itemsHtml += '    <div class="ms-2 min-w-0">';
+                itemsHtml += '      <h6 class="fw-bold mb-0 text-truncate-2" style="font-size: 0.9rem; color: var(--card-text);">' + safeName + '</h6>';
+                itemsHtml += '      <small class="cow-price fw-bold">' + formatMoney(item.price) + '</small>';
                 itemsHtml += '    </div>';
                 itemsHtml += '  </div>';
-                itemsHtml += '  <div class="d-flex align-items-center gap-1">';
+                itemsHtml += '  <div class="d-flex align-items-center gap-1 flex-shrink-0">';
                 itemsHtml += '    <button type="button" class="btn btn-sm btn-outline-secondary border-opacity-25 rounded-circle p-0" style="width:24px; height:24px; line-height:1;" onclick="changeQty(' + item.id + ', -1)">';
                 itemsHtml += '      <i class="bi bi-dash"></i>';
                 itemsHtml += '    </button>';
@@ -1212,9 +1516,10 @@
             filterDrinks();
         }
 
-        // Khắc phục bộ lọc bằng cách lấy đúng thuộc tính
+        // Lọc đồ uống hỗ trợ tìm kiếm tiếng Việt không dấu
         function filterDrinks() {
-            const searchVal = document.getElementById("searchInput").value.toLowerCase().trim();
+            const searchRaw = document.getElementById("searchInput").value;
+            const searchVal = normalizeVi(searchRaw);
             const sortVal = document.getElementById("sortSelect").value;
             const items = document.querySelectorAll(".drink-card-item");
             
@@ -1222,11 +1527,12 @@
             let drinkArr = [];
 
             items.forEach(item => {
-                const name = item.getAttribute("data-name").toLowerCase();
+                const rawName = item.getAttribute("data-name") || "";
+                const normalizedName = normalizeVi(rawName);
                 const category = item.getAttribute("data-category");
 
                 const matchesCategory = (activeCategory === 'all' || category === activeCategory);
-                const matchesSearch = (searchVal === '' || name.includes(searchVal));
+                const matchesSearch = (searchVal === '' || normalizedName.includes(searchVal));
 
                 if (matchesCategory && matchesSearch) {
                     item.style.display = "block";
@@ -1247,9 +1553,28 @@
                 drinkArr.forEach(item => grid.appendChild(item));
             }
 
+            const emptySearchEl = document.getElementById("emptySearchState");
+            if (emptySearchEl) {
+                emptySearchEl.style.display = (items.length > 0 && visibleCount === 0) ? "block" : "none";
+            }
+
             const txt = document.getElementById("drinksCountText");
             if (txt) {
                 txt.innerText = "Đang hiển thị: " + visibleCount + " món";
+            }
+        }
+
+        function resetDrinkFilters() {
+            const searchInput = document.getElementById("searchInput");
+            const sortSelect = document.getElementById("sortSelect");
+            if (searchInput) searchInput.value = "";
+            if (sortSelect) sortSelect.value = "";
+            const allPill = document.querySelector('.category-pill[data-category="all"]');
+            if (allPill) {
+                selectCategory('all', allPill);
+            } else {
+                activeCategory = 'all';
+                filterDrinks();
             }
         }
 
@@ -1344,23 +1669,24 @@
     <!-- Modal Thông Báo Rất Tiếc (Không đủ điểm đổi) -->
     <div class="modal fade" id="notEnoughPointsModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
-                <div class="modal-header border-0 bg-warning bg-opacity-10 py-3">
-                    <h5 class="modal-title fw-bold text-dark d-flex align-items-center">
-                        <i class="bi bi-emoji-frown-fill text-warning fs-3 me-2"></i>
+            <div class="modal-content shadow-lg" style="border-radius: 16px; overflow: hidden; border: 1px solid var(--border-color);">
+                <div class="modal-header border-0 py-3" style="background-color: var(--warm-sand); border-bottom: 1px solid var(--warm-sand-border) !important;">
+                    <h5 class="modal-title fw-bold d-flex align-items-center" style="color: var(--card-text);">
+                        <i class="bi bi-info-circle-fill fs-4 me-2" style="color: var(--accent-color);"></i>
                         Rất tiếc! Chưa đủ điều kiện đổi điểm
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                 </div>
-                <div class="modal-body p-4 text-center">
-                    <div class="badge bg-warning-subtle text-warning border border-warning rounded-pill px-3 py-2 fs-6 mb-3">
-                        <i class="bi bi-star-fill me-1"></i> Số điểm hiện tại: <span id="modalCurrentPointsCount">0</span> điểm
+                <div class="modal-body p-4 text-center bg-white">
+                    <div class="badge rounded-pill px-3 py-2 fs-6 mb-3 fw-semibold"
+                         style="background-color: var(--warm-sand); color: var(--card-text); border: 1px solid var(--warm-sand-border);">
+                        <i class="bi bi-star-fill me-1" style="color: var(--accent-color);"></i> Số điểm hiện tại: <span id="modalCurrentPointsCount">0</span> điểm
                     </div>
                     <p class="text-muted mb-3 fs-6">
                         Quý khách chưa đủ điều kiện sử dụng tính năng đổi điểm giảm giá cho đơn hàng này.
                     </p>
-                    <div class="alert alert-light border p-3 rounded-3 text-start mb-0">
-                        <small class="d-block text-dark fw-bold mb-1"><i class="bi bi-info-circle-fill text-warning me-1"></i> Quy định tích điểm:</small>
+                    <div class="p-3 rounded-3 text-start mb-0 sand-summary-box">
+                        <small class="d-block fw-bold mb-1" style="color: var(--card-text);"><i class="bi bi-info-circle-fill me-1" style="color: var(--accent-color);"></i> Quy định tích điểm:</small>
                         <ul class="mb-0 text-muted small ps-3">
                             <li>Cần tích lũy <strong>tối thiểu 50 điểm</strong> để bắt đầu đổi giảm giá.</li>
                             <li>Tỷ lệ đổi: <strong>50 điểm = Giảm 7%</strong> tổng hóa đơn.</li>
@@ -1368,8 +1694,8 @@
                         </ul>
                     </div>
                 </div>
-                <div class="modal-footer border-0 bg-light p-3 justify-content-center">
-                    <button type="button" class="btn btn-warning fw-bold px-4 py-2 rounded-pill text-dark shadow-sm" data-bs-dismiss="modal">
+                <div class="modal-footer border-0 p-3 justify-content-center" style="background-color: var(--bg-color);">
+                    <button type="button" class="btn btn-bronze px-4 py-2 rounded-pill shadow-sm" data-bs-dismiss="modal">
                         <i class="bi bi-check-lg me-1"></i> Đã hiểu
                     </button>
                 </div>
@@ -1380,48 +1706,48 @@
     <!-- Modal Xác Nhận Đổi Điểm Tối Đa -->
     <div class="modal fade" id="confirmRedeemPointsModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
-                <div class="modal-header border-0 bg-success bg-opacity-10 py-3">
-                    <h5 class="modal-title fw-bold text-success d-flex align-items-center">
-                        <i class="bi bi-gift-fill text-success fs-3 me-2"></i>
+            <div class="modal-content shadow-lg" style="border-radius: 16px; overflow: hidden; border: 1px solid var(--border-color);">
+                <div class="modal-header border-0 py-3" style="background-color: var(--primary-color);">
+                    <h5 class="modal-title fw-bold text-white d-flex align-items-center">
+                        <i class="bi bi-gift-fill fs-4 me-2" style="color: var(--accent-color);"></i>
                         Xác nhận đổi điểm giảm giá
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
                 </div>
-                <div class="modal-body p-4">
-                    <p class="text-secondary mb-3">
+                <div class="modal-body p-4 bg-white">
+                    <p class="text-muted mb-3">
                         Bạn có muốn sử dụng số điểm tích lũy tối đa để nhận ưu đãi giảm giá cho đơn hàng này?
                     </p>
                     
-                    <div class="glass-panel p-3 rounded-4 mb-3" style="background: rgba(0, 112, 74, 0.05); border: 1px solid rgba(0, 112, 74, 0.15);">
+                    <div class="p-3 rounded-3 mb-3 sand-summary-box">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="text-muted small">Điểm tích lũy hiện có:</span>
-                            <strong class="text-dark"><span id="modalTotalPointsAvailable">0</span> điểm</strong>
+                            <strong style="color: var(--card-text);"><span id="modalTotalPointsAvailable">0</span> điểm</strong>
                         </div>
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="text-muted small">Điểm sử dụng tối đa:</span>
-                            <strong class="text-success fs-5"><span id="modalPointsToRedeem">0</span> điểm</strong>
+                            <strong class="fs-5 cow-price"><span id="modalPointsToRedeem">0</span> điểm</strong>
                         </div>
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="text-muted small">Ưu đãi giảm giá nhận được:</span>
                             <strong class="text-danger fs-5">-<span id="modalDiscountPercent">0</span>% (<span id="modalDiscountAmount">0đ</span>)</strong>
                         </div>
-                        <hr class="my-2 border-secondary border-opacity-10">
+                        <hr class="my-2" style="border-color: var(--warm-sand-border); opacity: 1;">
                         <div class="d-flex justify-content-between align-items-center">
                             <span class="text-muted small">Điểm còn lại sau khi đổi:</span>
-                            <span class="fw-bold text-secondary"><span id="modalRemainingPoints">0</span> điểm</span>
+                            <span class="fw-bold" style="color: var(--card-text);"><span id="modalRemainingPoints">0</span> điểm</span>
                         </div>
                     </div>
 
-                    <small class="text-muted italic d-block text-center">
-                        <i class="bi bi-shield-check text-success me-1"></i>Số điểm sử dụng sẽ được tự động trừ sau khi đặt đơn thành công.
+                    <small class="text-muted d-block text-center">
+                        <i class="bi bi-shield-check me-1" style="color: var(--primary-color);"></i>Số điểm sử dụng sẽ được tự động trừ sau khi đặt đơn thành công.
                     </small>
                 </div>
-                <div class="modal-footer border-0 bg-light p-3">
-                    <button type="button" class="btn btn-outline-secondary fw-semibold px-4 py-2 rounded-pill" data-bs-dismiss="modal">
+                <div class="modal-footer border-0 p-3" style="background-color: var(--bg-color);">
+                    <button type="button" class="btn btn-outline-secondary fw-semibold px-4 py-2 rounded-pill bg-white" data-bs-dismiss="modal">
                         Hủy bỏ
                     </button>
-                    <button type="button" class="btn btn-success fw-bold px-4 py-2 rounded-pill shadow-sm" id="btnConfirmApplyPoints">
+                    <button type="button" class="btn btn-coffee px-4 py-2 rounded-pill shadow-sm" id="btnConfirmApplyPoints">
                         <i class="bi bi-gift-fill me-1"></i> Đồng ý đổi ngay
                     </button>
                 </div>
@@ -1432,45 +1758,45 @@
     <!-- Modal Xác Nhận Xóa 1 Món Khỏi Giỏ Hàng -->
     <div class="modal fade" id="confirmRemoveItemModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
-                <div class="modal-header border-0 bg-danger bg-opacity-10 py-3">
+            <div class="modal-content shadow-lg" style="border-radius: 16px; overflow: hidden; border: 1px solid var(--border-color);">
+                <div class="modal-header border-0 py-3" style="background-color: var(--warm-sand); border-bottom: 1px solid var(--warm-sand-border) !important;">
                     <h5 class="modal-title fw-bold text-danger d-flex align-items-center">
-                        <i class="bi bi-trash3-fill text-danger fs-3 me-2"></i>
+                        <i class="bi bi-trash3-fill text-danger fs-4 me-2"></i>
                         Xác nhận xóa món
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                 </div>
-                <div class="modal-body p-4 text-center">
-                    <img id="removeItemModalImg" src="" alt="Món nước" class="rounded-3 mb-3 shadow-sm" style="width: 70px; height: 70px; object-fit: cover;">
-                    <h6 class="fw-bold text-dark mb-1 fs-5" id="removeItemModalName">Tên món</h6>
+                <div class="modal-body p-4 text-center bg-white">
+                    <img id="removeItemModalImg" src="" alt="Món nước" class="rounded-3 mb-3 shadow-sm border" style="width: 72px; height: 72px; object-fit: cover;">
+                    <h6 class="fw-bold mb-1 fs-5" style="color: var(--card-text);" id="removeItemModalName">Tên món</h6>
                     <p class="text-muted small mb-3">Vui lòng chọn số lượng bạn muốn giảm hoặc xóa khỏi giỏ hàng:</p>
                     
-                    <div class="glass-panel p-3 rounded-3 mb-3 bg-light border">
+                    <div class="p-3 rounded-3 mb-0 sand-summary-box">
                         <div class="d-flex align-items-center justify-content-between mb-3">
                             <span class="text-muted small fw-bold">Số lượng hiện có trong giỏ:</span>
-                            <span class="badge bg-secondary rounded-pill px-3 py-1 fs-6" id="removeItemModalTotalQty">0</span>
+                            <span class="badge rounded-pill px-3 py-1 fs-6" style="background-color: var(--primary-color); color: #ffffff;" id="removeItemModalTotalQty">0</span>
                         </div>
                         
                         <div class="d-flex align-items-center justify-content-between mb-2">
-                            <label for="removeItemModalQtyInput" class="text-dark small fw-bold me-2">Số lượng muốn xóa:</label>
+                            <label for="removeItemModalQtyInput" class="small fw-bold me-2" style="color: var(--card-text);">Số lượng muốn xóa:</label>
                             <div class="d-flex align-items-center gap-1">
-                                <button type="button" class="btn btn-sm btn-outline-danger rounded-circle p-0" style="width:30px; height:30px; line-height:1;" onclick="changeModalRemoveQty(-1)">
+                                <button type="button" class="btn btn-sm btn-outline-danger rounded-circle p-0 bg-white" style="width:30px; height:30px; line-height:1;" onclick="changeModalRemoveQty(-1)">
                                     <i class="bi bi-dash fs-6"></i>
                                 </button>
-                                <input type="number" id="removeItemModalQtyInput" class="form-control glass-input text-center fw-bold px-1" style="width: 65px; height: 34px;" value="1" min="1" oninput="updateRemoveItemModalCalculation()">
-                                <button type="button" class="btn btn-sm btn-outline-danger rounded-circle p-0" style="width:30px; height:30px; line-height:1;" onclick="changeModalRemoveQty(1)">
+                                <input type="number" id="removeItemModalQtyInput" class="form-control glass-input bg-white text-center fw-bold px-1" style="width: 65px; height: 34px;" value="1" min="1" oninput="updateRemoveItemModalCalculation()">
+                                <button type="button" class="btn btn-sm btn-outline-danger rounded-circle p-0 bg-white" style="width:30px; height:30px; line-height:1;" onclick="changeModalRemoveQty(1)">
                                     <i class="bi bi-plus fs-6"></i>
                                 </button>
                             </div>
                         </div>
 
                         <div class="text-end mb-2">
-                            <button type="button" class="btn btn-link btn-sm text-danger p-0 text-decoration-none" onclick="setModalRemoveAllQty()">
+                            <button type="button" class="btn btn-link btn-sm text-danger p-0 text-decoration-none fw-semibold" onclick="setModalRemoveAllQty()">
                                 <i class="bi bi-check2-all me-1"></i>Chọn xóa tất cả số lượng món này
                             </button>
                         </div>
 
-                        <hr class="my-2 border-secondary border-opacity-10">
+                        <hr class="my-2" style="border-color: var(--warm-sand-border); opacity: 1;">
 
                         <div class="d-flex justify-content-between align-items-center">
                             <span class="text-muted small">Số tiền tương ứng giảm:</span>
@@ -1478,8 +1804,8 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer border-0 bg-light p-3 justify-content-center">
-                    <button type="button" class="btn btn-outline-secondary fw-semibold px-4 py-2 rounded-pill" data-bs-dismiss="modal">
+                <div class="modal-footer border-0 p-3 justify-content-center" style="background-color: var(--bg-color);">
+                    <button type="button" class="btn btn-outline-secondary fw-semibold px-4 py-2 rounded-pill bg-white" data-bs-dismiss="modal">
                         Hủy bỏ
                     </button>
                     <button type="button" class="btn btn-danger fw-bold px-4 py-2 rounded-pill shadow-sm" id="btnConfirmRemoveItem">
@@ -1493,23 +1819,23 @@
     <!-- Modal Tùy Chỉnh Số Lượng Xóa Cho Tất Cả Món -->
     <div class="modal fade" id="confirmClearCartModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
-                <div class="modal-header border-0 bg-danger bg-opacity-10 py-3">
+            <div class="modal-content shadow-lg" style="border-radius: 16px; overflow: hidden; border: 1px solid var(--border-color);">
+                <div class="modal-header border-0 py-3" style="background-color: var(--warm-sand); border-bottom: 1px solid var(--warm-sand-border) !important;">
                     <h5 class="modal-title fw-bold text-danger d-flex align-items-center">
-                        <i class="bi bi-trash3-fill text-danger fs-3 me-2"></i>
+                        <i class="bi bi-trash3-fill text-danger fs-4 me-2"></i>
                         Số lượng xóa của tất cả món đã chọn
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                 </div>
-                <div class="modal-body p-4">
+                <div class="modal-body p-4 bg-white">
                     <p class="text-muted small mb-3">Tùy chỉnh số lượng cần giảm/xóa cho từng món nước bạn đã thêm vào giỏ hàng:</p>
                     
                     <!-- Danh sách các món trong giỏ hàng -->
                     <div id="clearCartModalItemsList" class="mb-3 overflow-y-auto pe-1" style="max-height: 320px;">
                     </div>
 
-                    <div class="d-flex justify-content-between align-items-center bg-light p-3 rounded-3 border">
-                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" onclick="setAllClearCartQtyToMax()">
+                    <div class="d-flex justify-content-between align-items-center p-3 rounded-3 sand-summary-box">
+                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 bg-white" onclick="setAllClearCartQtyToMax()">
                             <i class="bi bi-trash3 me-1"></i>Chọn xóa toàn bộ giỏ hàng
                         </button>
                         <div>
@@ -1518,8 +1844,8 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer border-0 bg-light p-3 justify-content-center">
-                    <button type="button" class="btn btn-outline-secondary fw-semibold px-4 py-2 rounded-pill" data-bs-dismiss="modal">
+                <div class="modal-footer border-0 p-3 justify-content-center" style="background-color: var(--bg-color);">
+                    <button type="button" class="btn btn-outline-secondary fw-semibold px-4 py-2 rounded-pill bg-white" data-bs-dismiss="modal">
                         Hủy bỏ
                     </button>
                     <button type="button" class="btn btn-danger fw-bold px-4 py-2 rounded-pill shadow-sm" id="btnConfirmClearCart">

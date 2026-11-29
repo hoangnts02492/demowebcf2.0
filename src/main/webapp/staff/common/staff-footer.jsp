@@ -1,9 +1,9 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" pageEncoding="UTF-8" %>
-</div> <!-- Đóng thẻ div .container -->
+</main> <!-- Đóng thẻ main.container -->
 
-<footer class="footer mt-auto py-3 bg-white border-top no-print">
+<footer class="footer mt-auto py-3 bg-white border-top no-print" style="border-color: var(--border-hairline) !important;">
     <div class="container text-center">
-        <span class="text-muted">© 2026 QRCoffeePoly. Hệ thống nhận đơn và xử lý nhanh dành cho nhân viên phục vụ & bếp.</span>
+        <span class="small" style="color: var(--text-muted);">© 2026 The Cow Coffee. Hệ thống nhận đơn và xử lý nhanh dành cho nhân viên phục vụ &amp; bếp.</span>
     </div>
 </footer>
 

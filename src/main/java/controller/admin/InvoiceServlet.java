@@ -20,11 +20,18 @@ import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.text.SimpleDateFormat;
+import java.text.NumberFormat;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Servlet quản lý hóa đơn dành riêng cho Quản trị viên (Admin).
@@ -33,12 +40,29 @@ import java.util.List;
 @WebServlet("/admin/invoices")
 public class InvoiceServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
+    private static final Logger LOGGER = Logger.getLogger(InvoiceServlet.class.getName());
+
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    private static final DateTimeFormatter FULL_DATETIME_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
+    private static final int MAX_PAGE_LIMIT = 100;
 
     private OrderDao orderDao;
     private TableDao tableDao;
     private CustomerDao customerDao;
     private DrinkDao drinkDao;
     private UserDao userDao;
+
+    private static final class DateRange {
+        final String dateStr;
+        final Date startDate;
+        final Date endDate;
+
+        DateRange(String dateStr, Date startDate, Date endDate) {
+            this.dateStr = dateStr;
+            this.startDate = startDate;
+            this.endDate = endDate;
+        }
+    }
 
     @Override
     public void init() throws ServletException {
@@ -52,7 +76,6 @@ public class InvoiceServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        
         String action = request.getParameter("action");
         if ("delete".equals(action)) {
             deleteInvoice(request, response);
@@ -68,7 +91,6 @@ public class InvoiceServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        
         request.setCharacterEncoding("UTF-8");
         String action = request.getParameter("action");
 
@@ -84,85 +106,21 @@ public class InvoiceServlet extends HttpServlet {
     // Hiển thị danh sách hóa đơn theo ngày & trạng thái
     private void listInvoices(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
-        String dateParam = request.getParameter("date");
-        String statusParam = request.getParameter("status");
+        DateRange range = parseDateRange(request.getParameter("date"));
+        String statusParam = normalizeStatusParam(request.getParameter("status"));
 
-        if (statusParam == null || statusParam.trim().isEmpty()) {
-            statusParam = "All";
-        }
+        OrderDao.OrderStats stats = orderDao.getOrderStats(range.startDate, range.endDate, statusParam);
+        List<Order> orders = orderDao.findByDateRange(range.startDate, range.endDate, statusParam);
 
-        Date selectedDate = null;
-        Date startDate = null;
-        Date endDate = null;
-
-        if (dateParam == null || dateParam.trim().isEmpty()) {
-            selectedDate = new Date();
-            dateParam = sdf.format(selectedDate);
-        } else if (!"all".equalsIgnoreCase(dateParam)) {
-            try {
-                selectedDate = sdf.parse(dateParam);
-            } catch (Exception e) {
-                selectedDate = new Date();
-                dateParam = sdf.format(selectedDate);
-            }
-        }
-
-        if (selectedDate != null) {
-            Calendar cal = Calendar.getInstance();
-            cal.setTime(selectedDate);
-            cal.set(Calendar.HOUR_OF_DAY, 0);
-            cal.set(Calendar.MINUTE, 0);
-            cal.set(Calendar.SECOND, 0);
-            cal.set(Calendar.MILLISECOND, 0);
-            startDate = cal.getTime();
-
-            cal.set(Calendar.HOUR_OF_DAY, 23);
-            cal.set(Calendar.MINUTE, 59);
-            cal.set(Calendar.SECOND, 59);
-            cal.set(Calendar.MILLISECOND, 999);
-            endDate = cal.getTime();
-        }
-
-        // 1. Tính toán các chỉ số KPI bằng 1 câu truy vấn SQL duy nhất siêu tốc (<30ms)
-        OrderDao.OrderStats stats = orderDao.getOrderStats(startDate, endDate, statusParam);
-
-        // 2. Nạp toàn bộ hóa đơn theo bộ lọc (được tối ưu hóa bằng 2-step ID subquery siêu tốc 15ms)
-        List<Order> orders = orderDao.findByDateRange(startDate, endDate, statusParam);
-
-        // 3. Sử dụng bộ nhớ đệm ServletContext cho danh mục cố định (bàn, thức uống, nhân viên) giúp cắt giảm 3 câu lệnh SQL thừa
-        @SuppressWarnings("unchecked")
-        List<Table> tables = (List<Table>) getServletContext().getAttribute("cachedTables");
-        if (tables == null) {
-            tables = tableDao.findAll();
-            getServletContext().setAttribute("cachedTables", tables);
-        }
-
-        @SuppressWarnings("unchecked")
-        List<Drink> drinks = (List<Drink>) getServletContext().getAttribute("cachedDrinks");
-        if (drinks == null) {
-            drinks = drinkDao.findAll();
-            getServletContext().setAttribute("cachedDrinks", drinks);
-        }
-
-        @SuppressWarnings("unchecked")
-        List<User> users = (List<User>) getServletContext().getAttribute("cachedUsers");
-        if (users == null) {
-            users = userDao.findAll();
-            getServletContext().setAttribute("cachedUsers", users);
-        }
+        List<Table> tables = tableDao.findAll();
+        List<Drink> drinks = drinkDao.findAll();
+        List<User> users = userDao.findAll();
 
         request.setAttribute("orders", orders);
-        request.setAttribute("selectedDate", dateParam);
+        request.setAttribute("selectedDate", range.dateStr);
         request.setAttribute("selectedStatus", statusParam);
 
         request.setAttribute("totalOrdersCount", stats.totalCount);
-        request.setAttribute("totalRevenue", stats.totalRevenue);
-        request.setAttribute("completedCount", stats.completedCount);
-        request.setAttribute("pendingCount", stats.pendingCount);
-        request.setAttribute("cancelledCount", stats.cancelledCount);
-
         request.setAttribute("totalRevenue", stats.totalRevenue);
         request.setAttribute("completedCount", stats.completedCount);
         request.setAttribute("pendingCount", stats.pendingCount);
@@ -177,62 +135,27 @@ public class InvoiceServlet extends HttpServlet {
 
     // Xử lý AJAX nạp thêm hóa đơn ngầm (Load More)
     private void loadMoreInvoices(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        
+            throws IOException {
         response.setContentType("application/json;charset=UTF-8");
-        
+
         int offset = 0;
         int limit = 15;
-        try {
-            if (request.getParameter("offset") != null) offset = Integer.parseInt(request.getParameter("offset"));
-            if (request.getParameter("limit") != null) limit = Integer.parseInt(request.getParameter("limit"));
-        } catch (Exception ignored) {}
+        Integer parsedOffset = parseIntSafe(request.getParameter("offset"));
+        Integer parsedLimit = parseIntSafe(request.getParameter("limit"));
+        if (parsedOffset != null) offset = parsedOffset;
+        if (parsedLimit != null) limit = parsedLimit;
 
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
-        SimpleDateFormat sdfFull = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
-        String dateParam = request.getParameter("date");
-        String statusParam = request.getParameter("status");
+        offset = Math.max(0, offset);
+        limit = Math.min(Math.max(1, limit), MAX_PAGE_LIMIT);
 
-        if (statusParam == null || statusParam.trim().isEmpty()) {
-            statusParam = "All";
-        }
+        DateRange range = parseDateRange(request.getParameter("date"));
+        String statusParam = normalizeStatusParam(request.getParameter("status"));
 
-        Date selectedDate = null;
-        Date startDate = null;
-        Date endDate = null;
+        List<Order> orders = orderDao.findByDateRange(range.startDate, range.endDate, statusParam, offset, limit);
+        long totalCount = orderDao.countByDateRange(range.startDate, range.endDate, statusParam);
 
-        if (dateParam == null || dateParam.trim().isEmpty()) {
-            selectedDate = new Date();
-            dateParam = sdf.format(selectedDate);
-        } else if (!"all".equalsIgnoreCase(dateParam)) {
-            try {
-                selectedDate = sdf.parse(dateParam);
-            } catch (Exception e) {
-                selectedDate = new Date();
-                dateParam = sdf.format(selectedDate);
-            }
-        }
-
-        if (selectedDate != null) {
-            Calendar cal = Calendar.getInstance();
-            cal.setTime(selectedDate);
-            cal.set(Calendar.HOUR_OF_DAY, 0);
-            cal.set(Calendar.MINUTE, 0);
-            cal.set(Calendar.SECOND, 0);
-            cal.set(Calendar.MILLISECOND, 0);
-            startDate = cal.getTime();
-
-            cal.set(Calendar.HOUR_OF_DAY, 23);
-            cal.set(Calendar.MINUTE, 59);
-            cal.set(Calendar.SECOND, 59);
-            cal.set(Calendar.MILLISECOND, 999);
-            endDate = cal.getTime();
-        }
-
-        List<Order> orders = orderDao.findByDateRange(startDate, endDate, statusParam, offset, limit);
-        long totalCount = orderDao.countByDateRange(startDate, endDate, statusParam);
-
-        java.text.NumberFormat currencyFmt = java.text.NumberFormat.getCurrencyInstance(new java.util.Locale("vi", "VN"));
+        NumberFormat currencyFmt = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("vi-VN"));
+        ZoneId zone = ZoneId.systemDefault();
 
         StringBuilder json = new StringBuilder();
         json.append("{");
@@ -259,18 +182,20 @@ public class InvoiceServlet extends HttpServlet {
                     String drinkName = d.getDrink() != null ? d.getDrink().getTenSanPham() : "N/A";
                     itemsHtml.append("<div class='d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom'>")
                              .append("<div>")
-                             .append("<div class='fw-bold text-dark'>").append(escapeJson(drinkName)).append("</div>")
-                             .append("<small class='text-muted'>").append((long)d.getDonGia()).append(" đ x ").append(d.getSoLuong()).append("</small>");
+                             .append("<div class='fw-bold text-dark'>").append(escapeHtml(drinkName)).append("</div>")
+                             .append("<small class='text-muted'>").append((long) d.getDonGia()).append(" đ x ").append(d.getSoLuong()).append("</small>");
                     if (d.getGhiChu() != null && !d.getGhiChu().isEmpty()) {
-                        itemsHtml.append("<br><small class='text-danger fst-italic'>Note: ").append(escapeJson(d.getGhiChu())).append("</small>");
+                        itemsHtml.append("<br><small class='text-danger fst-italic'>Note: ").append(escapeHtml(d.getGhiChu())).append("</small>");
                     }
                     itemsHtml.append("</div>")
-                             .append("<span class='fw-bold text-dark'>").append((long)(d.getDonGia() * d.getSoLuong())).append(" đ</span>")
+                             .append("<span class='fw-bold text-dark'>").append((long) (d.getDonGia() * d.getSoLuong())).append(" đ</span>")
                              .append("</div>");
                 }
             }
 
-            String dateStr = o.getNgayTao() != null ? sdfFull.format(o.getNgayTao()) : "";
+            String dateStr = o.getNgayTao() != null
+                    ? Instant.ofEpochMilli(o.getNgayTao().getTime()).atZone(zone).format(FULL_DATETIME_FMT)
+                    : "";
 
             json.append("{");
             json.append("\"id\":").append(o.getMaHoaDon()).append(",");
@@ -281,7 +206,7 @@ public class InvoiceServlet extends HttpServlet {
             json.append("\"customerName\":\"").append(escapeJson(customerName)).append("\",");
             json.append("\"customerPhone\":\"").append(escapeJson(customerPhone)).append("\",");
             json.append("\"staffName\":\"").append(escapeJson(staffName)).append("\",");
-            json.append("\"total\":").append((long)o.getTongTien()).append(",");
+            json.append("\"total\":").append((long) o.getTongTien()).append(",");
             json.append("\"formattedTotal\":\"").append(escapeJson(currencyFmt.format(o.getTongTien()))).append("\",");
             json.append("\"status\":\"").append(escapeJson(o.getTrangThai())).append("\",");
             json.append("\"note\":\"").append(escapeJson(o.getGhiChu())).append("\",");
@@ -294,6 +219,48 @@ public class InvoiceServlet extends HttpServlet {
         PrintWriter out = response.getWriter();
         out.print(json.toString());
         out.flush();
+    }
+
+    private DateRange parseDateRange(String dateParam) {
+        ZoneId zone = ZoneId.systemDefault();
+        LocalDate targetDate = null;
+        String resolvedStr;
+
+        if (dateParam == null || dateParam.trim().isEmpty()) {
+            targetDate = LocalDate.now(zone);
+            resolvedStr = targetDate.format(DATE_FMT);
+        } else if ("all".equalsIgnoreCase(dateParam.trim())) {
+            resolvedStr = "all";
+        } else {
+            try {
+                targetDate = LocalDate.parse(dateParam.trim(), DATE_FMT);
+                resolvedStr = targetDate.format(DATE_FMT);
+            } catch (DateTimeParseException e) {
+                targetDate = LocalDate.now(zone);
+                resolvedStr = targetDate.format(DATE_FMT);
+            }
+        }
+
+        Date startDate = null;
+        Date endDate = null;
+        if (targetDate != null) {
+            startDate = Date.from(targetDate.atStartOfDay(zone).toInstant());
+            endDate = Date.from(targetDate.plusDays(1).atStartOfDay(zone).toInstant().minusMillis(1));
+        }
+        return new DateRange(resolvedStr, startDate, endDate);
+    }
+
+    private String normalizeStatusParam(String statusParam) {
+        return (statusParam == null || statusParam.trim().isEmpty()) ? "All" : statusParam.trim();
+    }
+
+    private String escapeHtml(String input) {
+        if (input == null) return "";
+        return input.replace("&", "&amp;")
+                    .replace("<", "&lt;")
+                    .replace(">", "&gt;")
+                    .replace("\"", "&quot;")
+                    .replace("'", "&#39;");
     }
 
     private String escapeJson(String input) {
@@ -325,8 +292,7 @@ public class InvoiceServlet extends HttpServlet {
 
     // Thêm hóa đơn mới
     private void insertInvoice(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        
+            throws IOException {
         HttpSession session = request.getSession();
         try {
             String customerName = request.getParameter("customerName");
@@ -358,14 +324,11 @@ public class InvoiceServlet extends HttpServlet {
             }
 
             Table table = null;
-            if (tableIdStr != null && !tableIdStr.trim().isEmpty()) {
-                try {
-                    int tableId = Integer.parseInt(tableIdStr);
-                    table = tableDao.findById(tableId);
-                } catch (Exception ignored) {}
+            Integer tableId = parseIntSafe(tableIdStr);
+            if (tableId != null) {
+                table = tableDao.findById(tableId);
             }
 
-            // Gán nhân viên tạo đơn nếu có
             User currentUser = null;
             String adminEmail = (String) session.getAttribute("adminUser");
             if (adminEmail != null) {
@@ -381,7 +344,6 @@ public class InvoiceServlet extends HttpServlet {
             order.setTable(table);
             order.setUser(currentUser);
 
-            // Xử lý danh sách món
             String[] drinkIds = request.getParameterValues("drinkId");
             String[] quantities = request.getParameterValues("quantity");
             String[] notes = request.getParameterValues("itemNote");
@@ -390,21 +352,17 @@ public class InvoiceServlet extends HttpServlet {
             List<OrderDetail> details = new ArrayList<>();
 
             if (drinkIds != null && quantities != null) {
-                for (int i = 0; i < drinkIds.length; i++) {
-                    if (drinkIds[i] != null && !drinkIds[i].trim().isEmpty()) {
-                        int drinkId = Integer.parseInt(drinkIds[i]);
-                        int qty = Integer.parseInt(quantities[i]);
-                        if (qty <= 0) continue;
+                for (int i = 0; i < drinkIds.length && i < quantities.length; i++) {
+                    Integer drinkId = parseIntSafe(drinkIds[i]);
+                    Integer qty = parseIntSafe(quantities[i]);
+                    if (drinkId == null || qty == null || qty <= 0) continue;
 
-                        Drink drink = drinkDao.findById(drinkId);
-                        if (drink != null) {
-                            double price = drink.getGiaCoBan();
-                            String itemNote = (notes != null && i < notes.length) ? notes[i] : null;
-
-                            OrderDetail detail = new OrderDetail(qty, price, itemNote, order, drink);
-                            details.add(detail);
-                            totalAmount += (price * qty);
-                        }
+                    Drink drink = drinkDao.findById(drinkId);
+                    if (drink != null) {
+                        double price = drink.getGiaCoBan();
+                        String itemNote = (notes != null && i < notes.length) ? notes[i] : null;
+                        details.add(new OrderDetail(qty, price, itemNote, order, drink));
+                        totalAmount += (price * qty);
                     }
                 }
             }
@@ -415,23 +373,26 @@ public class InvoiceServlet extends HttpServlet {
             orderDao.create(order);
             session.setAttribute("adminSuccess", "Đã tạo hóa đơn mới #" + order.getMaHoaDon() + " thành công!");
         } catch (Exception e) {
-            e.printStackTrace();
-            session.setAttribute("adminError", "Lỗi khi tạo hóa đơn: " + e.getMessage());
+            LOGGER.log(Level.SEVERE, "Lỗi khi tạo hóa đơn mới", e);
+            session.setAttribute("adminError", "Không thể tạo hóa đơn. Vui lòng kiểm tra lại dữ liệu nhập.");
         }
 
-        String date = request.getParameter("date");
-        response.sendRedirect(request.getContextPath() + "/admin/invoices" + (date != null ? "?date=" + date : ""));
+        response.sendRedirect(buildRedirectUrl(request));
     }
 
     // Cập nhật thông tin hóa đơn
     private void updateInvoice(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        
+            throws IOException {
         HttpSession session = request.getSession();
-        try {
-            int id = Integer.parseInt(request.getParameter("id"));
-            Order order = orderDao.findById(id);
+        Integer id = parseIntSafe(request.getParameter("id"));
+        if (id == null) {
+            session.setAttribute("adminError", "Mã hóa đơn không hợp lệ.");
+            response.sendRedirect(buildRedirectUrl(request));
+            return;
+        }
 
+        try {
+            Order order = orderDao.findById(id);
             if (order != null) {
                 String trangThai = request.getParameter("trangThai");
                 String loaiHoaDon = request.getParameter("loaiHoaDon");
@@ -444,10 +405,9 @@ public class InvoiceServlet extends HttpServlet {
                 if (loaiHoaDon != null) order.setLoaiHoaDon(loaiHoaDon);
                 if (ghiChu != null) order.setGhiChu(ghiChu.trim());
 
-                if (tableIdStr != null && !tableIdStr.trim().isEmpty()) {
-                    int tableId = Integer.parseInt(tableIdStr);
-                    Table table = tableDao.findById(tableId);
-                    order.setTable(table);
+                Integer tableId = parseIntSafe(tableIdStr);
+                if (tableId != null) {
+                    order.setTable(tableDao.findById(tableId));
                 } else {
                     order.setTable(null);
                 }
@@ -460,38 +420,75 @@ public class InvoiceServlet extends HttpServlet {
                 }
 
                 if (tongTienStr != null && !tongTienStr.trim().isEmpty()) {
-                    order.setTongTien(Double.parseDouble(tongTienStr));
+                    double tongTien = Double.parseDouble(tongTienStr.trim());
+                    if (tongTien < 0) {
+                        session.setAttribute("adminError", "Tổng tiền hóa đơn không được âm.");
+                        response.sendRedirect(buildRedirectUrl(request));
+                        return;
+                    }
+                    order.setTongTien(tongTien);
                 }
 
                 orderDao.update(order);
                 session.setAttribute("adminSuccess", "Đã cập nhật thông tin hóa đơn #" + id + " thành công!");
             } else {
-                session.setAttribute("adminError", "Không tìm thấy hóa đơn #" + id);
+                session.setAttribute("adminError", "Không tìm thấy hóa đơn #" + id + ".");
             }
+        } catch (NumberFormatException e) {
+            session.setAttribute("adminError", "Giá trị số nhập vào không hợp lệ.");
         } catch (Exception e) {
-            e.printStackTrace();
-            session.setAttribute("adminError", "Lỗi khi cập nhật hóa đơn: " + e.getMessage());
+            LOGGER.log(Level.SEVERE, "Lỗi khi cập nhật hóa đơn id=" + id, e);
+            session.setAttribute("adminError", "Không thể cập nhật hóa đơn. Vui lòng thử lại.");
         }
 
-        String date = request.getParameter("date");
-        response.sendRedirect(request.getContextPath() + "/admin/invoices" + (date != null ? "?date=" + date : ""));
+        response.sendRedirect(buildRedirectUrl(request));
     }
 
     // Xóa hóa đơn
     private void deleteInvoice(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        
+            throws IOException {
         HttpSession session = request.getSession();
+        Integer id = parseIntSafe(request.getParameter("id"));
+        if (id == null) {
+            session.setAttribute("adminError", "Mã hóa đơn cần xóa không hợp lệ.");
+            response.sendRedirect(buildRedirectUrl(request));
+            return;
+        }
+
         try {
-            int id = Integer.parseInt(request.getParameter("id"));
             orderDao.delete(id);
             session.setAttribute("adminSuccess", "Đã xóa hóa đơn #" + id + " khỏi hệ thống thành công!");
         } catch (Exception e) {
-            e.printStackTrace();
-            session.setAttribute("adminError", "Không thể xóa hóa đơn: " + e.getMessage());
+            LOGGER.log(Level.SEVERE, "Không thể xóa hóa đơn id=" + id, e);
+            session.setAttribute("adminError", "Không thể xóa hóa đơn này (có thể hóa đơn đang liên kết dữ liệu).");
         }
 
+        response.sendRedirect(buildRedirectUrl(request));
+    }
+
+    private String buildRedirectUrl(HttpServletRequest request) {
         String date = request.getParameter("date");
-        response.sendRedirect(request.getContextPath() + "/admin/invoices" + (date != null ? "?date=" + date : ""));
+        if (date != null && !date.trim().isEmpty()) {
+            String trimmed = date.trim();
+            if ("all".equalsIgnoreCase(trimmed)) {
+                return request.getContextPath() + "/admin/invoices?date=all";
+            }
+            try {
+                LocalDate.parse(trimmed, DATE_FMT);
+                return request.getContextPath() + "/admin/invoices?date=" + trimmed;
+            } catch (DateTimeParseException ignored) {
+                // Bỏ qua tham số date không hợp lệ để tránh injection vào URL redirect
+            }
+        }
+        return request.getContextPath() + "/admin/invoices";
+    }
+
+    private static Integer parseIntSafe(String raw) {
+        if (raw == null || raw.trim().isEmpty()) return null;
+        try {
+            return Integer.parseInt(raw.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 }

@@ -11,7 +11,7 @@
     <!-- Bootstrap Icons CDN -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <!-- Custom CSS dành riêng cho Admin -->
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/admin/css/style.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/admin/css/style.css?v=20261129">
 </head>
 <body>
 

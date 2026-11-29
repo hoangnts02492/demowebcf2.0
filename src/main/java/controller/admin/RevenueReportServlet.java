@@ -9,8 +9,18 @@ import jakarta.servlet.http.HttpServletResponse;
 import utils.JpaUtils;
 
 import java.io.IOException;
-import java.text.SimpleDateFormat;
-import java.util.*;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Servlet xử lý thống kê báo cáo doanh thu theo khoảng thời gian.
@@ -18,60 +28,27 @@ import java.util.*;
 @WebServlet("/admin/revenue")
 public class RevenueReportServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
+    private static final Logger LOGGER = Logger.getLogger(RevenueReportServlet.class.getName());
+
+    private static final DateTimeFormatter PARAM_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    private static final DateTimeFormatter DISPLAY_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        
-        SimpleDateFormat paramFormat = new SimpleDateFormat("yyyy-MM-dd");
-        SimpleDateFormat displayFormat = new SimpleDateFormat("dd/MM/yyyy");
-        Calendar cal = Calendar.getInstance();
 
-        Date startDate = null;
-        Date endDate = null;
-
-        String startStr = request.getParameter("startDate");
-        String endStr = request.getParameter("endDate");
-
-        try {
-            // Xử lý Ngày bắt đầu
-            if (startStr != null && !startStr.trim().isEmpty()) {
-                startDate = paramFormat.parse(startStr);
-            } else {
-                // Mặc định là ngày đầu tiên của tháng hiện tại
-                cal.set(Calendar.DAY_OF_MONTH, 1);
-                cal.set(Calendar.HOUR_OF_DAY, 0);
-                cal.set(Calendar.MINUTE, 0);
-                cal.set(Calendar.SECOND, 0);
-                cal.set(Calendar.MILLISECOND, 0);
-                startDate = cal.getTime();
-                startStr = paramFormat.format(startDate);
-            }
-
-            // Xử lý Ngày kết thúc
-            if (endStr != null && !endStr.trim().isEmpty()) {
-                endDate = paramFormat.parse(endStr);
-                // Đặt thời gian đến 23:59:59.999 của ngày đó
-                cal.setTime(endDate);
-                cal.set(Calendar.HOUR_OF_DAY, 23);
-                cal.set(Calendar.MINUTE, 59);
-                cal.set(Calendar.SECOND, 59);
-                cal.set(Calendar.MILLISECOND, 999);
-                endDate = cal.getTime();
-            } else {
-                // Mặc định là cuối ngày hôm nay
-                cal.setTime(new Date());
-                cal.set(Calendar.HOUR_OF_DAY, 23);
-                cal.set(Calendar.MINUTE, 59);
-                cal.set(Calendar.SECOND, 59);
-                cal.set(Calendar.MILLISECOND, 999);
-                endDate = cal.getTime();
-                endStr = paramFormat.format(endDate);
-            }
-        } catch (Exception e) {
-            startDate = new Date();
-            endDate = new Date();
+        ZoneId zone = ZoneId.systemDefault();
+        LocalDate today = LocalDate.now(zone);
+        LocalDate startLocal = parseLocalDate(request.getParameter("startDate"), today.withDayOfMonth(1));
+        LocalDate endLocal = parseLocalDate(request.getParameter("endDate"), today);
+        if (endLocal.isBefore(startLocal)) {
+            endLocal = startLocal;
         }
+
+        Date startDate = Date.from(startLocal.atStartOfDay(zone).toInstant());
+        Date endDate = Date.from(endLocal.plusDays(1).atStartOfDay(zone).toInstant().minusMillis(1));
+        String startStr = startLocal.format(PARAM_FMT);
+        String endStr = endLocal.format(PARAM_FMT);
 
         EntityManager em = JpaUtils.getEntityManager();
         try {
@@ -84,8 +61,8 @@ public class RevenueReportServlet extends HttpServlet {
                               .setParameter("endDate", endDate)
                               .getSingleResult();
 
-            double totalRevenue = (Double) kpis[0];
-            long totalOrders = (Long) kpis[1];
+            double totalRevenue = kpis[0] != null ? ((Number) kpis[0]).doubleValue() : 0.0;
+            long totalOrders = kpis[1] != null ? ((Number) kpis[1]).longValue() : 0L;
             double aov = totalOrders > 0 ? totalRevenue / totalOrders : 0.0;
 
             request.setAttribute("totalRevenue", totalRevenue);
@@ -99,20 +76,19 @@ public class RevenueReportServlet extends HttpServlet {
                                "GROUP BY CAST(o.ngayTao AS date) " +
                                "ORDER BY CAST(o.ngayTao AS date) ASC";
             List<Object[]> dailyRaw = em.createQuery(jpqlDaily, Object[].class)
-                                         .setParameter("startDate", startDate)
-                                         .setParameter("endDate", endDate)
-                                         .getResultList();
+                                        .setParameter("startDate", startDate)
+                                        .setParameter("endDate", endDate)
+                                        .getResultList();
 
             List<String> chartLabels = new ArrayList<>();
             List<Double> chartData = new ArrayList<>();
             List<Map<String, Object>> dailyStats = new ArrayList<>();
 
             for (Object[] row : dailyRaw) {
-                Date date = (Date) row[0];
-                double revenue = (Double) row[1];
-                long orders = (Long) row[2];
+                String label = formatDailyLabel(row[0], zone);
+                double revenue = row[1] != null ? ((Number) row[1]).doubleValue() : 0.0;
+                long orders = row[2] != null ? ((Number) row[2]).longValue() : 0L;
 
-                String label = displayFormat.format(date);
                 chartLabels.add(label);
                 chartData.add(revenue);
 
@@ -141,9 +117,9 @@ public class RevenueReportServlet extends HttpServlet {
                                     "GROUP BY COALESCE(d.tenSanPham, 'Khác') " +
                                     "ORDER BY SUM(od.soLuong) DESC";
                 List<Object[]> drinkRaw = em.createQuery(jpqlDrinks, Object[].class)
-                                          .setParameter("startDate", startDate)
-                                          .setParameter("endDate", endDate)
-                                          .getResultList();
+                                            .setParameter("startDate", startDate)
+                                            .setParameter("endDate", endDate)
+                                            .getResultList();
 
                 for (Object[] row : drinkRaw) {
                     drinkLabels.add((String) row[0]);
@@ -153,8 +129,7 @@ public class RevenueReportServlet extends HttpServlet {
                     drinkRevenues.add(rev != null ? rev.doubleValue() : 0.0);
                 }
             } catch (Exception ex) {
-                System.err.println("Lỗi khi truy vấn thống kê món nước: " + ex.getMessage());
-                ex.printStackTrace();
+                LOGGER.log(Level.SEVERE, "Lỗi khi truy vấn thống kê món nước", ex);
             }
 
             request.setAttribute("drinkLabels", drinkLabels);
@@ -164,14 +139,40 @@ public class RevenueReportServlet extends HttpServlet {
             request.setAttribute("catLabels", drinkLabels);
             request.setAttribute("catData", drinkQuantities);
 
-            // Gửi lại các tham số lọc để hiển thị lên form
             request.setAttribute("startDateStr", startStr);
             request.setAttribute("endDateStr", endStr);
-
+        } catch (Exception ex) {
+            LOGGER.log(Level.SEVERE, "Lỗi tải báo cáo doanh thu", ex);
+            response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Không thể tải báo cáo doanh thu.");
+            return;
         } finally {
             em.close();
         }
 
         request.getRequestDispatcher("/admin/revenue.jsp").forward(request, response);
+    }
+
+    private static LocalDate parseLocalDate(String raw, LocalDate fallback) {
+        if (raw != null && !raw.trim().isEmpty()) {
+            try {
+                return LocalDate.parse(raw.trim(), PARAM_FMT);
+            } catch (DateTimeParseException ignored) {
+                // Giữ ngày mặc định khi tham số ngày không hợp lệ
+            }
+        }
+        return fallback;
+    }
+
+    private static String formatDailyLabel(Object rawDate, ZoneId zone) {
+        if (rawDate instanceof LocalDate) {
+            return ((LocalDate) rawDate).format(DISPLAY_FMT);
+        }
+        if (rawDate instanceof java.sql.Date) {
+            return ((java.sql.Date) rawDate).toLocalDate().format(DISPLAY_FMT);
+        }
+        if (rawDate instanceof Date) {
+            return Instant.ofEpochMilli(((Date) rawDate).getTime()).atZone(zone).toLocalDate().format(DISPLAY_FMT);
+        }
+        return "";
     }
 }

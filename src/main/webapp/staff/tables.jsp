@@ -3,60 +3,80 @@
 
 <jsp:include page="common/staff-header.jsp" />
 
-<div class="row mb-4">
-    <div class="col-12">
-        <h2 class="fw-bold text-dark"><i class="bi bi-grid-3x3-gap-fill text-warning me-2"></i>Sơ Đồ Bàn Ăn</h2>
-        <p class="text-muted">Quản lý và cập nhật nhanh trạng thái các bàn nước (Trống / Đang có khách / Bảo trì).</p>
-    </div>
+<div class="mb-4">
+    <h1 class="fw-bold mb-1" style="font-size: 1.75rem; color: var(--text-dark);">Sơ Đồ Bàn Ăn</h1>
+    <p class="mb-0" style="color: var(--text-muted);">Quản lý và cập nhật nhanh trạng thái các bàn nước (Trống / Đang có khách / Bảo trì).</p>
 </div>
 
 <!-- Hiển thị thông báo thành công hoặc lỗi -->
 <c:if test="${not empty sessionScope.tableSuccess}">
-    <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm" role="alert" style="border-radius: 10px;">
-        <i class="bi bi-check-circle-fill me-2"></i> ${sessionScope.tableSuccess}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    <div class="alert alert-brand-success alert-dismissible fade show shadow-sm mb-4 d-flex align-items-center" role="alert">
+        <i class="bi bi-check-circle me-2 fs-5 flex-shrink-0"></i>
+        <div class="flex-grow-1">${sessionScope.tableSuccess}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
     </div>
 </c:if>
 <c:if test="${not empty sessionScope.tableError}">
-    <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm" role="alert" style="border-radius: 10px;">
-        <i class="bi bi-exclamation-triangle-fill me-2"></i> ${sessionScope.tableError}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    <div class="alert alert-brand-danger alert-dismissible fade show shadow-sm mb-4 d-flex align-items-center" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2 fs-5 flex-shrink-0"></i>
+        <div class="flex-grow-1">${sessionScope.tableError}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
     </div>
 </c:if>
+
+<style>
+    .staff-table-card {
+        border-radius: 14px;
+        border: 1px solid var(--border-hairline);
+        box-shadow: var(--card-shadow);
+        background-color: #ffffff;
+        overflow: hidden;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .staff-table-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--card-shadow-hover);
+    }
+</style>
 
 <div class="row g-4">
     <c:forEach var="tbl" items="${tables}">
         <div class="col-12 col-sm-6 col-md-4 col-lg-3">
-            <div class="card border-0 shadow-sm h-100" style="border-radius: 16px; overflow: hidden; transition: transform 0.2s;">
+            <div class="card staff-table-card h-100">
                 <!-- Phần đầu của Card bàn -->
-                <div class="card-header text-center py-4 border-0 
-                    <c:choose>
-                        <c:when test="${tbl.trangThai == 'Trong'}">bg-success bg-opacity-10 text-success</c:when>
-                        <c:when test="${tbl.trangThai == 'CoKhach'}">bg-danger bg-opacity-10 text-danger</c:when>
-                        <c:otherwise>bg-secondary bg-opacity-10 text-secondary</c:otherwise>
-                    </c:choose>">
+                <div class="card-header text-center py-4 border-0"
+                     style="<c:choose>
+                         <c:when test="${tbl.trangThai == 'Trong'}">background-color: var(--mint-bg); color: var(--primary-color);</c:when>
+                         <c:when test="${tbl.trangThai == 'CoKhach'}">background-color: #fef2f2; color: #b91c1c;</c:when>
+                         <c:otherwise>background-color: var(--bg-canvas); color: var(--text-muted);</c:otherwise>
+                     </c:choose>">
                     <i class="bi bi-shop fs-1 d-block mb-2"></i>
-                    <h4 class="fw-bold m-0">${tbl.tenBan}</h4>
+                    <h4 class="fw-bold m-0" style="color: inherit;">${tbl.tenBan}</h4>
                 </div>
                 
                 <!-- Phần thân Card -->
                 <div class="card-body text-center p-3">
                     <div class="mb-3">
-                        <span class="badge px-3 py-2 fs-6 rounded-pill
-                            <c:choose>
-                                <c:when test="${tbl.trangThai == 'Trong'}">bg-success bg-opacity-75 text-white</c:when>
-                                <c:when test="${tbl.trangThai == 'CoKhach'}">bg-danger bg-opacity-75 text-white</c:when>
-                                <c:otherwise>bg-secondary bg-opacity-75 text-white</c:otherwise>
-                            </c:choose>">
-                            <c:choose>
-                                <c:when test="${tbl.trangThai == 'Trong'}"><i class="bi bi-circle-fill me-1 small"></i> Bàn Trống</c:when>
-                                <c:when test="${tbl.trangThai == 'CoKhach'}"><i class="bi bi-people-fill me-1"></i> Có Khách</c:when>
-                                <c:otherwise><i class="bi bi-tools me-1"></i> Bảo Trì</c:otherwise>
-                            </c:choose>
-                        </span>
+                        <c:choose>
+                            <c:when test="${tbl.trangThai == 'Trong'}">
+                                <span class="badge-status status-dathanhtoan px-3 py-2">
+                                    <i class="bi bi-circle-fill me-1 small"></i> Bàn Trống
+                                </span>
+                            </c:when>
+                            <c:when test="${tbl.trangThai == 'CoKhach'}">
+                                <span class="badge-status status-dahuy px-3 py-2">
+                                    <i class="bi bi-people-fill me-1"></i> Có Khách
+                                </span>
+                            </c:when>
+                            <c:otherwise>
+                                <span class="badge-status px-3 py-2" style="background-color: var(--bg-canvas); color: var(--text-muted); border: 1px solid var(--border-hairline);">
+                                    <i class="bi bi-tools me-1"></i> Bảo Trì
+                                </span>
+                            </c:otherwise>
+                        </c:choose>
                     </div>
                     
-                    <p class="text-muted small mb-0">Mã QR Code: <code>${tbl.maCodeQR}</code></p>
+                    <p class="small mb-0" style="color: var(--text-muted);">Mã QR Code: <code>${tbl.maCodeQR}</code></p>
                 </div>
                 
                 <!-- Nút thao tác ở chân Card -->
@@ -65,27 +85,27 @@
                         <input type="hidden" name="tableId" value="${tbl.maBan}">
                         
                         <!-- Nút xem và in mã QR Code đặt món cho bàn -->
-                        <button type="button" class="btn btn-outline-warning text-dark py-1.5 fw-bold mb-2" 
-                                onclick="showQrModal('${tbl.tenBan}', '${tbl.maCodeQR}')" style="border-radius: 8px;">
-                            <i class="bi bi-qr-code-scan me-1"></i> Xem & In Mã QR
+                        <button type="button" class="btn btn-brand-outline fw-bold"
+                                onclick="showQrModal('${tbl.tenBan}', '${tbl.maCodeQR}')">
+                            <i class="bi bi-qr-code-scan me-1" style="color: var(--accent-bronze);"></i> Xem &amp; In Mã QR
                         </button>
 
                         <c:choose>
                             <c:when test="${tbl.trangThai == 'Trong'}">
                                 <input type="hidden" name="status" value="CoKhach">
-                                <button type="submit" class="btn btn-danger py-2 fw-bold" style="border-radius: 8px;">
+                                <button type="submit" class="btn btn-danger fw-bold" style="min-height: 44px; border-radius: 10px;">
                                     <i class="bi bi-people-fill me-1"></i> Đổi sang Có Khách
                                 </button>
                             </c:when>
                             <c:when test="${tbl.trangThai == 'CoKhach'}">
                                 <input type="hidden" name="status" value="Trong">
-                                <button type="submit" class="btn btn-success py-2 fw-bold" style="border-radius: 8px;">
+                                <button type="submit" class="btn btn-brand-primary fw-bold">
                                     <i class="bi bi-check-circle me-1"></i> Đổi sang Bàn Trống
                                 </button>
                             </c:when>
                             <c:otherwise>
                                 <input type="hidden" name="status" value="Trong">
-                                <button type="submit" class="btn btn-success py-2 fw-bold" style="border-radius: 8px;">
+                                <button type="submit" class="btn btn-brand-primary fw-bold">
                                     <i class="bi bi-wrench me-1"></i> Kết Thúc Bảo Trì (Trống)
                                 </button>
                             </c:otherwise>
@@ -93,8 +113,8 @@
                         
                         <!-- Lựa chọn chuyển sang bảo trì nhanh -->
                         <c:if test="${tbl.trangThai != 'BaoTri'}">
-                            <button type="button" class="btn btn-sm btn-outline-secondary py-1" 
-                                    onclick="changeToMaintenance(${tbl.maBan}, '${tbl.tenBan}');" style="border-radius: 6px; font-size: 0.8rem;">
+                            <button type="button" class="btn btn-sm btn-outline-secondary"
+                                    onclick="changeToMaintenance(${tbl.maBan}, '${tbl.tenBan}');" style="min-height: 40px; border-radius: 8px; font-size: 0.82rem;">
                                 <i class="bi bi-tools me-1"></i> Báo Bảo Trì
                             </button>
                         </c:if>
@@ -106,27 +126,29 @@
 </div>
 
 <!-- Modal Hiển thị & In QR Code Đặt Món -->
-<div class="modal fade" id="qrModal" tabindex="-1" aria-labelledby="qrModalLabel" aria-hidden="true">
+<div class="modal fade" id="qrModal" tabindex="-1" aria-labelledby="qrModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered text-center">
-        <div class="modal-content shadow border-0" style="border-radius: 16px;">
-            <div class="modal-header border-0 bg-dark text-warning p-3">
-                <h5 class="modal-title fw-bold" id="qrModalTitle"><i class="bi bi-qr-code me-2"></i>Mã QR Đặt Món</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        <div class="modal-content shadow border-0 overflow-hidden" style="border-radius: 16px;">
+            <div class="modal-header border-0 text-white p-3" style="background-color: var(--sidebar-bg);">
+                <h5 class="modal-title fw-bold mb-0" id="qrModalTitle" style="color: #f8f6f2;">
+                    <i class="bi bi-qr-code me-2" style="color: var(--accent-bronze);"></i>Mã QR Đặt Món
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
             </div>
             <div class="modal-body p-4" id="printableQrArea">
-                <div class="p-3 border rounded-3 bg-light d-inline-block shadow-sm mb-3">
-                    <h3 class="fw-bold text-dark mb-1" id="qrTableName">Bàn 1</h3>
-                    <p class="text-muted small mb-3">Quét mã QR để mở thực đơn & đặt món tại bàn</p>
-                    <img id="qrImage" src="" alt="QR Code" class="img-fluid rounded shadow-sm" style="width: 220px; height: 220px; object-fit: contain;">
+                <div class="p-3 rounded-3 d-inline-block shadow-sm mb-3" style="background-color: var(--bg-canvas); border: 1px solid var(--border-hairline);">
+                    <h3 class="fw-bold mb-1" id="qrTableName" style="color: var(--text-dark);">Bàn 1</h3>
+                    <p class="small mb-3" style="color: var(--text-muted);">Quét mã QR để mở thực đơn &amp; đặt món tại bàn</p>
+                    <img id="qrImage" src="" alt="QR Code" class="img-fluid rounded shadow-sm bg-white p-2" style="width: 220px; height: 220px; object-fit: contain;">
                     <div class="mt-3">
-                        <small class="text-secondary d-block">Đường dẫn quét đặt món:</small>
-                        <code class="text-break small fw-bold text-primary" id="qrFullUrl">http://...</code>
+                        <small class="d-block" style="color: var(--text-muted);">Đường dẫn quét đặt món:</small>
+                        <code class="text-break small fw-bold" id="qrFullUrl" style="color: var(--primary-color);">http://...</code>
                     </div>
                 </div>
             </div>
             <div class="modal-footer border-0 p-3 pt-0 justify-content-center gap-2">
-                <button type="button" class="btn btn-secondary px-4 fw-semibold" data-bs-dismiss="modal" style="border-radius: 8px;">Đóng</button>
-                <button type="button" class="btn btn-warning px-4 fw-bold text-dark" onclick="window.print()" style="border-radius: 8px;">
+                <button type="button" class="btn btn-brand-outline px-4 fw-semibold" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-brand-primary px-4 fw-bold" onclick="window.print()">
                     <i class="bi bi-printer me-1"></i> In Mã QR Bàn
                 </button>
             </div>

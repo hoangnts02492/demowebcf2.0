@@ -1,0 +1,37 @@
+# Local test credentials & notes (secret-leak-prevention)
+.antigravity/testAccounts.local.md
+*.local.md
+
+# Environment files
+.env
+.env.*
+
+# Sensitive data exports, databases & logs
+*.csv
+*.xlsx
+*.xls
+*.dump
+*.bak
+*.sqlite
+*.db
+*.jsonl
+*.log
+logs/
+temp/
+tmp/
+backups/
+uploads/
+public/uploads/
+storage/
+media/
+user_data/
+exports/
+
+# Build, IDE, Docs & Local AI Memory
+.antigravity/
+build/
+target/
+docs/
+src/main/java/META-INF/persistence.xml
+.DS_Store
+Thumbs.db

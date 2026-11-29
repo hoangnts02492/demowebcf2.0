@@ -331,8 +331,11 @@
                             <option value="Ca Sáng (07:00 - 13:00)" ${currentCa == 'Ca Sáng (07:00 - 13:00)' || empty currentCa ? 'selected' : ''}>Ca Sáng (07:00 - 13:00)</option>
                             <option value="Ca Chiều (14:00 - 19:00)" ${currentCa == 'Ca Chiều (14:00 - 19:00)' ? 'selected' : ''}>Ca Chiều (14:00 - 19:00)</option>
                             <option value="Ca Tối (19:30 - 22:30)" ${currentCa == 'Ca Tối (19:30 - 22:30)' || currentCa == 'Ca Đêm (17:30 - 20:00)' ? 'selected' : ''}>Ca Tối (19:30 - 22:30)</option>
-                            <option value="Ca Linh Hoạt" ${currentCa == 'Ca Linh Hoạt' ? 'selected' : ''}>Ca Linh Hoạt</option>
+                            <option value="Ca Linh Hoạt" ${not empty currentCa && currentCa.contains('Linh Hoạt') ? 'selected' : ''}>Ca Linh Hoạt (Admin cấp — Tự chấm công trong khung Sáng/Chiều/Tối)</option>
                         </select>
+                        <div class="form-text text-muted small mt-1">
+                            <i class="bi bi-info-circle me-1"></i>Với <strong>Ca Linh Hoạt</strong>, Quản trị viên có thể để trống Giờ vào / Giờ ra để hệ thống tự chấm công <strong>Có mặt</strong> khi nhân viên vào đúng khung ca.
+                        </div>
                     </div>
 
                     <!-- Giờ vào và Giờ ra -->

@@ -125,7 +125,7 @@
 
     // Hàm gọi API polling ngầm
     function pollNewOrders() {
-        const url = contextPath + '/api/orders/poll?lastOrderId=' + lastOrderId;
+        const url = contextPath + '/notify/orders/poll?lastOrderId=' + lastOrderId;
 
         fetch(url)
             .then(res => res.json())

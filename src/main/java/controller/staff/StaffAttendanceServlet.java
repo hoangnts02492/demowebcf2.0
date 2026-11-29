@@ -12,23 +12,31 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
-import java.text.SimpleDateFormat;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Servlet xử lý Chấm công & Điểm danh phía Nhân viên (/staff/attendance).
- * Tự động xác định Ca làm việc (Ca Sáng: 7h-13h, Ca Chiều: 14h-19h, Ca Tối: 19h30-22h30),
+ * Tự động xác định Ca làm việc (Ca Sáng: 07:00-13:00, Ca Chiều: 14:00-19:00, Ca Tối: 19:30-22:30),
  * tự động đánh giá trạng thái Có mặt / Đi muộn / Về sớm và tính số giờ làm.
  */
 @WebServlet("/staff/attendance")
 public class StaffAttendanceServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
+    private static final Logger LOGGER = Logger.getLogger(StaffAttendanceServlet.class.getName());
+    private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
 
     private AttendanceDao attendanceDao;
     private UserDao userDao;
-    private static final SimpleDateFormat TIME_FORMAT = new SimpleDateFormat("HH:mm");
 
     @Override
     public void init() throws ServletException {
@@ -51,12 +59,12 @@ public class StaffAttendanceServlet extends HttpServlet {
             request.getSession().setAttribute("staffAvatar", staffUser.getHinhAnh());
         }
 
-        Date today = Calendar.getInstance().getTime();
+        Date today = new Date();
 
         // 0. Tự động kiểm tra và điểm danh kết thúc ca cho các ca quá giờ
         attendanceDao.autoCheckoutExpiredShifts(today);
 
-        // 0b. Tự động điểm danh vào ca nếu chưa vào ca
+        // 0b. Tự động điểm danh vào ca nếu đang trong khung ca quy định và chưa vào ca
         String autoCheckInMsg = attendanceDao.autoCheckInOnLogin(staffUser, today);
         if (autoCheckInMsg != null && request.getSession().getAttribute("staffSuccessMsg") == null) {
             request.getSession().setAttribute("staffSuccessMsg", autoCheckInMsg);
@@ -65,11 +73,21 @@ public class StaffAttendanceServlet extends HttpServlet {
         // 1. Tìm bản ghi ca làm việc đang hoạt động (Đã vào ca nhưng chưa ra ca)
         Attendance activeShift = attendanceDao.findActiveShiftByUser(staffUser.getMaNguoiDung(), today);
 
-        // 2. Tìm bản ghi chấm công đã hoàn thành hôm nay (nếu có)
-        Attendance todayCompletedShift = attendanceDao.findByUserAndDate(staffUser.getMaNguoiDung(), today);
+        // 2. Xác định khung ca hiện tại & bản ghi Ca Linh Hoạt đang chờ (nếu Admin đã cấp)
+        AttendanceDao.ShiftWindow currentWindow = AttendanceDao.resolveShiftWindow(today);
+        Attendance pendingFlexibleShift = attendanceDao.findPendingFlexibleShiftForDate(staffUser.getMaNguoiDung(), today);
+        Attendance completedInWindow = currentWindow != null
+                ? attendanceDao.findCompletedShiftForWindow(staffUser.getMaNguoiDung(), today, currentWindow)
+                : null;
+        Attendance todayCompletedShift = completedInWindow != null
+                ? completedInWindow
+                : attendanceDao.findByUserAndDate(staffUser.getMaNguoiDung(), today);
 
-        // 3. Tự động nhận diện ca làm đề xuất cho giờ hiện tại
-        ShiftConfig currentShiftConfig = determineShiftConfig(today);
+        // 3. Cấu hình ca hiện tại cho JSP (null nếu ngoài khung giờ làm việc)
+        ShiftConfig currentShiftConfig = currentWindow != null
+                ? new ShiftConfig(currentWindow.getShiftName(), currentWindow.getStartHour(), currentWindow.getStartMinute(),
+                        currentWindow.getEndHour(), currentWindow.getEndMinute())
+                : null;
 
         // 4. Lấy lịch sử chấm công cá nhân của nhân viên
         List<Attendance> personalHistory = attendanceDao.findByUser(staffUser.getMaNguoiDung());
@@ -92,7 +110,7 @@ public class StaffAttendanceServlet extends HttpServlet {
                     totalHoursThisMonth += att.getSoGioLam();
                     if ("CoMat".equalsIgnoreCase(att.getTrangThai())) {
                         onTimeCount++;
-                    } else if ("DiMuon".equalsIgnoreCase(att.getTrangThai())) {
+                    } else if ("DiMuon".equalsIgnoreCase(att.getTrangThai()) || "VeSom".equalsIgnoreCase(att.getTrangThai())) {
                         lateCount++;
                     }
                 }
@@ -100,31 +118,24 @@ public class StaffAttendanceServlet extends HttpServlet {
         }
 
         // Kiểm tra xem nhân viên đã hoàn thành (Ra ca) ca làm của khung giờ hiện tại hay chưa
-        boolean isCurrentShiftCompleted = false;
+        boolean isCurrentShiftCompleted = activeShift == null
+                && pendingFlexibleShift == null
+                && currentWindow != null
+                && completedInWindow != null;
         String completedShiftName = "";
         String nextShiftMessage = "";
+        String nextShiftHint = AttendanceDao.getNextShiftHint(today);
 
-        if (activeShift == null && todayCompletedShift != null && todayCompletedShift.getGioRa() != null) {
-            String completedCa = todayCompletedShift.getTenCa();
-            Calendar currentCal = Calendar.getInstance();
-            int currentMinutes = currentCal.get(Calendar.HOUR_OF_DAY) * 60 + currentCal.get(Calendar.MINUTE);
-
-            if (completedCa != null) {
-                if (completedCa.contains("Sáng") && currentMinutes < 13 * 60 + 30) {
-                    isCurrentShiftCompleted = true;
-                    completedShiftName = "Ca Sáng (07:00 - 13:00)";
-                    nextShiftMessage = "Bạn đã hoàn thành và Ra ca cho Ca Sáng hôm nay. Hệ thống sẽ mở lại điểm danh cho Ca Chiều (từ 14:00)!";
-                } else if (completedCa.contains("Chiều") && currentMinutes >= 13 * 60 + 30 && currentMinutes < 19 * 60 + 15) {
-                    isCurrentShiftCompleted = true;
-                    completedShiftName = "Ca Chiều (14:00 - 19:00)";
-                    nextShiftMessage = "Bạn đã hoàn thành và Ra ca cho Ca Chiều hôm nay. Hệ thống sẽ mở lại điểm danh cho Ca Tối (từ 19:30)!";
-                } else if ((completedCa.contains("Đêm") || completedCa.contains("Tối")) && currentMinutes >= 19 * 60 + 15) {
-                    isCurrentShiftCompleted = true;
-                    completedShiftName = "Ca Tối (19:30 - 22:30)";
-                    nextShiftMessage = "Bạn đã hoàn thành và Ra ca cho Ca Tối hôm nay. Hệ thống sẽ mở lại điểm danh cho Ca Sáng ngày mai (từ 07:00)!";
-                }
-            }
+        if (isCurrentShiftCompleted) {
+            completedShiftName = completedInWindow.getTenCa() != null && !completedInWindow.getTenCa().trim().isEmpty()
+                    ? completedInWindow.getTenCa()
+                    : currentWindow.getShiftName();
+            nextShiftMessage = "Bạn đã hoàn thành và Ra ca cho " + completedShiftName + " hôm nay. " + nextShiftHint;
         }
+
+        String currentShiftDisplay = currentWindow != null
+                ? currentWindow.getShiftName().replace(" (", ": ").replace(")", "")
+                : "Ngoài giờ làm việc";
 
         request.setAttribute("staffUser", staffUser);
         request.setAttribute("activeShift", activeShift);
@@ -139,6 +150,11 @@ public class StaffAttendanceServlet extends HttpServlet {
         request.setAttribute("onTimeCount", onTimeCount);
         request.setAttribute("lateCount", lateCount);
         request.setAttribute("currentTab", "attendance");
+
+        request.setAttribute("isWithinShiftWindow", currentWindow != null);
+        request.setAttribute("currentShiftDisplay", currentShiftDisplay);
+        request.setAttribute("nextShiftHint", nextShiftHint);
+        request.setAttribute("pendingFlexibleShift", pendingFlexibleShift);
 
         request.getRequestDispatcher("/staff/attendance.jsp").forward(request, response);
     }
@@ -156,75 +172,133 @@ public class StaffAttendanceServlet extends HttpServlet {
         Date now = new Date();
 
         if ("checkin".equalsIgnoreCase(action)) {
-            // Nghiệp vụ VÀO CA (CHECK-IN)
+            attendanceDao.autoCheckoutExpiredShifts(now);
+
             Attendance existingActive = attendanceDao.findActiveShiftByUser(staffUser.getMaNguoiDung(), now);
-            if (existingActive == null) {
-                String selectedCa = request.getParameter("tenCa");
-                ShiftConfig config;
+            if (existingActive != null) {
+                response.sendRedirect(request.getContextPath() + "/staff/attendance");
+                return;
+            }
 
-                if (selectedCa != null && !selectedCa.trim().isEmpty()) {
-                    config = parseShiftConfigByName(selectedCa);
-                } else {
-                    config = determineShiftConfig(now);
-                }
+            AttendanceDao.ShiftWindow currentWindow = AttendanceDao.resolveShiftWindow(now);
+            if (currentWindow == null) {
+                request.getSession().setAttribute("staffErrorMsg", AttendanceDao.getNextShiftHint(now));
+                response.sendRedirect(request.getContextPath() + "/staff/attendance");
+                return;
+            }
 
-                boolean isFlexible = config.getShiftName() != null && 
-                        (config.getShiftName().toLowerCase().contains("linh hoạt") || config.getShiftName().toLowerCase().contains("linh hoat"));
+            String selectedCa = request.getParameter("tenCa");
+            if (AttendanceDao.isFlexibleShift(selectedCa)) {
+                request.getSession().setAttribute("staffErrorMsg",
+                        "Nhân viên không được phép tự đổi sang Ca Linh Hoạt. Chỉ Quản trị viên mới có quyền cấp ca này.");
+                response.sendRedirect(request.getContextPath() + "/staff/attendance");
+                return;
+            }
 
-                String trangThai = "CoMat";
-                String ghiChu = isFlexible ? "Ca làm linh hoạt" : "Vào ca đúng giờ";
-
-                if (!isFlexible) {
-                    // Kiểm tra trạng thái đi làm: Cho phép trễ 15 phút so với giờ bắt đầu ca
-                    Calendar shiftStartCal = Calendar.getInstance();
-                    shiftStartCal.setTime(now);
-                    shiftStartCal.set(Calendar.HOUR_OF_DAY, config.getStartHour());
-                    shiftStartCal.set(Calendar.MINUTE, config.getStartMinute() + 15); // Cho phép trễ 15p
-                    shiftStartCal.set(Calendar.SECOND, 0);
-
-                    if (now.after(shiftStartCal.getTime())) {
-                        trangThai = "DiMuon";
-                        long lateMinutes = (now.getTime() - (shiftStartCal.getTimeInMillis() - 15 * 60 * 1000)) / (1000 * 60);
-                        ghiChu = "Đi muộn " + lateMinutes + " phút";
-                    }
-                }
-
-                // Kiểm tra xem có bản ghi ca được Admin phân sẵn (chưa vào ca: gioVao == null) hay không
-                Attendance todayAssigned = attendanceDao.findByUserAndDate(staffUser.getMaNguoiDung(), now);
-                if (todayAssigned != null && todayAssigned.getGioVao() == null) {
-                    todayAssigned.setGioVao(now);
-                    todayAssigned.setTenCa(config.getShiftName());
-                    todayAssigned.setTrangThai(trangThai);
-                    todayAssigned.setGhiChu(ghiChu);
+            Attendance pendingFlexibleShift = attendanceDao.findPendingFlexibleShiftForDate(staffUser.getMaNguoiDung(), now);
+            if (pendingFlexibleShift != null) {
+                AttendanceDao.ShiftWindow assignedWindow = AttendanceDao.resolveShiftWindowByName(pendingFlexibleShift.getTenCa());
+                if (assignedWindow == null || AttendanceDao.matchesShiftSlot(pendingFlexibleShift.getTenCa(), currentWindow)) {
+                    String flexName = AttendanceDao.buildFlexibleShiftName(currentWindow);
+                    pendingFlexibleShift.setGioVao(now);
+                    pendingFlexibleShift.setTenCa(flexName);
+                    pendingFlexibleShift.setTrangThai("CoMat");
+                    pendingFlexibleShift.setGhiChu("Ca Linh Hoạt (Admin cấp) - Vào ca lúc " + formatTime(now));
                     try {
-                        attendanceDao.update(todayAssigned);
-                        request.getSession().setAttribute("staffSuccessMsg", "Vào ca thành công! Trạng thái: " + 
-                                ("CoMat".equals(trangThai) ? "Có mặt (" + config.getShiftName() + ")" : "Đi muộn (" + ghiChu + ")"));
+                        attendanceDao.update(pendingFlexibleShift);
+                        request.getSession().setAttribute("staffSuccessMsg",
+                                "Vào ca thành công! Trạng thái: Có mặt (" + flexName + ")");
                     } catch (Exception ex) {
-                        request.getSession().setAttribute("staffErrorMsg", "Lỗi vào ca: " + ex.getMessage());
+                        LOGGER.log(Level.SEVERE, "Lỗi vào Ca Linh Hoạt cho userId=" + staffUser.getMaNguoiDung(), ex);
+                        request.getSession().setAttribute("staffErrorMsg", "Không thể thực hiện vào ca. Vui lòng thử lại.");
                     }
-                } else {
-                    Attendance newAtt = new Attendance(staffUser, now, config.getShiftName(), now, null, 0.0, trangThai, ghiChu);
-                    try {
-                        attendanceDao.create(newAtt);
-                        request.getSession().setAttribute("staffSuccessMsg", "Vào ca thành công! Trạng thái: " + 
-                                ("CoMat".equals(trangThai) ? "Có mặt (" + config.getShiftName() + ")" : "Đi muộn (" + ghiChu + ")"));
-                    } catch (Exception ex) {
-                        request.getSession().setAttribute("staffErrorMsg", "Lỗi vào ca: " + ex.getMessage());
-                    }
+                    response.sendRedirect(request.getContextPath() + "/staff/attendance");
+                    return;
                 }
             }
+
+            String resolvedCa = (selectedCa == null || selectedCa.trim().isEmpty())
+                    ? currentWindow.getShiftName()
+                    : selectedCa.trim();
+            if (!AttendanceDao.isAllowedFixedShift(resolvedCa)
+                    || !AttendanceDao.matchesShiftSlot(resolvedCa, currentWindow)) {
+                request.getSession().setAttribute("staffErrorMsg",
+                        "Ca làm việc được chọn không hợp lệ hoặc không thuộc khung giờ hiện tại (" + currentWindow.getShiftName() + ").");
+                response.sendRedirect(request.getContextPath() + "/staff/attendance");
+                return;
+            }
+
+            if (attendanceDao.findCompletedShiftForWindow(staffUser.getMaNguoiDung(), now, currentWindow) != null) {
+                request.getSession().setAttribute("staffErrorMsg",
+                        "Bạn đã hoàn thành " + currentWindow.getShiftName() + " hôm nay. " + AttendanceDao.getNextShiftHint(now));
+                response.sendRedirect(request.getContextPath() + "/staff/attendance");
+                return;
+            }
+
+            Calendar shiftStartCal = Calendar.getInstance();
+            shiftStartCal.setTime(now);
+            shiftStartCal.set(Calendar.HOUR_OF_DAY, currentWindow.getStartHour());
+            shiftStartCal.set(Calendar.MINUTE, currentWindow.getStartMinute());
+            shiftStartCal.set(Calendar.SECOND, 0);
+            shiftStartCal.set(Calendar.MILLISECOND, 0);
+            long startMillis = shiftStartCal.getTimeInMillis();
+            long graceEndMillis = startMillis + 15L * 60L * 1000L;
+
+            String trangThai = "CoMat";
+            String ghiChu = "Vào ca đúng giờ";
+            if (now.getTime() > graceEndMillis) {
+                trangThai = "DiMuon";
+                long lateMinutes = Math.max(1L, (now.getTime() - startMillis) / (1000L * 60L));
+                ghiChu = "Đi muộn " + lateMinutes + " phút";
+            }
+
+            Attendance todayAssigned = attendanceDao.findByUserAndDate(staffUser.getMaNguoiDung(), now);
+            boolean canReusePlaceholder = todayAssigned != null
+                    && todayAssigned.getGioVao() == null
+                    && !AttendanceDao.isFlexibleShift(todayAssigned.getTenCa())
+                    && (todayAssigned.getTenCa() == null
+                        || todayAssigned.getTenCa().trim().isEmpty()
+                        || AttendanceDao.matchesShiftSlot(todayAssigned.getTenCa(), currentWindow));
+
+            try {
+                if (canReusePlaceholder) {
+                    todayAssigned.setGioVao(now);
+                    todayAssigned.setTenCa(resolvedCa);
+                    todayAssigned.setTrangThai(trangThai);
+                    todayAssigned.setGhiChu(ghiChu);
+                    attendanceDao.update(todayAssigned);
+                } else {
+                    Attendance newAtt = new Attendance(staffUser, now, resolvedCa, now, null, 0.0, trangThai, ghiChu);
+                    attendanceDao.create(newAtt);
+                }
+                request.getSession().setAttribute("staffSuccessMsg", "Vào ca thành công! Trạng thái: " +
+                        ("CoMat".equals(trangThai) ? "Có mặt (" + resolvedCa + ")" : "Đi muộn (" + ghiChu + ")"));
+            } catch (Exception ex) {
+                LOGGER.log(Level.SEVERE, "Lỗi vào ca cho userId=" + staffUser.getMaNguoiDung(), ex);
+                request.getSession().setAttribute("staffErrorMsg", "Không thể thực hiện vào ca. Vui lòng thử lại.");
+            }
         } else if ("checkout".equalsIgnoreCase(action)) {
-            // Nghiệp vụ RA CA (CHECK-OUT)
             int attId = 0;
             String attIdStr = request.getParameter("maChamCong");
             if (attIdStr != null && !attIdStr.trim().isEmpty()) {
-                try { attId = Integer.parseInt(attIdStr); } catch (Exception ignored) {}
+                try {
+                    attId = Integer.parseInt(attIdStr.trim());
+                } catch (NumberFormatException ignored) {
+                    attId = 0;
+                }
             }
 
             Attendance activeAtt = null;
             if (attId > 0) {
                 activeAtt = attendanceDao.findById(attId);
+                if (activeAtt == null || activeAtt.getUser() == null
+                        || activeAtt.getUser().getMaNguoiDung() != staffUser.getMaNguoiDung()) {
+                    LOGGER.log(Level.WARNING, "Từ chối thao tác checkout trái phép/không hợp lệ: userId="
+                            + staffUser.getMaNguoiDung() + ", maChamCong=" + attId);
+                    request.getSession().setAttribute("staffErrorMsg", "Không tìm thấy ca làm việc hợp lệ thuộc tài khoản của bạn.");
+                    response.sendRedirect(request.getContextPath() + "/staff/attendance");
+                    return;
+                }
             } else {
                 activeAtt = attendanceDao.findActiveShiftByUser(staffUser.getMaNguoiDung(), now);
             }
@@ -242,42 +316,48 @@ public class StaffAttendanceServlet extends HttpServlet {
                 }
                 activeAtt.setSoGioLam(soGio);
 
-                boolean isFlexible = activeAtt.getTenCa() != null && 
-                        (activeAtt.getTenCa().toLowerCase().contains("linh hoạt") || activeAtt.getTenCa().toLowerCase().contains("linh hoat"));
-
-                if (!isFlexible) {
-                    // Kiểm tra xem có ra ca sớm không đối với các ca cố định
-                    ShiftConfig config = parseShiftConfigByName(activeAtt.getTenCa());
+                if (AttendanceDao.isFlexibleShift(activeAtt.getTenCa())) {
+                    activeAtt.setTrangThai("CoMat");
+                } else {
+                    int[] endHm = AttendanceDao.resolveShiftEndHourMinute(activeAtt.getTenCa(), gioVao);
                     Calendar shiftEndCal = Calendar.getInstance();
-                    shiftEndCal.setTime(now);
-                    shiftEndCal.set(Calendar.HOUR_OF_DAY, config.getEndHour());
-                    shiftEndCal.set(Calendar.MINUTE, config.getEndMinute() - 10); // Sớm hơn 10p coi như về sớm
+                    shiftEndCal.setTime(activeAtt.getNgayChamCong() != null ? activeAtt.getNgayChamCong() : now);
+                    shiftEndCal.set(Calendar.HOUR_OF_DAY, endHm[0]);
+                    shiftEndCal.set(Calendar.MINUTE, endHm[1]);
+                    shiftEndCal.set(Calendar.SECOND, 0);
+                    shiftEndCal.set(Calendar.MILLISECOND, 0);
+                    shiftEndCal.add(Calendar.MINUTE, -10);
 
                     if (now.before(shiftEndCal.getTime()) && "CoMat".equalsIgnoreCase(activeAtt.getTrangThai())) {
                         activeAtt.setTrangThai("VeSom");
-                        activeAtt.setGhiChu("Về sớm lúc " + TIME_FORMAT.format(now));
+                        activeAtt.setGhiChu("Về sớm lúc " + formatTime(now));
                     }
                 }
 
                 try {
                     attendanceDao.update(activeAtt);
-                    
-                    // Đăng xuất an toàn khỏi hệ thống để bàn giao ca
+
                     HttpSession session = request.getSession(false);
                     if (session != null) {
                         session.invalidate();
                     }
 
                     String msg = "Đã kết thúc ca làm thành công! (Tổng thời gian: " + soGio + " giờ). Tài khoản đã được đăng xuất an toàn để bàn giao ca.";
-                    response.sendRedirect(request.getContextPath() + "/admin/login?msg=" + java.net.URLEncoder.encode(msg, "UTF-8"));
+                    response.sendRedirect(request.getContextPath() + "/admin/login?msg=" + URLEncoder.encode(msg, StandardCharsets.UTF_8));
                     return;
                 } catch (Exception ex) {
-                    request.getSession().setAttribute("staffErrorMsg", "Lỗi ra ca: " + ex.getMessage());
+                    LOGGER.log(Level.SEVERE, "Lỗi ra ca cho userId=" + staffUser.getMaNguoiDung(), ex);
+                    request.getSession().setAttribute("staffErrorMsg", "Không thể kết thúc ca. Vui lòng thử lại.");
                 }
             }
         }
 
         response.sendRedirect(request.getContextPath() + "/staff/attendance");
+    }
+
+    private static String formatTime(Date date) {
+        return LocalDateTime.ofInstant(Instant.ofEpochMilli(date.getTime()), ZoneId.systemDefault())
+                .format(TIME_FORMATTER);
     }
 
     // Lấy thông tin User đang đăng nhập từ Session
@@ -299,48 +379,13 @@ public class StaffAttendanceServlet extends HttpServlet {
         return null;
     }
 
-    // Tự động nhận diện Ca làm việc dựa theo khung giờ hiện tại
-    private ShiftConfig determineShiftConfig(Date now) {
-        Calendar cal = Calendar.getInstance();
-        cal.setTime(now);
-        int currentMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
-
-        // Khung giờ Ca Sáng: 07:00 - 13:00
-        // Khung giờ Ca Chiều: 14:00 - 19:00
-        // Khung giờ Ca Tối: 19:30 - 22:30
-
-        if (currentMinutes < 13 * 60 + 30) { // Trước 13h30 -> Ca Sáng
-            return new ShiftConfig("Ca Sáng (07:00 - 13:00)", 7, 0, 13, 0);
-        } else if (currentMinutes < 19 * 60 + 15) { // 13h30 đến 19h15 -> Ca Chiều
-            return new ShiftConfig("Ca Chiều (14:00 - 19:00)", 14, 0, 19, 0);
-        } else { // Từ 19h15 trở đi -> Ca Tối
-            return new ShiftConfig("Ca Tối (19:30 - 22:30)", 19, 30, 22, 30);
-        }
-    }
-
-    private ShiftConfig parseShiftConfigByName(String shiftName) {
-        if (shiftName == null) {
-            return new ShiftConfig("Ca Sáng (07:00 - 13:00)", 7, 0, 13, 0);
-        }
-        String lower = shiftName.toLowerCase();
-        if (lower.contains("linh hoạt") || lower.contains("linh hoat")) {
-            return new ShiftConfig("Ca Linh Hoạt", 0, 0, 23, 59);
-        } else if (lower.contains("chiều") || lower.contains("14:00")) {
-            return new ShiftConfig("Ca Chiều (14:00 - 19:00)", 14, 0, 19, 0);
-        } else if (lower.contains("đêm") || lower.contains("tối") || lower.contains("19:30")) {
-            return new ShiftConfig("Ca Tối (19:30 - 22:30)", 19, 30, 22, 30);
-        } else {
-            return new ShiftConfig("Ca Sáng (07:00 - 13:00)", 7, 0, 13, 0);
-        }
-    }
-
-    // Inner Helper Class chứa cấu hình giờ Ca làm việc
+    // Inner Helper Class chứa cấu hình giờ Ca làm việc (Giữ tương thích JSP Contract)
     public static class ShiftConfig {
-        private String shiftName;
-        private int startHour;
-        private int startMinute;
-        private int endHour;
-        private int endMinute;
+        private final String shiftName;
+        private final int startHour;
+        private final int startMinute;
+        private final int endHour;
+        private final int endMinute;
 
         public ShiftConfig(String shiftName, int startHour, int startMinute, int endHour, int endMinute) {
             this.shiftName = shiftName;

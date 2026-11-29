@@ -165,40 +165,24 @@ public class LoginServlet extends HttpServlet {
                 // Kiểm tra xem nhân viên đã kết thúc ca làm trong khung giờ hiện tại hay chưa
                 dao.AttendanceDao attendanceDao = new dao.AttendanceDao();
                 java.util.Date now = new java.util.Date();
-                
+
                 // Tự động kiểm tra và điểm danh kết thúc ca cho các ca quá giờ
                 attendanceDao.autoCheckoutExpiredShifts(now);
 
-                entity.Attendance todayCompleted = attendanceDao.findByUserAndDate(user.getMaNguoiDung(), now);
+                dao.AttendanceDao.ShiftWindow activeWindow = dao.AttendanceDao.resolveShiftWindow(now);
                 entity.Attendance activeShift = attendanceDao.findActiveShiftByUser(user.getMaNguoiDung(), now);
+                entity.Attendance pendingFlexibleShift = attendanceDao.findPendingFlexibleShiftForDate(user.getMaNguoiDung(), now);
+                entity.Attendance completedInWindow = activeWindow != null
+                        ? attendanceDao.findCompletedShiftForWindow(user.getMaNguoiDung(), now, activeWindow)
+                        : null;
 
-                if (activeShift == null && todayCompleted != null && todayCompleted.getGioRa() != null) {
-                    String completedCa = todayCompleted.getTenCa();
-                    java.util.Calendar currentCal = java.util.Calendar.getInstance();
-                    int currentMinutes = currentCal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + currentCal.get(java.util.Calendar.MINUTE);
-
-                    boolean blockLogin = false;
-                    String blockedMsg = "";
-
-                    if (completedCa != null) {
-                        if (completedCa.contains("Sáng") && currentMinutes < 13 * 60 + 30) {
-                            blockLogin = true;
-                            blockedMsg = "Bạn đã kết thúc Ca Sáng hôm nay! Vui lòng quay lại vào ca tiếp theo (Ca Chiều từ 14:00).";
-                        } else if (completedCa.contains("Chiều") && currentMinutes >= 13 * 60 + 30 && currentMinutes < 19 * 60 + 15) {
-                            blockLogin = true;
-                            blockedMsg = "Bạn đã kết thúc Ca Chiều hôm nay! Vui lòng quay lại vào ca tiếp theo (Ca Tối từ 19:30).";
-                        } else if ((completedCa.contains("Đêm") || completedCa.contains("Tối")) && currentMinutes >= 19 * 60 + 15) {
-                            blockLogin = true;
-                            blockedMsg = "Bạn đã kết thúc Ca Tối hôm nay! Hệ thống sẽ mở lại điểm danh vào Ca Sáng ngày mai (từ 07:00).";
-                        }
-                    }
-
-                    if (blockLogin) {
-                        request.setAttribute("errorMessage", blockedMsg);
-                        request.setAttribute("oldEmail", email);
-                        request.getRequestDispatcher("/admin/login.jsp").forward(request, response);
-                        return;
-                    }
+                if (activeShift == null && pendingFlexibleShift == null && activeWindow != null && completedInWindow != null) {
+                    String blockedMsg = "Bạn đã kết thúc " + activeWindow.getShiftName() + " hôm nay! "
+                            + dao.AttendanceDao.getNextShiftHint(now);
+                    request.setAttribute("errorMessage", blockedMsg);
+                    request.setAttribute("oldEmail", email);
+                    request.getRequestDispatcher("/admin/login.jsp").forward(request, response);
+                    return;
                 }
 
                 // Cài đặt thuộc tính độc lập cho phạm vi Nhân viên (Staff Scope) - KHÔNG ĐÈ THUỘC TÍNH ADMIN
@@ -214,6 +198,10 @@ public class LoginServlet extends HttpServlet {
                 if (autoCheckInResult != null) {
                     session.setAttribute("orderSuccess", autoCheckInResult);
                     session.setAttribute("staffSuccessMsg", autoCheckInResult);
+                } else if (activeWindow == null && pendingFlexibleShift != null) {
+                    String pendingMsg = "Bạn đã được Admin cấp Ca Linh Hoạt hôm nay. Hệ thống sẽ tự động điểm danh Có mặt khi vào khung ca tiếp theo. "
+                            + dao.AttendanceDao.getNextShiftHint(now);
+                    session.setAttribute("staffSuccessMsg", pendingMsg);
                 }
 
                 response.sendRedirect(request.getContextPath() + "/staff/orders");

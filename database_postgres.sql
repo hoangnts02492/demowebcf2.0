@@ -2,6 +2,7 @@
 -- Dự án: QRCoffeePoly
 
 -- 0. Xóa các bảng cũ nếu tồn tại
+DROP TABLE IF EXISTS LuotTruyCapOnline CASCADE;
 DROP TABLE IF EXISTS ChiTietHoaDon CASCADE;
 DROP TABLE IF EXISTS HoaDon CASCADE;
 DROP TABLE IF EXISTS Ban CASCADE;
@@ -27,7 +28,7 @@ CREATE TABLE NguoiDung (
     MatKhau VARCHAR(255) NOT NULL,
     TrangThai VARCHAR(20) DEFAULT 'HoatDong',
     MaVaiTro VARCHAR(20) REFERENCES VaiTro(MaVaiTro),
-    HinhAnh VARCHAR(2000)
+    HinhAnh TEXT
 );
 
 -- 3. Bảng Bàn ăn (Ban)
@@ -50,7 +51,7 @@ CREATE TABLE SanPham (
     MaSanPham SERIAL PRIMARY KEY,
     TenSanPham VARCHAR(100) NOT NULL,
     GiaCoBan DECIMAL(18,2) NOT NULL CHECK (GiaCoBan >= 0),
-    HinhAnh VARCHAR(2000),
+    HinhAnh TEXT,
     MoTa TEXT,
     TrangThai VARCHAR(20) DEFAULT 'DangBan',
     MaDanhMuc INT REFERENCES DanhMuc(MaDanhMuc) ON DELETE SET NULL
@@ -63,6 +64,7 @@ CREATE TABLE KhachHang (
     SoDienThoai VARCHAR(15) UNIQUE NOT NULL,
     Email VARCHAR(100) NULL,
     DiemTichLuy INT DEFAULT 0 CHECK (DiemTichLuy >= 0),
+    TongDiemTichLuy INT NOT NULL DEFAULT 0 CHECK (TongDiemTichLuy >= 0),
     TrangThai VARCHAR(20) DEFAULT 'HoatDong',
     NgayDangKy TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -83,8 +85,8 @@ CREATE TABLE HoaDon (
 -- 8. Bảng Chi tiết hóa đơn (ChiTietHoaDon)
 CREATE TABLE ChiTietHoaDon (
     MaChiTiet SERIAL PRIMARY KEY,
-    MaHoaDon INT REFERENCES HoaDon(MaHoaDon) ON DELETE CASCADE,
-    MaSanPham INT REFERENCES SanPham(MaSanPham) ON DELETE CASCADE,
+    MaHoaDon INT NOT NULL REFERENCES HoaDon(MaHoaDon) ON DELETE CASCADE,
+    MaSanPham INT NOT NULL REFERENCES SanPham(MaSanPham) ON DELETE RESTRICT,
     SoLuong INT NOT NULL CHECK (SoLuong > 0),
     DonGia DECIMAL(18,2) NOT NULL CHECK (DonGia >= 0),
     GhiChu VARCHAR(255)
@@ -103,6 +105,13 @@ CREATE TABLE ChamCong (
     GhiChu VARCHAR(255) NULL
 );
 
+-- 10. Bảng Lượt truy cập Online (LuotTruyCapOnline)
+CREATE TABLE LuotTruyCapOnline (
+    NgayTruyCap DATE PRIMARY KEY,
+    SoLuot BIGINT NOT NULL DEFAULT 0 CHECK (SoLuot >= 0),
+    CapNhatLuc TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- ===================================================
 -- CHÈN DỮ LIỆU MẪU (SEED DATA)
 -- ===================================================
@@ -112,11 +121,11 @@ INSERT INTO VaiTro (MaVaiTro, TenVaiTro) VALUES
 ('ADMIN', 'Quản trị viên'),
 ('NHANVIEN', 'Nhân viên bán hàng');
 
--- 2. Chèn người dùng
+-- 2. Chèn người dùng (dữ liệu mẫu ẩn danh)
 INSERT INTO NguoiDung (HoTen, Email, SoDienThoai, MatKhau, TrangThai, MaVaiTro) VALUES
-('Nguyễn Văn Anh', 'admin@qrcoffee.com', '0912345678', 'admin123', 'HoatDong', 'ADMIN'),
-('Trần Thị Bình', 'binh.tt@qrcoffee.com', '0987654321', 'staff123', 'HoatDong', 'NHANVIEN'),
-('Lê Văn Cường', 'cuong.lv@qrcoffee.com', '0905556667', 'staff123', 'HoatDong', 'NHANVIEN');
+('Nguyễn Văn Anh', 'admin@example.com', '0000000001', 'admin123', 'HoatDong', 'ADMIN'),
+('Trần Thị Bình', 'binh.tt@example.com', '0000000002', 'staff123', 'HoatDong', 'NHANVIEN'),
+('Lê Văn Cường', 'cuong.lv@example.com', '0000000003', 'staff123', 'HoatDong', 'NHANVIEN');
 
 -- 3. Chèn danh mục
 INSERT INTO DanhMuc (TenDanhMuc, MoTa) VALUES 
@@ -133,29 +142,29 @@ INSERT INTO SanPham (TenSanPham, GiaCoBan, HinhAnh, MoTa, TrangThai, MaDanhMuc) 
 ('Nước Ép Cam Tươi', 32000, 'https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?w=500', 'Nước cam vắt giàu vitamin C.', 'DangBan', 3),
 ('Sinh Tố Bơ', 42000, 'https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=500', 'Sinh tố bơ sáp béo ngậy.', 'DangBan', 3);
 
--- 5. Chèn bàn ăn
+-- 5. Chèn bàn ăn (đồng bộ trạng thái với hóa đơn mẫu: Bàn 5 đang có hóa đơn ChoThanhToan)
 INSERT INTO Ban (TenBan, MaCodeQR, TrangThai) VALUES
-('Bàn 1', 'TABLE_01', 'CoKhach'),
+('Bàn 1', 'TABLE_01', 'Trong'),
 ('Bàn 2', 'TABLE_02', 'Trong'),
-('Bàn 3', 'TABLE_03', 'CoKhach'),
+('Bàn 3', 'TABLE_03', 'Trong'),
 ('Bàn 4', 'TABLE_04', 'Trong'),
-('Bàn 5', 'TABLE_05', 'DatTruoc'),
-('Bàn 6', 'TABLE_06', 'Trong'),
+('Bàn 5', 'TABLE_05', 'CoKhach'),
+('Bàn 6', 'TABLE_06', 'DatTruoc'),
 ('Bàn 7', 'TABLE_07', 'Trong'),
-('Bàn 8', 'TABLE_08', 'CoKhach');
+('Bàn 8', 'TABLE_08', 'Trong');
 
--- 6. Chèn khách hàng
-INSERT INTO KhachHang (HoTen, SoDienThoai, Email, DiemTichLuy) VALUES
-('Nguyễn Thị Mai', '0981112222', 'mai.nt@gmail.com', 150),
-('Phạm Văn Nam', '0973334444', 'nam.pv@gmail.com', 80),
-('Lê Hoàng Long', '0965556666', 'long.lh@gmail.com', 320);
+-- 6. Chèn khách hàng (dữ liệu mẫu ẩn danh)
+INSERT INTO KhachHang (HoTen, SoDienThoai, Email, DiemTichLuy, TongDiemTichLuy) VALUES
+('Nguyễn Thị Mai', '0000000101', 'mai.nt@example.com', 150, 150),
+('Phạm Văn Nam', '0000000102', 'nam.pv@example.com', 80, 80),
+('Lê Hoàng Long', '0000000103', 'long.lh@example.com', 320, 320);
 
 -- 7. Chèn hóa đơn mẫu
 INSERT INTO HoaDon (NgayTao, MaBan, MaNguoiDung, MaKhachHang, TongTien, TrangThai, LoaiHoaDon) VALUES
 (CURRENT_TIMESTAMP, 1, 2, 1, 58000.0, 'DaThanhToan', 'TaiCho'),
 (CURRENT_TIMESTAMP, 3, 2, 2, 117000.0, 'DaThanhToan', 'TaiCho'),
 (CURRENT_TIMESTAMP, 8, 3, 3, 35000.0, 'DaThanhToan', 'TaiCho'),
-(CURRENT_TIMESTAMP - INTERVAL '1 day', 2, 3, NULL, 67000.0, 'DaThanhToan', 'TaiCho'),
+(CURRENT_TIMESTAMP - INTERVAL '1 day', 2, 3, NULL, 68000.0, 'DaThanhToan', 'TaiCho'),
 (CURRENT_TIMESTAMP, 5, 2, NULL, 39000.0, 'ChoThanhToan', 'TaiCho');
 
 -- 8. Chèn chi tiết hóa đơn
@@ -164,7 +173,7 @@ INSERT INTO ChiTietHoaDon (MaHoaDon, MaSanPham, SoLuong, DonGia) VALUES
 (2, 3, 3, 39000.0),
 (3, 4, 1, 35000.0),
 (4, 1, 1, 29000.0),
-(4, 3, 1, 38000.0),
+(4, 3, 1, 39000.0),
 (5, 3, 1, 39000.0);
 
 -- 9. Chèn dữ liệu chấm công mẫu
@@ -179,3 +188,4 @@ CREATE INDEX IX_SanPham_TrangThai ON SanPham(TrangThai);
 CREATE UNIQUE INDEX UX_KhachHang_Email ON KhachHang(Email) WHERE Email IS NOT NULL;
 CREATE INDEX IX_ChamCong_NgayChamCong ON ChamCong(NgayChamCong);
 CREATE INDEX IX_ChamCong_NguoiDung ON ChamCong(MaNguoiDung);
+CREATE INDEX idx_khachhang_tongdiemtichluy ON KhachHang(TongDiemTichLuy DESC);

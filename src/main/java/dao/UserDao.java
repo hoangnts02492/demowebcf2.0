@@ -7,11 +7,15 @@ import jakarta.persistence.TypedQuery;
 import utils.JpaUtils;
 
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Lớp DAO thực hiện các thao tác CRUD trên bảng NguoiDung (Người dùng / Tài khoản nhân viên).
  */
 public class UserDao {
+
+    private static final Logger LOGGER = Logger.getLogger(UserDao.class.getName());
 
     /**
      * Lấy danh sách toàn bộ người dùng.
@@ -51,11 +55,14 @@ public class UserDao {
      * @return User hoặc null nếu không tìm thấy
      */
     public User findByEmail(String email) {
+        if (email == null || email.trim().isEmpty()) {
+            return null;
+        }
         EntityManager em = JpaUtils.getEntityManager();
         try {
             String jpql = "SELECT u FROM User u LEFT JOIN FETCH u.role WHERE u.email = :email";
             TypedQuery<User> query = em.createQuery(jpql, User.class);
-            query.setParameter("email", email);
+            query.setParameter("email", email.trim());
             List<User> list = query.getResultList();
             return list.isEmpty() ? null : list.get(0);
         } finally {
@@ -70,6 +77,9 @@ public class UserDao {
      * @return User đối tượng sau khi lưu
      */
     public User create(User user) {
+        if (user == null) {
+            throw new IllegalArgumentException("Đối tượng người dùng không được null.");
+        }
         EntityManager em = JpaUtils.getEntityManager();
         EntityTransaction tx = em.getTransaction();
         try {
@@ -81,7 +91,8 @@ public class UserDao {
             if (tx != null && tx.isActive()) {
                 tx.rollback();
             }
-            throw new RuntimeException("Lỗi khi thêm người dùng: " + e.getMessage(), e);
+            LOGGER.log(Level.SEVERE, "Lỗi khi thêm người dùng.", e);
+            throw new RuntimeException("Lỗi khi thêm người dùng.", e);
         } finally {
             em.close();
         }
@@ -94,6 +105,9 @@ public class UserDao {
      * @return User đối tượng sau khi cập nhật
      */
     public User update(User user) {
+        if (user == null) {
+            throw new IllegalArgumentException("Đối tượng người dùng không được null.");
+        }
         EntityManager em = JpaUtils.getEntityManager();
         EntityTransaction tx = em.getTransaction();
         try {
@@ -105,7 +119,8 @@ public class UserDao {
             if (tx != null && tx.isActive()) {
                 tx.rollback();
             }
-            throw new RuntimeException("Lỗi khi cập nhật người dùng: " + e.getMessage(), e);
+            LOGGER.log(Level.SEVERE, "Lỗi khi cập nhật người dùng.", e);
+            throw new RuntimeException("Lỗi khi cập nhật người dùng.", e);
         } finally {
             em.close();
         }
@@ -130,7 +145,8 @@ public class UserDao {
             if (tx != null && tx.isActive()) {
                 tx.rollback();
             }
-            throw new RuntimeException("Lỗi khi xóa người dùng: " + e.getMessage(), e);
+            LOGGER.log(Level.SEVERE, "Lỗi khi xóa người dùng id=" + id, e);
+            throw new RuntimeException("Lỗi khi xóa người dùng.", e);
         } finally {
             em.close();
         }

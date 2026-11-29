@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  HƯỚNG DẪN CẤU HÌNH KẾT NỐI CƠ SỞ DỮ LIỆU:
+  1. Sao chép file này thành `persistence.xml` trong cùng thư mục `src/main/java/META-INF/`
+     và điền thông tin kết nối PostgreSQL / Supabase của bạn vào 3 thuộc tính bên dưới.
+  2. Hoặc giữ nguyên cấu hình mặc định và truyền qua biến môi trường:
+     `DB_URL`, `DB_USER`, `DB_PASSWORD` (được `JpaUtils.java` tự động ưu tiên đọc khi khởi tạo EntityManagerFactory).
+  Lưu ý: File `persistence.xml` chứa thông tin thật đã được chặn trong `.gitignore`, tuyệt đối không commit lên Git.
+-->
+<persistence version="3.0"
+             xmlns="https://jakarta.ee/xml/ns/persistence"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd">
+
+    <!-- Cấu hình Persistence Unit: CoffeeShopPU -->
+    <persistence-unit name="CoffeeShopPU" transaction-type="RESOURCE_LOCAL">
+        <!-- Provider của Hibernate -->
+        <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
+
+        <class>entity.Attendance</class>
+        <class>entity.User</class>
+        <class>entity.Role</class>
+        <class>entity.Drink</class>
+        <class>entity.Category</class>
+        <class>entity.Customer</class>
+        <class>entity.Order</class>
+        <class>entity.OrderDetail</class>
+        <class>entity.Table</class>
+
+        <properties>
+            <!-- Thông tin kết nối PostgreSQL / Supabase (thay bằng thông tin thật trong persistence.xml hoặc dùng env DB_URL, DB_USER, DB_PASSWORD) -->
+            <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver" />
+            <property name="jakarta.persistence.jdbc.url" value="jdbc:postgresql://YOUR_DB_HOST:5432/YOUR_DB_NAME?sslmode=require" />
+            <property name="jakarta.persistence.jdbc.user" value="YOUR_DB_USER" />
+            <property name="jakarta.persistence.jdbc.password" value="YOUR_DB_PASSWORD" />
+
+            <!-- Cấu hình Schema & Dialect cho PostgreSQL -->
+            <property name="hibernate.default_schema" value="public" />
+            <property name="hibernate.dialect" value="org.hibernate.dialect.PostgreSQLDialect" />
+            <property name="hibernate.show_sql" value="false" />
+            <property name="hibernate.format_sql" value="false" />
+            <property name="hibernate.hbm2ddl.auto" value="none" />
+
+            <!-- Cấu hình Connection Pool HikariCP -->
+            <property name="hibernate.connection.provider_class" value="org.hibernate.hikaricp.internal.HikariCPConnectionProvider" />
+            <property name="hibernate.hikari.minimumIdle" value="2" />
+            <property name="hibernate.hikari.maximumPoolSize" value="10" />
+            <property name="hibernate.hikari.idleTimeout" value="30000" />
+            <property name="hibernate.hikari.connectionTimeout" value="20000" />
+            <property name="hibernate.hikari.maxLifetime" value="1800000" />
+        </properties>
+    </persistence-unit>
+</persistence>

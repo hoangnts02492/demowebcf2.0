@@ -9,9 +9,14 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import utils.OnlineVisitTracker;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Servlet hiển thị thực đơn đồ uống cho khách hàng (Không cần đăng nhập).
@@ -19,6 +24,7 @@ import java.util.List;
 @WebServlet("/menu")
 public class MenuServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
+    private static final Logger LOGGER = Logger.getLogger(MenuServlet.class.getName());
 
     private DrinkDao drinkDao;
     private CategoryDao categoryDao;
@@ -42,6 +48,25 @@ public class MenuServlet extends HttpServlet {
         // Tải danh sách bàn của quán
         dao.TableDao tableDao = new dao.TableDao();
         List<entity.Table> tables = tableDao.findAll();
+
+        // Kiểm tra tham số URL gốc TRƯỚC khi fallback Session/Cookie để phân biệt link online với quét QR tại bàn
+        boolean hasTableQuery = isNotBlank(request.getParameter("table"))
+                || isNotBlank(request.getParameter("tableId"))
+                || isNotBlank(request.getParameter("qr"));
+
+        if (!hasTableQuery) {
+            try {
+                HttpSession session = request.getSession(true);
+                LocalDate today = LocalDate.now();
+                String todayStr = today.toString();
+                if (!todayStr.equals(session.getAttribute("onlineVisitCountedDate"))) {
+                    OnlineVisitTracker.recordVisit(today);
+                    session.setAttribute("onlineVisitCountedDate", todayStr);
+                }
+            } catch (Exception ex) {
+                LOGGER.log(Level.WARNING, "Không thể ghi nhận lượt truy cập online tại /menu", ex);
+            }
+        }
 
         // Tự động nhận diện bàn ăn từ mã QR (Tham số URL: table, tableId, hoặc qr)
         String tableParam = request.getParameter("table");
@@ -121,5 +146,9 @@ public class MenuServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         doGet(request, response);
+    }
+
+    private static boolean isNotBlank(String value) {
+        return value != null && !value.trim().isEmpty();
     }
 }

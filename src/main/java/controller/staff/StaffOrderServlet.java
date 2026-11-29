@@ -12,7 +12,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Servlet xử lý danh sách đơn hàng dành cho Nhân viên (Staff Order Management).
@@ -21,6 +24,7 @@ import java.util.List;
 @WebServlet("/staff/orders")
 public class StaffOrderServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
+    private static final Logger LOGGER = Logger.getLogger(StaffOrderServlet.class.getName());
 
     private OrderDao orderDao;
     private UserDao userDao;
@@ -61,13 +65,19 @@ public class StaffOrderServlet extends HttpServlet {
                         java.util.Date today = new java.util.Date();
                         attendanceDao.autoCheckoutExpiredShifts(today);
 
-                        // Nếu đã kết thúc ca làm hôm nay (và không có ca đang mở), đăng xuất an toàn để bàn giao ca
+                        // Chỉ đăng xuất bàn giao ca khi nhân viên đã xong ca của khung giờ hiện tại và không có ca đang mở hoặc Ca Linh Hoạt chờ vào ca
+                        dao.AttendanceDao.ShiftWindow currentWindow = dao.AttendanceDao.resolveShiftWindow(today);
                         entity.Attendance activeShift = attendanceDao.findActiveShiftByUser(loggedUser.getMaNguoiDung(), today);
-                        entity.Attendance todayCompleted = attendanceDao.findByUserAndDate(loggedUser.getMaNguoiDung(), today);
-                        if (activeShift == null && todayCompleted != null && todayCompleted.getGioRa() != null) {
+                        entity.Attendance pendingFlexibleShift = attendanceDao.findPendingFlexibleShiftForDate(loggedUser.getMaNguoiDung(), today);
+                        entity.Attendance completedInWindow = currentWindow != null
+                                ? attendanceDao.findCompletedShiftForWindow(loggedUser.getMaNguoiDung(), today, currentWindow)
+                                : null;
+
+                        if (activeShift == null && pendingFlexibleShift == null && currentWindow != null && completedInWindow != null) {
                             session.invalidate();
-                            String msg = "Bạn đã kết thúc ca làm hôm nay. Tài khoản đã được đăng xuất an toàn để bàn giao ca!";
-                            response.sendRedirect(request.getContextPath() + "/admin/login?msg=" + java.net.URLEncoder.encode(msg, "UTF-8"));
+                            String msg = "Bạn đã kết thúc " + currentWindow.getShiftName() + " hôm nay. Tài khoản đã được đăng xuất an toàn để bàn giao ca!";
+                            response.sendRedirect(request.getContextPath() + "/admin/login?msg="
+                                    + java.net.URLEncoder.encode(msg, StandardCharsets.UTF_8));
                             return;
                         }
 
@@ -78,7 +88,9 @@ public class StaffOrderServlet extends HttpServlet {
                     }
                 }
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ex) {
+            LOGGER.log(Level.WARNING, "Lỗi kiểm tra chấm công tự động tại StaffOrderServlet.", ex);
+        }
 
         // Lấy bộ lọc trạng thái từ request parameter
         String statusFilter = request.getParameter("status"); // ChoThanhToan, DangCheBien, DaGiao, DaThanhToan, DaHuy
@@ -300,7 +312,9 @@ public class StaffOrderServlet extends HttpServlet {
                             if (customer != null) {
                                 int pointsToDeduct = (int) (order.getTongTien() / 10000);
                                 int currentPoints = customer.getDiemTichLuy();
+                                int currentLifetimePoints = customer.getTongDiemTichLuy();
                                 customer.setDiemTichLuy(Math.max(0, currentPoints - pointsToDeduct));
+                                customer.setTongDiemTichLuy(Math.max(0, currentLifetimePoints - pointsToDeduct));
                                 new dao.CustomerDao().update(customer);
                             }
                         }

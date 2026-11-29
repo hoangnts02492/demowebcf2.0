@@ -28,11 +28,11 @@ public class OrderDetail implements Serializable {
     private String ghiChu;
 
     @ManyToOne
-    @JoinColumn(name = "MaHoaDon")
+    @JoinColumn(name = "MaHoaDon", nullable = false)
     private Order order;
 
     @ManyToOne
-    @JoinColumn(name = "MaSanPham")
+    @JoinColumn(name = "MaSanPham", nullable = false)
     private Drink drink;
 
     public OrderDetail() {

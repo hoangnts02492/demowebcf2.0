@@ -4,134 +4,160 @@
 
 <jsp:include page="common/staff-header.jsp" />
 
-<div class="row mb-4">
-    <div class="col-12">
-        <h2 class="fw-bold text-dark"><i class="bi bi-card-list text-warning me-2"></i>Bảng Quản Lý Nhận Đơn Hàng</h2>
-        <p class="text-muted">Xem, nhận đơn từ mã QR khách hàng gọi và cập nhật tiến trình chế biến của bếp.</p>
-    </div>
+<div class="mb-4">
+    <h1 class="fw-bold mb-1" style="font-size: 1.75rem; color: var(--text-dark);">Bảng Quản Lý Nhận Đơn Hàng</h1>
+    <p class="mb-0" style="color: var(--text-muted);">Xem, nhận đơn từ mã QR khách hàng gọi và cập nhật tiến trình chế biến của bếp.</p>
 </div>
 
 <!-- Hiển thị thông báo kết quả hành động -->
 <c:if test="${not empty sessionScope.orderSuccess}">
-    <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm" role="alert" style="border-radius: 10px;">
-        <i class="bi bi-check-circle-fill me-2"></i> ${sessionScope.orderSuccess}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    <div class="alert alert-brand-success alert-dismissible fade show shadow-sm mb-4 d-flex align-items-center" role="alert">
+        <i class="bi bi-check-circle me-2 fs-5 flex-shrink-0"></i>
+        <div class="flex-grow-1">${sessionScope.orderSuccess}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
     </div>
 </c:if>
 <c:if test="${not empty sessionScope.orderError}">
-    <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm" role="alert" style="border-radius: 10px;">
-        <i class="bi bi-exclamation-triangle-fill me-2"></i> ${sessionScope.orderError}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    <div class="alert alert-brand-danger alert-dismissible fade show shadow-sm mb-4 d-flex align-items-center" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2 fs-5 flex-shrink-0"></i>
+        <div class="flex-grow-1">${sessionScope.orderError}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
     </div>
 </c:if>
 
-<!-- Thanh bộ lọc trạng thái (Tabs) -->
-<div class="card border-0 shadow-sm mb-4" style="border-radius: 12px; overflow: hidden;">
-    <div class="card-body p-2 bg-white">
-        <ul class="nav nav-pills nav-fill">
-            <li class="nav-item">
-                <a class="nav-link py-2.5 ${currentTab == 'active' ? 'active bg-warning text-dark fw-bold' : 'text-secondary'}" 
-                   href="${pageContext.request.contextPath}/staff/orders">
-                    <i class="bi bi-lightning-charge me-1"></i> Cần Xử Lý
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link py-2.5 ${currentTab == 'ChoThanhToan' ? 'active bg-warning text-dark fw-bold' : 'text-secondary'}" 
-                   href="${pageContext.request.contextPath}/staff/orders?status=ChoThanhToan">
-                    <i class="bi bi-hourglass-split me-1"></i> Chờ Thanh Toán
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link py-2.5 ${currentTab == 'DangCheBien' ? 'active bg-warning text-dark fw-bold' : 'text-secondary'}" 
-                   href="${pageContext.request.contextPath}/staff/orders?status=DangCheBien">
-                    <i class="bi bi-fire me-1"></i> Đang Chế Biến
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link py-2.5 ${currentTab == 'DaGiao' ? 'active bg-warning text-dark fw-bold' : 'text-secondary'}" 
-                   href="${pageContext.request.contextPath}/staff/orders?status=DaGiao">
-                    <i class="bi bi-check2-square me-1"></i> Đã Giao Món
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link py-2.5 ${currentTab == 'DaThanhToan' ? 'active bg-warning text-dark fw-bold' : 'text-secondary'}" 
-                   href="${pageContext.request.contextPath}/staff/orders?status=DaThanhToan">
-                    <i class="bi bi-currency-dollar me-1"></i> Đã Thanh Toán
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link py-2.5 ${currentTab == 'DaHuy' ? 'active bg-warning text-dark fw-bold' : 'text-secondary'}" 
-                   href="${pageContext.request.contextPath}/staff/orders?status=DaHuy">
-                    <i class="bi bi-x-circle me-1"></i> Đã Hủy
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link py-2.5 ${currentTab == 'all' ? 'active bg-warning text-dark fw-bold' : 'text-secondary'}" 
-                   href="${pageContext.request.contextPath}/staff/orders?status=All">
-                    <i class="bi bi-list-nested me-1"></i> Tất Cả
-                </a>
-            </li>
-        </ul>
+<style>
+    .staff-filter-bar {
+        background-color: #ffffff;
+        border: 1px solid var(--border-hairline);
+        border-radius: 14px;
+        padding: 10px 12px;
+        box-shadow: var(--card-shadow);
+    }
+    .staff-filter-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 8px 16px;
+        border-radius: 999px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        text-decoration: none;
+        color: var(--text-dark);
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-hairline);
+        transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        white-space: nowrap;
+    }
+    .staff-filter-pill:hover {
+        background-color: #ede8df;
+        color: var(--text-dark);
+        border-color: rgba(45, 26, 18, 0.20);
+    }
+    .staff-filter-pill.active {
+        background-color: var(--primary-color);
+        color: #ffffff;
+        border-color: var(--primary-color);
+        box-shadow: 0 4px 12px rgba(0, 112, 74, 0.22);
+    }
+    .staff-filter-pill:focus-visible {
+        outline: 2px solid var(--accent-bronze);
+        outline-offset: 2px;
+    }
+</style>
+
+<!-- Thanh bộ lọc trạng thái (Pills) -->
+<nav class="staff-filter-bar mb-4" aria-label="Lọc trạng thái đơn hàng">
+    <div class="d-flex flex-wrap gap-2 justify-content-lg-between">
+        <a class="staff-filter-pill flex-lg-fill ${currentTab == 'active' ? 'active' : ''}"
+           href="${pageContext.request.contextPath}/staff/orders">
+            <i class="bi bi-lightning-charge"></i> Cần Xử Lý
+        </a>
+        <a class="staff-filter-pill flex-lg-fill ${currentTab == 'ChoThanhToan' ? 'active' : ''}"
+           href="${pageContext.request.contextPath}/staff/orders?status=ChoThanhToan">
+            <i class="bi bi-credit-card"></i> Chờ Thanh Toán
+        </a>
+        <a class="staff-filter-pill flex-lg-fill ${currentTab == 'DangCheBien' ? 'active' : ''}"
+           href="${pageContext.request.contextPath}/staff/orders?status=DangCheBien">
+            <i class="bi bi-clock"></i> Đang Chế Biến
+        </a>
+        <a class="staff-filter-pill flex-lg-fill ${currentTab == 'DaGiao' ? 'active' : ''}"
+           href="${pageContext.request.contextPath}/staff/orders?status=DaGiao">
+            <i class="bi bi-truck"></i> Đã Giao Món
+        </a>
+        <a class="staff-filter-pill flex-lg-fill ${currentTab == 'DaThanhToan' ? 'active' : ''}"
+           href="${pageContext.request.contextPath}/staff/orders?status=DaThanhToan">
+            <i class="bi bi-currency-dollar"></i> Đã Thanh Toán
+        </a>
+        <a class="staff-filter-pill flex-lg-fill ${currentTab == 'DaHuy' ? 'active' : ''}"
+           href="${pageContext.request.contextPath}/staff/orders?status=DaHuy">
+            <i class="bi bi-x-circle"></i> Đã Hủy
+        </a>
+        <a class="staff-filter-pill flex-lg-fill ${currentTab == 'all' ? 'active' : ''}"
+           href="${pageContext.request.contextPath}/staff/orders?status=All">
+            <i class="bi bi-list"></i> Tất Cả
+        </a>
     </div>
-</div>
+</nav>
 
 <!-- Khối danh sách đơn hàng -->
-<div class="custom-card">
+<div class="custom-card p-3 p-md-4">
     <div class="table-responsive">
-        <table class="table table-hover align-middle custom-table">
+        <table class="table table-hover align-middle staff-table mb-0">
             <thead>
                 <tr>
-                    <th style="width: 80px;">Mã Đơn</th>
+                    <th style="width: 85px;">Mã Đơn</th>
                     <th>Thời Gian Đặt</th>
                     <th>Hình Thức / Vị Trí</th>
                     <th>Khách Hàng</th>
                     <th class="text-end">Tổng Tiền</th>
                     <th>Phụ Trách</th>
                     <th class="text-center">Trạng Thái</th>
-                    <th class="text-center" style="width: 280px;">Hành Động</th>
+                    <th class="text-center" style="width: 260px;">Hành Động</th>
                 </tr>
             </thead>
             <tbody>
                 <c:forEach var="order" items="${orders}">
                     <tr>
                         <td>
-                            <strong class="text-dark">#${order.maHoaDon}</strong>
+                            <strong class="tabular-nums" style="color: var(--text-dark);">#${order.maHoaDon}</strong>
                         </td>
                         <td>
-                            <span class="text-muted" style="font-size: 0.9rem;">
+                            <span class="tabular-nums" style="font-size: 0.9rem; color: var(--text-muted);">
                                 <fmt:formatDate value="${order.ngayTao}" pattern="dd/MM/yyyy HH:mm:ss" />
                             </span>
                         </td>
                         <td>
                             <c:choose>
                                 <c:when test="${order.loaiHoaDon == 'TaiCho'}">
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">
+                                    <span class="badge-status status-dathanhtoan">
                                         <i class="bi bi-shop me-1"></i> ${not empty order.table ? order.table.tenBan : 'Tại quán'}
                                     </span>
                                 </c:when>
                                 <c:otherwise>
-                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">
+                                    <span class="badge-status status-dangchebien">
                                         <i class="bi bi-bag-dash me-1"></i> Mang về
                                     </span>
                                 </c:otherwise>
                             </c:choose>
                         </td>
                         <td>
-                            <div class="fw-semibold text-dark">${order.customer.hoTen}</div>
-                            <small class="text-muted"><i class="bi bi-telephone me-1"></i>${order.customer.soDienThoai}</small>
+                            <div class="fw-semibold" style="color: var(--text-dark);">${order.customer.hoTen}</div>
+                            <small class="tabular-nums" style="color: var(--text-muted);"><i class="bi bi-telephone me-1"></i>${order.customer.soDienThoai}</small>
                         </td>
-                        <td class="text-end fw-bold text-dark">
+                        <td class="text-end fw-bold tabular-nums" style="color: var(--text-dark);">
                             <fmt:formatNumber value="${order.tongTien}" type="currency" currencySymbol="đ" maxFractionDigits="0" />
                         </td>
                         <td>
                             <c:choose>
                                 <c:when test="${not empty order.user}">
-                                    <span class="text-secondary" style="font-size: 0.95rem;">
+                                    <span style="font-size: 0.92rem; color: var(--text-muted);">
                                         <i class="bi bi-person-badge me-1"></i>${order.user.hoTen}
                                     </span>
                                 </c:when>
                                 <c:otherwise>
-                                    <span class="text-danger fw-semibold" style="font-size: 0.9rem;">
+                                    <span class="text-danger fw-semibold" style="font-size: 0.88rem;">
                                         <i class="bi bi-patch-question me-1"></i>Chưa nhận đơn
                                     </span>
                                 </c:otherwise>
@@ -157,11 +183,11 @@
                             </c:choose>
                         </td>
                         <td class="text-center">
-                            <div class="d-flex justify-content-center align-items-center gap-1">
+                            <div class="d-flex justify-content-center align-items-center gap-2">
                                 <!-- Nút Xem chi tiết Popup Modal & Link toàn trang -->
-                                <button type="button" class="btn btn-sm btn-outline-secondary px-3 py-1.5" style="border-radius: 8px;"
+                                <button type="button" class="btn btn-sm btn-brand-outline px-3" style="min-height: 40px;"
                                         onclick="showOrderDetailModal(${order.maHoaDon})">
-                                    <i class="bi bi-eye-fill"></i> Chi Tiết
+                                    <i class="bi bi-eye-fill me-1"></i> Chi Tiết
                                 </button>
 
                                 <!-- Template ẩn chứa dữ liệu chi tiết của đơn hàng -->
@@ -205,7 +231,7 @@
                                                         </c:if>
                                                     </div>
                                                 </div>
-                                                <span class="fw-bold text-success">
+                                                <span class="fw-bold" style="color: var(--primary-color);">
                                                     <fmt:formatNumber value="${detail.donGia * detail.soLuong}" type="currency" currencySymbol="đ" maxFractionDigits="0" />
                                                 </span>
                                             </div>
@@ -220,7 +246,7 @@
                                             <input type="hidden" name="action" value="update-status">
                                             <input type="hidden" name="id" value="${order.maHoaDon}">
                                             <input type="hidden" name="status" value="DaGiao">
-                                            <button type="submit" class="btn btn-sm btn-primary px-3 py-1.5 fw-bold" style="border-radius: 8px;">
+                                            <button type="submit" class="btn btn-sm btn-primary px-3 fw-bold" style="border-radius: 10px; min-height: 40px;">
                                                 <i class="bi bi-check2-circle me-1"></i> Giao món
                                             </button>
                                         </form>
@@ -230,7 +256,7 @@
                                         <c:forEach var="detail" items="${order.orderDetails}" varStatus="vs">
                                             <c:set var="itemsStr" value="${itemsStr}${detail.soLuong}x ${detail.drink.tenSanPham}${!vs.last ? ', ' : ''}" />
                                         </c:forEach>
-                                        <button type="button" class="btn btn-sm btn-success px-3 py-1.5 fw-bold" style="border-radius: 8px;"
+                                        <button type="button" class="btn btn-sm btn-brand-primary px-3 fw-bold" style="min-height: 40px;"
                                                 data-bs-toggle="modal" 
                                                 data-bs-target="#paymentConfirmModal"
                                                 data-id="${order.maHoaDon}"
@@ -249,9 +275,13 @@
                 </c:forEach>
                 <c:if test="${empty orders}">
                     <tr>
-                        <td colspan="8" class="text-center py-5 text-muted">
-                            <i class="bi bi-inbox fs-1 d-block mb-3 text-secondary"></i>
-                            Không tìm thấy đơn hàng nào ở trạng thái này.
+                        <td colspan="8" class="text-center py-5">
+                            <i class="bi bi-inbox fs-1 d-block mb-3" style="color: var(--text-muted); opacity: 0.7;"></i>
+                            <div class="mb-3" style="color: var(--text-muted);">Không tìm thấy đơn hàng nào ở trạng thái này.</div>
+                            <a href="${pageContext.request.contextPath}/staff/orders?status=All"
+                               class="btn btn-brand-outline btn-sm px-3 d-inline-flex align-items-center">
+                                Xem tất cả đơn hàng
+                            </a>
                         </td>
                     </tr>
                 </c:if>
@@ -260,11 +290,11 @@
     </div>
 
     <!-- Nút Xem Thêm Đơn Hàng (Staff Load More) -->
-    <div id="loadMoreStaffOrderContainer" class="text-center p-3 border-top bg-light rounded-bottom" style="${hasMore ? '' : 'display: none;'}">
-        <div class="mb-2 text-muted small">
-            Đã hiển thị <strong id="displayedStaffCount">${displayedCount}</strong> / <strong id="totalStaffCount">${totalCount}</strong> đơn hàng
+    <div id="loadMoreStaffOrderContainer" class="text-center p-3 mt-3 border-top rounded-bottom" style="background-color: var(--bg-canvas); border-color: var(--border-hairline) !important; ${hasMore ? '' : 'display: none;'}">
+        <div class="mb-2 small" style="color: var(--text-muted);">
+            Đã hiển thị <strong id="displayedStaffCount" class="tabular-nums">${displayedCount}</strong> / <strong id="totalStaffCount" class="tabular-nums">${totalCount}</strong> đơn hàng
         </div>
-        <button type="button" id="btnLoadMoreStaffOrders" class="btn btn-outline-warning text-dark fw-bold px-4 py-2 rounded-pill shadow-sm" onclick="loadMoreStaffOrders()">
+        <button type="button" id="btnLoadMoreStaffOrders" class="btn btn-brand-outline fw-bold px-4 rounded-pill shadow-sm" onclick="loadMoreStaffOrders()">
             <i class="bi bi-arrow-down-circle me-1"></i> Xem Thêm Đơn Hàng
         </button>
     </div>
@@ -276,56 +306,56 @@
 %>
 
 <!-- Modal Popup Xem Chi Tiết Đơn Hàng -->
-<div class="modal fade" id="orderDetailModal" tabindex="-1" aria-labelledby="orderDetailModalLabel" aria-hidden="true">
+<div class="modal fade" id="orderDetailModal" tabindex="-1" aria-labelledby="detailModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 18px;">
-            <div class="modal-header bg-dark text-white py-3" style="border-radius: 18px 18px 0 0;">
+        <div class="modal-content border-0 shadow-lg overflow-hidden" style="border-radius: 16px;">
+            <div class="modal-header text-white py-3 border-0" style="background-color: var(--sidebar-bg);">
                 <div class="d-flex align-items-center gap-2">
-                    <h5 class="modal-title fw-bold" id="detailModalTitle">
-                        <i class="bi bi-receipt me-2 text-warning"></i>Chi Tiết Đơn Hàng #0
+                    <h5 class="modal-title fw-bold mb-0" id="detailModalTitle" style="color: #f8f6f2;">
+                        <i class="bi bi-receipt me-2" style="color: var(--accent-bronze);"></i>Chi Tiết Đơn Hàng #0
                     </h5>
                     <span id="detailModalStatusBadge"></span>
                 </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
             </div>
             
             <div class="modal-body p-4">
                 <!-- Thông tin khách hàng & thời gian -->
-                <div class="row g-3 mb-4 p-3 bg-light rounded-3 border">
+                <div class="row g-3 mb-4 p-3 rounded-3" style="background-color: var(--bg-canvas); border: 1px solid var(--border-hairline);">
                     <div class="col-6 col-md-3">
-                        <span class="text-muted small d-block"><i class="bi bi-clock me-1"></i>Thời gian:</span>
-                        <strong class="text-dark small" id="detailModalDate">---</strong>
+                        <span class="small d-block" style="color: var(--text-muted);"><i class="bi bi-clock me-1"></i>Thời gian:</span>
+                        <strong class="small tabular-nums" id="detailModalDate" style="color: var(--text-dark);">---</strong>
                     </div>
                     <div class="col-6 col-md-3">
-                        <span class="text-muted small d-block"><i class="bi bi-shop me-1"></i>Hình thức:</span>
-                        <strong class="text-success small" id="detailModalLocation">---</strong>
+                        <span class="small d-block" style="color: var(--text-muted);"><i class="bi bi-shop me-1"></i>Hình thức:</span>
+                        <strong class="small" id="detailModalLocation" style="color: var(--primary-color);">---</strong>
                     </div>
                     <div class="col-6 col-md-3">
-                        <span class="text-muted small d-block"><i class="bi bi-person me-1"></i>Khách hàng:</span>
-                        <strong class="text-dark small" id="detailModalCustomer">---</strong>
+                        <span class="small d-block" style="color: var(--text-muted);"><i class="bi bi-person me-1"></i>Khách hàng:</span>
+                        <strong class="small" id="detailModalCustomer" style="color: var(--text-dark);">---</strong>
                     </div>
                     <div class="col-6 col-md-3">
-                        <span class="text-muted small d-block"><i class="bi bi-telephone me-1"></i>Số điện thoại:</span>
-                        <strong class="text-dark small" id="detailModalPhone">---</strong>
+                        <span class="small d-block" style="color: var(--text-muted);"><i class="bi bi-telephone me-1"></i>Số điện thoại:</span>
+                        <strong class="small tabular-nums" id="detailModalPhone" style="color: var(--text-dark);">---</strong>
                     </div>
                 </div>
 
                 <!-- Danh sách món nước -->
-                <h6 class="fw-bold mb-3 text-dark"><i class="bi bi-cup-straw text-warning me-2"></i>Danh Sách Món Đặt:</h6>
+                <h6 class="fw-bold mb-3" style="color: var(--text-dark);"><i class="bi bi-cup-straw me-2" style="color: var(--accent-bronze);"></i>Danh Sách Món Đặt:</h6>
                 <div id="detailModalItemsContainer" class="mb-4" style="max-height: 250px; overflow-y: auto;">
                     <!-- JS injects items here -->
                 </div>
 
                 <!-- Ghi chú đơn hàng -->
-                <div class="mb-4 p-3 bg-light rounded border" id="detailModalNoteBox">
-                    <span class="text-secondary small d-block mb-1"><i class="bi bi-pencil-square me-1"></i>Ghi chú / Thông tin giảm giá:</span>
-                    <span class="text-dark fw-semibold" id="detailModalNote">---</span>
+                <div class="mb-4 p-3 rounded-3" id="detailModalNoteBox" style="background-color: var(--bg-canvas); border: 1px solid var(--border-hairline);">
+                    <span class="small d-block mb-1" style="color: var(--text-muted);"><i class="bi bi-pencil-square me-1"></i>Ghi chú / Thông tin giảm giá:</span>
+                    <span class="fw-semibold" id="detailModalNote" style="color: var(--text-dark);">---</span>
                 </div>
 
                 <!-- Tổng tiền -->
-                <div class="d-flex justify-content-between align-items-center bg-success-subtle p-3 rounded-3 border border-success-subtle">
-                    <span class="fs-6 text-success-emphasis fw-bold">TỔNG TIỀN CẦN THU:</span>
-                    <span class="fs-3 fw-black text-success" id="detailModalTotal" style="font-weight: 800;">0 đ</span>
+                <div class="d-flex justify-content-between align-items-center p-3 rounded-3" style="background-color: var(--mint-bg); border: 1px solid rgba(0, 112, 74, 0.25);">
+                    <span class="fs-6 fw-bold" style="color: var(--mint-text);">TỔNG TIỀN CẦN THU:</span>
+                    <span class="fs-3 fw-bold tabular-nums" id="detailModalTotal" style="color: var(--primary-color);">0 đ</span>
                 </div>
             </div>
 
@@ -341,12 +371,12 @@
 <!-- Modal Xác Nhận Thanh Toán -->
 <div class="modal fade" id="paymentConfirmModal" tabindex="-1" aria-labelledby="paymentConfirmModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
-            <div class="modal-header bg-success text-white py-3" style="border-radius: 16px 16px 0 0;">
-                <h5 class="modal-title fw-bold" id="paymentConfirmModalLabel">
+        <div class="modal-content border-0 shadow-lg overflow-hidden" style="border-radius: 16px;">
+            <div class="modal-header text-white py-3 border-0" style="background-color: var(--primary-color);">
+                <h5 class="modal-title fw-bold mb-0" id="paymentConfirmModalLabel">
                     <i class="bi bi-check2-circle me-2"></i>Xác Nhận Thanh Toán Đơn Hàng
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
             </div>
             <form action="${pageContext.request.contextPath}/staff/orders" method="post" class="m-0" onsubmit="return submitStatusAjax(event, this)">
                 <input type="hidden" name="action" value="update-status">
@@ -355,50 +385,51 @@
                 
                 <div class="modal-body p-4">
                     <div class="text-center mb-4">
-                        <span class="text-muted small uppercase tracking-wider d-block mb-1">MÃ HÓA ĐƠN</span>
-                        <h3 class="fw-bold text-success mb-0 fs-2" id="displayOrderId">#00</h3>
+                        <span class="small text-uppercase d-block mb-1" style="color: var(--text-muted); letter-spacing: 0.05em;">MÃ HÓA ĐƠN</span>
+                        <h3 class="fw-bold mb-0 fs-2 tabular-nums" id="displayOrderId" style="color: var(--primary-color);">#00</h3>
                     </div>
                     
                     <div class="row g-3 mb-3">
                         <div class="col-6">
-                            <span class="text-muted small d-block mb-1"><i class="bi bi-person me-1"></i>Khách Hàng</span>
-                            <strong class="text-dark fs-6 d-block" id="displayCustomerName">Tên Khách</strong>
+                            <span class="small d-block mb-1" style="color: var(--text-muted);"><i class="bi bi-person me-1"></i>Khách Hàng</span>
+                            <strong class="fs-6 d-block" id="displayCustomerName" style="color: var(--text-dark);">Tên Khách</strong>
                         </div>
                         <div class="col-6">
-                            <span class="text-muted small d-block mb-1"><i class="bi bi-telephone me-1"></i>Số Điện Thoại</span>
-                            <strong class="text-dark fs-6 d-block" id="displayCustomerPhone">090****000</strong>
+                            <span class="small d-block mb-1" style="color: var(--text-muted);"><i class="bi bi-telephone me-1"></i>Số Điện Thoại</span>
+                            <strong class="fs-6 d-block tabular-nums" id="displayCustomerPhone" style="color: var(--text-dark);">090****000</strong>
                         </div>
                     </div>
                     
                     <div class="mb-4">
-                        <span class="text-muted small d-block mb-1"><i class="bi bi-person-badge me-1"></i>Nhân Viên Phụ Trách</span>
-                        <strong class="text-secondary d-block" id="displayStaffName">Tên Nhân Viên</strong>
+                        <span class="small d-block mb-1" style="color: var(--text-muted);"><i class="bi bi-person-badge me-1"></i>Nhân Viên Phụ Trách</span>
+                        <strong class="d-block" id="displayStaffName" style="color: var(--text-dark);">Tên Nhân Viên</strong>
                     </div>
                     
                     <div class="mb-4">
-                        <span class="text-muted small d-block mb-2"><i class="bi bi-receipt me-1"></i>Danh Sách Món Đã Đặt</span>
-                        <div class="bg-light p-3 rounded-3 border border-light" id="displayDrinkItems" style="max-height: 160px; overflow-y: auto;">
+                        <span class="small d-block mb-2" style="color: var(--text-muted);"><i class="bi bi-receipt me-1"></i>Danh Sách Món Đã Đặt</span>
+                        <div class="p-3 rounded-3" id="displayDrinkItems" style="max-height: 160px; overflow-y: auto; background-color: var(--bg-canvas); border: 1px solid var(--border-hairline);">
                             <!-- JS will inject list items here -->
                         </div>
                     </div>
                     
-                    <div class="d-flex justify-content-between align-items-center bg-success-subtle p-3 rounded-3 border border-success-subtle">
-                        <span class="fs-6 text-success-emphasis fw-bold">Tổng tiền cần thu:</span>
-                        <span class="fs-3 fw-black text-success" id="displayTotalAmount" style="font-weight: 800;">0 đ</span>
+                    <div class="d-flex justify-content-between align-items-center p-3 rounded-3" style="background-color: var(--mint-bg); border: 1px solid rgba(0, 112, 74, 0.25);">
+                        <span class="fs-6 fw-bold" style="color: var(--mint-text);">Tổng tiền cần thu:</span>
+                        <span class="fs-3 fw-bold tabular-nums" id="displayTotalAmount" style="color: var(--primary-color);">0 đ</span>
                     </div>
                 </div>
                 
                 <div class="modal-footer border-0 p-3 pt-0 d-flex gap-2">
-                    <button type="button" class="btn btn-light border flex-grow-1 py-2 fw-semibold" data-bs-dismiss="modal" style="border-radius: 10px;">
+                    <button type="button" class="btn btn-brand-outline flex-grow-1" data-bs-dismiss="modal">
                         Hủy
                     </button>
-                    <button type="submit" class="btn btn-success flex-grow-1 py-2 fw-bold" style="border-radius: 10px;">
+                    <button type="submit" class="btn btn-brand-primary flex-grow-1 fw-bold">
                         <i class="bi bi-credit-card-2-back me-1"></i> Xác Nhận Thanh Toán
                     </button>
                 </div>
             </form>
         </div>
     </div>
+</div>
 <style>
     /* CSS giúp Popup Hủy Đơn Hàng hiển thị nổi bật đè lên trên Popup Chi Tiết */
     #orderDetailModal { z-index: 1055 !important; }

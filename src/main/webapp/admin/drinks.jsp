@@ -18,10 +18,18 @@
 </style>
 
 <div class="container-fluid px-0">
-    <div class="row mb-4">
-        <div class="col-12">
-            <h2 class="fw-bold text-dark"><i class="bi bi-cup-hot-fill text-warning me-2"></i>Quản Lý Thực Đơn Nước Uống</h2>
-            <p class="text-muted">Xem danh sách, thêm mới, tải ảnh .jpg từ máy tính hoặc chọn ảnh mẫu từ thư mục images.</p>
+    <div class="row mb-4 align-items-center g-3">
+        <div class="col-12 col-md-7">
+            <h2 class="page-header-title">Quản Lý Thực Đơn Nước Uống</h2>
+            <p class="page-header-subtitle">Xem danh sách, thêm mới, tải ảnh .jpg từ máy tính hoặc chọn ảnh mẫu từ thư mục images.</p>
+        </div>
+        <div class="col-12 col-md-5 text-md-end d-flex flex-wrap justify-content-md-end gap-2">
+            <a href="${pageContext.request.contextPath}/admin/drinks?view=categories" class="btn btn-brand-outline btn-sm">
+                <i class="bi bi-tags me-1"></i>Danh mục đồ uống
+            </a>
+            <a href="${pageContext.request.contextPath}/admin/drinks?action=new" class="btn btn-brand-primary btn-sm">
+                <i class="bi bi-plus-circle me-1"></i>+ Thêm món mới
+            </a>
         </div>
     </div>
 

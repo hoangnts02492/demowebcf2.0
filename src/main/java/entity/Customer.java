@@ -31,6 +31,9 @@ public class Customer implements Serializable {
     @Column(name = "DiemTichLuy")
     private int diemTichLuy = 0;
 
+    @Column(name = "TongDiemTichLuy", nullable = false)
+    private int tongDiemTichLuy = 0;
+
     @Column(name = "TrangThai", length = 20)
     private String trangThai = "HoatDong"; // HoatDong, NgungHoatDong
 
@@ -88,6 +91,14 @@ public class Customer implements Serializable {
 
     public void setDiemTichLuy(int diemTichLuy) {
         this.diemTichLuy = diemTichLuy;
+    }
+
+    public int getTongDiemTichLuy() {
+        return tongDiemTichLuy;
+    }
+
+    public void setTongDiemTichLuy(int tongDiemTichLuy) {
+        this.tongDiemTichLuy = tongDiemTichLuy;
     }
 
     public String getTrangThai() {

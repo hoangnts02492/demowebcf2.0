@@ -91,7 +91,7 @@
 
     // Hàm polling ngầm
     function pollAttendance() {
-        const url = contextPath + '/api/attendance/poll?t=' + Date.now();
+        const url = contextPath + '/notify/attendance/poll?t=' + Date.now();
 
         fetch(url)
             .then(res => res.json())

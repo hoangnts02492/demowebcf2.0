@@ -106,7 +106,9 @@ public class StaffOrderDetailServlet extends HttpServlet {
                         if (customer != null) {
                             int pointsToDeduct = (int) (order.getTongTien() / 10000);
                             int currentPoints = customer.getDiemTichLuy();
+                            int currentLifetimePoints = customer.getTongDiemTichLuy();
                             customer.setDiemTichLuy(Math.max(0, currentPoints - pointsToDeduct));
+                            customer.setTongDiemTichLuy(Math.max(0, currentLifetimePoints - pointsToDeduct));
                             customerDao.update(customer);
                         }
                     }

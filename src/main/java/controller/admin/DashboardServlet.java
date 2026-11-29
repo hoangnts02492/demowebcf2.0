@@ -10,11 +10,18 @@ import jakarta.servlet.http.HttpServletResponse;
 import utils.JpaUtils;
 
 import java.io.IOException;
-import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Servlet xử lý hiển thị Bảng điều khiển Admin (Dashboard) chứa dữ liệu thống kê thật từ cơ sở dữ liệu.
@@ -23,72 +30,55 @@ import java.util.Map;
 @WebServlet("/admin/dashboard")
 public class DashboardServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
+    private static final Logger LOGGER = Logger.getLogger(DashboardServlet.class.getName());
+
+    private static final DateTimeFormatter YM_FMT = DateTimeFormatter.ofPattern("yyyy-MM");
+    private static final DateTimeFormatter DISPLAY_MONTH_FMT = DateTimeFormatter.ofPattern("MM/yyyy");
+    private static final DateTimeFormatter ORDER_TIME_FMT = DateTimeFormatter.ofPattern("HH:mm - dd/MM/yyyy");
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        
+
+        ZoneId zone = ZoneId.systemDefault();
+        YearMonth targetYm = YearMonth.now(zone);
+        String monthParam = request.getParameter("month");
+        if (monthParam != null && monthParam.matches("\\d{4}-\\d{2}")) {
+            try {
+                targetYm = YearMonth.parse(monthParam);
+            } catch (DateTimeParseException ignored) {
+                // Giữ nguyên tháng hiện tại nếu tham số tháng không hợp lệ (ví dụ: 2026-13)
+            }
+        }
+
+        Date startDate = Date.from(targetYm.atDay(1).atStartOfDay(zone).toInstant());
+        Date endDate = Date.from(targetYm.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant());
+
+        request.setAttribute("selectedMonth", targetYm.format(YM_FMT));
+        request.setAttribute("displayMonth", targetYm.format(DISPLAY_MONTH_FMT));
+
         EntityManager em = JpaUtils.getEntityManager();
         try {
-            // 1. Xác định tháng/năm cần thống kê (mặc định là tháng hiện tại)
-            String monthParam = request.getParameter("month"); // Định dạng: YYYY-MM
-            java.util.Calendar cal = java.util.Calendar.getInstance();
-
-            if (monthParam != null && monthParam.matches("\\d{4}-\\d{2}")) {
-                try {
-                    String[] parts = monthParam.split("-");
-                    int year = Integer.parseInt(parts[0]);
-                    int month = Integer.parseInt(parts[1]) - 1; // Calendar month 0-indexed
-                    cal.set(year, month, 1, 0, 0, 0);
-                    cal.set(java.util.Calendar.MILLISECOND, 0);
-                } catch (Exception e) {
-                    cal.set(java.util.Calendar.DAY_OF_MONTH, 1);
-                    cal.set(java.util.Calendar.HOUR_OF_DAY, 0);
-                    cal.set(java.util.Calendar.MINUTE, 0);
-                    cal.set(java.util.Calendar.SECOND, 0);
-                    cal.set(java.util.Calendar.MILLISECOND, 0);
-                }
-            } else {
-                cal.set(java.util.Calendar.DAY_OF_MONTH, 1);
-                cal.set(java.util.Calendar.HOUR_OF_DAY, 0);
-                cal.set(java.util.Calendar.MINUTE, 0);
-                cal.set(java.util.Calendar.SECOND, 0);
-                cal.set(java.util.Calendar.MILLISECOND, 0);
-            }
-
-            java.util.Date startDate = cal.getTime();
-            cal.add(java.util.Calendar.MONTH, 1);
-            java.util.Date endDate = cal.getTime();
-
-            SimpleDateFormat ymFmt = new SimpleDateFormat("yyyy-MM");
-            SimpleDateFormat displayMonthFmt = new SimpleDateFormat("MM/yyyy");
-            String selectedMonth = ymFmt.format(startDate);
-            String displayMonth = displayMonthFmt.format(startDate);
-
-            request.setAttribute("selectedMonth", selectedMonth);
-            request.setAttribute("displayMonth", displayMonth);
-
-            // 2. Tối ưu gộp câu truy vấn KPI: Doanh thu & Tổng đơn hàng đã giao trong tháng (1 câu SQL duy nhất)
+            // 1. Gộp câu truy vấn KPI: Doanh thu & Tổng đơn hàng đã thanh toán trong tháng
             String jpqlKpis = "SELECT COALESCE(SUM(o.tongTien), 0.0), COUNT(o) FROM Order o " +
                               "WHERE o.trangThai = 'DaThanhToan' " +
                               "AND o.ngayTao >= :startDate AND o.ngayTao < :endDate";
             Object[] kpiResult = em.createQuery(jpqlKpis, Object[].class)
-                                  .setParameter("startDate", startDate)
-                                  .setParameter("endDate", endDate)
-                                  .getSingleResult();
+                                   .setParameter("startDate", startDate)
+                                   .setParameter("endDate", endDate)
+                                   .getSingleResult();
 
-            Double totalRevenue = (Double) kpiResult[0];
-            Long ordersCount = (Long) kpiResult[1];
+            Double totalRevenue = kpiResult[0] != null ? ((Number) kpiResult[0]).doubleValue() : 0.0;
+            Long ordersCount = kpiResult[1] != null ? ((Number) kpiResult[1]).longValue() : 0L;
 
             request.setAttribute("totalRevenue", totalRevenue);
             request.setAttribute("ordersCount", ordersCount);
 
-            // 3. Số lượng món trong thực đơn
-            String jpqlDrinksCount = "SELECT COUNT(d) FROM Drink d";
-            Long drinksCount = em.createQuery(jpqlDrinksCount, Long.class).getSingleResult();
+            // 2. Số lượng món trong thực đơn
+            Long drinksCount = em.createQuery("SELECT COUNT(d) FROM Drink d", Long.class).getSingleResult();
             request.setAttribute("drinksCount", drinksCount);
 
-            // 4. Các loại nước bán chạy nhất trong tháng (Top 5)
+            // 3. Các loại nước bán chạy nhất trong tháng (Top 5)
             String jpqlBestSellers = "SELECT od.drink.tenSanPham, od.drink.category.tenDanhMuc, " +
                                      "SUM(od.soLuong), SUM(od.soLuong * od.donGia) " +
                                      "FROM OrderDetail od " +
@@ -101,7 +91,7 @@ public class DashboardServlet extends HttpServlet {
                                               .setParameter("endDate", endDate)
                                               .setMaxResults(5)
                                               .getResultList();
-            
+
             List<Map<String, Object>> bestSellers = new ArrayList<>();
             for (Object[] row : bestSellersRaw) {
                 Map<String, Object> map = new HashMap<>();
@@ -113,7 +103,7 @@ public class DashboardServlet extends HttpServlet {
             }
             request.setAttribute("bestSellers", bestSellers);
 
-            // 5. Nhân viên xuất sắc của tháng (Top 5)
+            // 4. Nhân viên xuất sắc của tháng (Top 5)
             String jpqlTopEmployees = "SELECT o.user.hoTen, o.user.role.tenVaiTro, " +
                                       "COUNT(o), SUM(o.tongTien), o.user.hinhAnh " +
                                       "FROM Order o " +
@@ -127,7 +117,7 @@ public class DashboardServlet extends HttpServlet {
                                                .setParameter("endDate", endDate)
                                                .setMaxResults(5)
                                                .getResultList();
-            
+
             List<Map<String, Object>> topEmployees = new ArrayList<>();
             for (Object[] row : topEmployeesRaw) {
                 Map<String, Object> map = new HashMap<>();
@@ -135,7 +125,7 @@ public class DashboardServlet extends HttpServlet {
                 map.put("role", row[1]);
                 map.put("orders", row[2]);
                 map.put("sales", row[3]);
-                
+
                 String empAvatar = (String) row[4];
                 if (empAvatar == null || empAvatar.trim().isEmpty()) {
                     empAvatar = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100";
@@ -147,88 +137,77 @@ public class DashboardServlet extends HttpServlet {
             }
             request.setAttribute("topEmployees", topEmployees);
 
-            // 6. Giao dịch gần đây trong tháng (5 đơn mới nhất)
-            String jpqlRecent = "SELECT DISTINCT o FROM Order o LEFT JOIN FETCH o.table LEFT JOIN FETCH o.user " +
-                                "WHERE o.ngayTao >= :startDate AND o.ngayTao < :endDate " +
-                                "ORDER BY o.ngayTao DESC";
-            List<Order> recentOrders = em.createQuery(jpqlRecent, Order.class)
-                                         .setParameter("startDate", startDate)
-                                         .setParameter("endDate", endDate)
-                                         .setMaxResults(5)
-                                         .getResultList();
-            
-            List<Map<String, Object>> recentTransactions = new ArrayList<>();
-            SimpleDateFormat sdf = new SimpleDateFormat("HH:mm - dd/MM/yyyy");
-            for (Order o : recentOrders) {
-                Map<String, Object> map = new HashMap<>();
-                map.put("id", "HD" + o.getMaHoaDon());
-                map.put("time", sdf.format(o.getNgayTao()));
-                map.put("amount", o.getTongTien());
-                map.put("method", "TaiCho".equalsIgnoreCase(o.getLoaiHoaDon()) ? "Tại quán" : "Mang về");
-                
-                String statusStr = "Chờ thanh toán";
-                if ("DaThanhToan".equals(o.getTrangThai())) {
-                    statusStr = "Đã thanh toán";
-                } else if ("DaHuy".equals(o.getTrangThai())) {
-                    statusStr = "Đã hủy";
-                } else if ("DangCheBien".equals(o.getTrangThai())) {
-                    statusStr = "Đang chế biến";
-                } else if ("DaGiao".equals(o.getTrangThai())) {
-                    statusStr = "Đã giao món";
-                }
-                map.put("status", statusStr);
-                recentTransactions.add(map);
-            }
-            request.setAttribute("recentTransactions", recentTransactions);
-
-            // 7. Tất cả hóa đơn trong tháng (Dành cho Pop-up Modal)
-            List<Order> monthOrdersList = em.createQuery(jpqlRecent, Order.class)
+            // 5. Gộp 1 câu truy vấn lấy toàn bộ đơn trong tháng, cắt tối đa 5 đơn cho recentTransactions
+            String jpqlMonthOrders = "SELECT DISTINCT o FROM Order o LEFT JOIN FETCH o.table LEFT JOIN FETCH o.user " +
+                                     "WHERE o.ngayTao >= :startDate AND o.ngayTao < :endDate " +
+                                     "ORDER BY o.ngayTao DESC";
+            List<Order> monthOrdersList = em.createQuery(jpqlMonthOrders, Order.class)
                                             .setParameter("startDate", startDate)
                                             .setParameter("endDate", endDate)
                                             .getResultList();
 
+            List<Map<String, Object>> recentTransactions = new ArrayList<>();
             List<Map<String, Object>> monthOrders = new ArrayList<>();
-            for (Order o : monthOrdersList) {
-                Map<String, Object> map = new HashMap<>();
-                map.put("id", "HD" + o.getMaHoaDon());
-                map.put("time", sdf.format(o.getNgayTao()));
-                map.put("amount", o.getTongTien());
-                
+
+            for (int i = 0; i < monthOrdersList.size(); i++) {
+                Order o = monthOrdersList.get(i);
+                String formattedTime = o.getNgayTao() != null
+                        ? Instant.ofEpochMilli(o.getNgayTao().getTime()).atZone(zone).format(ORDER_TIME_FMT)
+                        : "";
+                String statusStr = formatStatusLabel(o.getTrangThai());
+
+                if (i < 5) {
+                    Map<String, Object> recentMap = new HashMap<>();
+                    recentMap.put("id", "HD" + o.getMaHoaDon());
+                    recentMap.put("time", formattedTime);
+                    recentMap.put("amount", o.getTongTien());
+                    recentMap.put("method", "TaiCho".equalsIgnoreCase(o.getLoaiHoaDon()) ? "Tại quán" : "Mang về");
+                    recentMap.put("status", statusStr);
+                    recentTransactions.add(recentMap);
+                }
+
                 boolean isTaiCho = false;
                 String methodDisplay = "Mang về";
                 if (o.getTable() != null && o.getTable().getTenBan() != null && !o.getTable().getTenBan().trim().isEmpty()) {
                     isTaiCho = true;
                     methodDisplay = o.getTable().getTenBan();
-                } else if (o.getLoaiHoaDon() != null && ("TaiCho".equalsIgnoreCase(o.getLoaiHoaDon()) || "Tại bàn".equalsIgnoreCase(o.getLoaiHoaDon()) || "Tại quán".equalsIgnoreCase(o.getLoaiHoaDon()))) {
+                } else if (o.getLoaiHoaDon() != null && ("TaiCho".equalsIgnoreCase(o.getLoaiHoaDon())
+                        || "Tại bàn".equalsIgnoreCase(o.getLoaiHoaDon())
+                        || "Tại quán".equalsIgnoreCase(o.getLoaiHoaDon()))) {
                     isTaiCho = true;
                     methodDisplay = "Tại quán";
                 }
 
-                map.put("method", methodDisplay);
-                map.put("isTaiCho", Boolean.valueOf(isTaiCho));
-                map.put("tableName", o.getTable() != null ? o.getTable().getTenBan() : "");
-                map.put("staffName", o.getUser() != null ? o.getUser().getHoTen() : "Hệ thống / KH QR");
-                
-                String statusStr = "Chờ thanh toán";
-                if ("DaThanhToan".equals(o.getTrangThai())) {
-                    statusStr = "Đã thanh toán";
-                } else if ("DaHuy".equals(o.getTrangThai())) {
-                    statusStr = "Đã hủy";
-                } else if ("DangCheBien".equals(o.getTrangThai())) {
-                    statusStr = "Đang chế biến";
-                } else if ("DaGiao".equals(o.getTrangThai())) {
-                    statusStr = "Đã giao món";
-                }
-                map.put("status", statusStr);
-                monthOrders.add(map);
+                Map<String, Object> monthMap = new HashMap<>();
+                monthMap.put("id", "HD" + o.getMaHoaDon());
+                monthMap.put("time", formattedTime);
+                monthMap.put("amount", o.getTongTien());
+                monthMap.put("method", methodDisplay);
+                monthMap.put("isTaiCho", Boolean.valueOf(isTaiCho));
+                monthMap.put("tableName", o.getTable() != null ? o.getTable().getTenBan() : "");
+                monthMap.put("staffName", o.getUser() != null ? o.getUser().getHoTen() : "Hệ thống / KH QR");
+                monthMap.put("status", statusStr);
+                monthOrders.add(monthMap);
             }
-            request.setAttribute("monthOrders", monthOrders);
 
+            request.setAttribute("recentTransactions", recentTransactions);
+            request.setAttribute("monthOrders", monthOrders);
+        } catch (Exception ex) {
+            LOGGER.log(Level.SEVERE, "Lỗi tải dữ liệu Dashboard Admin", ex);
+            response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Không thể tải dữ liệu bảng điều khiển.");
+            return;
         } finally {
             em.close();
         }
 
-        // Chuyển hướng sang trang JSP hiển thị
         request.getRequestDispatcher("/admin/dashboard.jsp").forward(request, response);
+    }
+
+    private String formatStatusLabel(String status) {
+        if ("DaThanhToan".equals(status)) return "Đã thanh toán";
+        if ("DaHuy".equals(status)) return "Đã hủy";
+        if ("DangCheBien".equals(status)) return "Đang chế biến";
+        if ("DaGiao".equals(status)) return "Đã giao món";
+        return "Chờ thanh toán";
     }
 }
